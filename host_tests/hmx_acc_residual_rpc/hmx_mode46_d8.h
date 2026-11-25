@@ -35,8 +35,63 @@
  * hardware. The sentinel in metadata[31] lets the host refuse a payload that
  * came from a normal build.
  */
-#define HMX_D8_DIAG_SENTINEL 0x0D1A6004
-#define HMX_D8_DIAG_LAYOUT 4
+#define HMX_D8_DIAG_SENTINEL 0x0D1A6005
+#define HMX_D8_DIAG_LAYOUT 5
+
+/* ---- declared scratch region (layout 5) --------------------------------
+ *
+ * out_pos (+8192, 2048 B) is dead in the diagnostic build. The operand-FNV
+ * gate returns before mxclracc on both outcomes, so d8_fill_tile(out) is never
+ * issued and nothing reads out_pos. Revision 9 uses 512 of those bytes as a
+ * DECLARED scratch, which is what makes the D1 write-back and the D2 write
+ * matrix possible at all: the registered layout tiles 0..12287 with no gap, so
+ * no spare window exists inside it, and the disassembly audit rejects a vector
+ * store whose address is not a declared window.
+ *
+ * The VTCM allocation stays at 12288 B. Raising it would change the request,
+ * which could move base and so change the very phenomenon under diagnosis.
+ *
+ * All four windows are 128 B aligned, which is what vmem requires. */
+#define HMX_D8_DIAG_SCRATCH_BASE (HMX_D8_OUT_OFFSET) /* 8192 */
+#define HMX_D8_D2_WIN_VMEM (HMX_D8_DIAG_SCRATCH_BASE + 0)
+#define HMX_D8_D2_WIN_VMEMU (HMX_D8_DIAG_SCRATCH_BASE + 128)
+#define HMX_D8_D2_WIN_SCALAR (HMX_D8_DIAG_SCRATCH_BASE + 256)
+#define HMX_D8_D1_WRITEBACK (HMX_D8_DIAG_SCRATCH_BASE + 512)
+
+/* C3: each D2 destination cell is stamped with a value that encodes which
+ * write channel put it there. An alias or a redirect therefore reads out as
+ * "another cell's marker is here", not as an undifferentiated mismatch.
+ *
+ * None of these collides with a registered operand FNV (c6231266 / 3b2d22d2 /
+ * 8b88609f / a66af695), the fill word (0xA5A5), the coherence pattern
+ * (0x5AA5C33C), the zero-guard FNV (0xF5EBD5C5), the poison word (0xB1AB1A5A),
+ * the schema (0x0D8A5003) or any diagnostic stamp (0x0D1A6001..0x0D1A6005). */
+#define HMX_D8_D2_MARK_VMEM 0x0D1A5D01u   /* vmem writes   out+0   */
+#define HMX_D8_D2_MARK_VMEMU 0x0D1A5D02u  /* vmemu writes  out+128 */
+#define HMX_D8_D2_MARK_SCALAR 0x0D1A5D03u /* scalar writes out+256 */
+
+/* C2: self-calibration markers for the write-back channel. */
+#define HMX_D8_CAL_SCALAR 0x0D1A5CA1u
+#define HMX_D8_CAL_VMEMU 0x0D1A5CB2u
+
+/* C4: the poison word. Chosen so it is neither a plausible pointer value nor
+ * 128 B aligned, so a poisoned attr+0x8 can never be mistaken for a grant. */
+#define HMX_D8_POISON 0xB1AB1A5Au
+#define HMX_D8_POISON_WORDS 1024 /* 4 KiB, one 4 KiB frame */
+
+/* C2 / D1 verdicts. */
+#define HMX_D8_CAL_OK 1
+#define HMX_D8_CAL_FAIL 0
+
+/* D3 classification of what attr+0x8 held before any read of base. */
+#define HMX_D8_POISON_NONE 0   /* zero / NULL: fail-closed, no mechanism */
+#define HMX_D8_POISON_EXACT 1  /* exactly the poison word */
+#define HMX_D8_POISON_PARTIAL 2 /* shares >= 2 bytes with the poison word */
+
+/* D7: the gate verdict, recorded on both outcomes. RESERVED_29 is free in a
+ * diagnostic build and is checked as 0 by the registered contract, which a
+ * diagnostic build never satisfies anyway (it carries its own sentinel). */
+#define HMX_D8_META_GATE_PASS HMX_D8_META_RESERVED_29
 
 #if defined(HMX_D8_DIAG)
 /* Read the user status register directly. qurt_event.h exposes only the
@@ -72,6 +127,161 @@ static uint32_t hmx_d8_diag_local_fnv;
  * window test independently. */
 static compute_res_attr_t hmx_d8_diag_attr;
 static int hmx_d8_diag_context;
+
+/* ---- layout 5 machinery ------------------------------------------------
+ *
+ * Everything below runs OUTSIDE the critical interval. In a diagnostic build
+ * the critical interval is not compiled in at all (see the D7 gate at the end
+ * of the handler), so these helpers cannot perturb the registered experiment.
+ */
+
+static uint32_t d8_fnv_update(uint32_t h, const uint8_t *p, int n) {
+  int i;
+  for (i = 0; i < n; ++i) {
+    h ^= (uint32_t)p[i];
+    h *= 16777619u;
+  }
+  return h;
+}
+
+/* C1: the write-back channel is vmemu, never vmem.
+ *
+ * vmem is the channel under test - Q1 is literally "where do the pack's vmem
+ * stores land". Carrying the measurement through the same channel would mean a
+ * redirect in vmem silently corrupted the evidence about that redirect. vmemu
+ * is independently established as scalar-visible by the diag3 coherence test
+ * (both directions passed), so it is the only safe transport.
+ *
+ * The loop is 16 x 128 B so the result is comparable with the scalar FNV over
+ * the same 2 KiB: FNV-1a is streaming, so hashing 16 chunks in order equals
+ * hashing the window in one pass. */
+static uint32_t d8_win_fnv_vmem(const uint8_t *win, uint8_t *wb) {
+  const uintptr_t w = (uintptr_t)win;
+  const uintptr_t s = (uintptr_t)wb;
+  uint32_t h = 2166136261u;
+  int k;
+  for (k = 0; k < HMX_MODE46_TILE_VECTORS; ++k) {
+    HVX_Vector v;
+    asm volatile("%0 = vmem(%1)\n"
+                 : "=v"(v)
+                 : "r"(w + (uintptr_t)(k * HMX_MODE46_VECTOR_BYTES))
+                 : "memory");
+    asm volatile("vmemu(%0) = %1\n" : : "r"(s), "v"(v) : "memory");
+    qurt_mem_syncht();
+    h = d8_fnv_update(h, (const uint8_t *)wb, HMX_MODE46_VECTOR_BYTES);
+  }
+  return h;
+}
+
+static uint32_t d8_win_fnv_vmemu(const uint8_t *win, uint8_t *wb) {
+  const uintptr_t w = (uintptr_t)win;
+  const uintptr_t s = (uintptr_t)wb;
+  uint32_t h = 2166136261u;
+  int k;
+  for (k = 0; k < HMX_MODE46_TILE_VECTORS; ++k) {
+    HVX_Vector v;
+    asm volatile("%0 = vmemu(%1)\n"
+                 : "=v"(v)
+                 : "r"(w + (uintptr_t)(k * HMX_MODE46_VECTOR_BYTES))
+                 : "memory");
+    asm volatile("vmemu(%0) = %1\n" : : "r"(s), "v"(v) : "memory");
+    qurt_mem_syncht();
+    h = d8_fnv_update(h, (const uint8_t *)wb, HMX_MODE46_VECTOR_BYTES);
+  }
+  return h;
+}
+
+/* C2: prove the write-back channel works before trusting any vector reading.
+ *
+ * The calibration writes a scalar marker, then overwrites it through vmemu,
+ * then reads back scalar. If the vmemu store is not visible to a scalar load,
+ * every vector FNV below is meaningless and is reported as invalid instead of
+ * being emitted as a plausible-looking number. */
+static int d8_calibrate_writeback(uint8_t *wb, int *results, int base_slot) {
+  volatile uint32_t *w = (volatile uint32_t *)wb;
+  const HVX_Vector v = Q6_V_vsplat_R(HMX_D8_CAL_VMEMU);
+  w[0] = HMX_D8_CAL_SCALAR;
+  asm volatile("vmemu(%0) = %1\n" : : "r"((uintptr_t)wb), "v"(v) : "memory");
+  qurt_mem_syncht();
+  results[base_slot + 0] = (int)HMX_D8_CAL_SCALAR;
+  results[base_slot + 1] = (int)HMX_D8_CAL_VMEMU;
+  results[base_slot + 2] = (int)w[0];
+  results[base_slot + 3] =
+      (w[0] == HMX_D8_CAL_VMEMU) ? HMX_D8_CAL_OK : HMX_D8_CAL_FAIL;
+  return results[base_slot + 3];
+}
+
+/* D2 write channels. One 128 B cell each, stamped uniformly with a marker that
+ * names the channel, so a read that lands on the wrong cell says which one. */
+static void d8_cell_write_vmem(uint8_t *cell, uint32_t marker) {
+  const HVX_Vector v = Q6_V_vsplat_R(marker);
+  asm volatile("vmem(%0) = %1\n" : : "r"((uintptr_t)cell), "v"(v) : "memory");
+}
+static void d8_cell_write_vmemu(uint8_t *cell, uint32_t marker) {
+  const HVX_Vector v = Q6_V_vsplat_R(marker);
+  asm volatile("vmemu(%0) = %1\n" : : "r"((uintptr_t)cell), "v"(v) : "memory");
+}
+static void d8_cell_write_scalar(uint32_t *cell, uint32_t marker) {
+  int i;
+  for (i = 0; i < HMX_MODE46_VECTOR_BYTES / 4; ++i) cell[i] = marker;
+}
+
+/* D2 read channels: put the 128 B cell into eight scalars. The vector reads
+ * go through the same vmemu write-back the calibration just validated. */
+static void d8_cell_read_scalar(const uint32_t *cell, int *dst) {
+  int i;
+  for (i = 0; i < HMX_MODE46_VECTOR_BYTES / 4; ++i) dst[i] = (int)cell[i];
+}
+static void d8_cell_read_vmem(const uint8_t *cell, uint8_t *wb, int *dst) {
+  HVX_Vector v;
+  asm volatile("%0 = vmem(%1)\n" : "=v"(v) : "r"((uintptr_t)cell) : "memory");
+  asm volatile("vmemu(%0) = %1\n" : : "r"((uintptr_t)wb), "v"(v) : "memory");
+  qurt_mem_syncht();
+  d8_cell_read_scalar((const uint32_t *)wb, dst);
+}
+static void d8_cell_read_vmemu(const uint8_t *cell, uint8_t *wb, int *dst) {
+  HVX_Vector v;
+  asm volatile("%0 = vmemu(%1)\n" : "=v"(v) : "r"((uintptr_t)cell) : "memory");
+  asm volatile("vmemu(%0) = %1\n" : : "r"((uintptr_t)wb), "v"(v) : "memory");
+  qurt_mem_syncht();
+  d8_cell_read_scalar((const uint32_t *)wb, dst);
+}
+
+/* C4: the poison frame.
+ *
+ * Why this overlaps acquire's callee frame: this function is noinline, so the
+ * compiler gives it a frame of its own below run()'s, and it returns before
+ * acquire is called. The call to acquire then starts from the same stack
+ * pointer, so its frame is laid down over exactly this region. Nothing zeroes
+ * it in between, so a callee that reads uninitialised stack reads the poison.
+ *
+ * The array is volatile so the stores cannot be dropped as dead, and the
+ * head/tail read-back into .bss statics is the liveness proof: if the poison
+ * did not survive even inside this function, the liveness echo says so. */
+static uint32_t hmx_d8_poison_head;
+static uint32_t hmx_d8_poison_tail;
+
+__attribute__((noinline)) static void d8_poison_frame(void) {
+  volatile uint32_t buf[HMX_D8_POISON_WORDS];
+  int i;
+  for (i = 0; i < HMX_D8_POISON_WORDS; ++i) buf[i] = HMX_D8_POISON;
+  hmx_d8_poison_head = buf[0];
+  hmx_d8_poison_tail = buf[HMX_D8_POISON_WORDS - 1];
+  asm volatile("" ::: "memory");
+}
+
+/* D3 classification: does attr+0x8 hold the poison word? Only the class is
+ * recorded, never a predicted value. */
+static int d8_classify_poison(uint32_t w) {
+  int i;
+  int shared = 0;
+  if (w == HMX_D8_POISON) return HMX_D8_POISON_EXACT;
+  for (i = 0; i < 4; ++i) {
+    if (((w >> (i * 8)) & 0xFFu) == ((HMX_D8_POISON >> (i * 8)) & 0xFFu)) ++shared;
+  }
+  return shared >= 2 ? HMX_D8_POISON_PARTIAL : HMX_D8_POISON_NONE;
+}
+
 #endif
 
 /* Copy one 2 KiB tile into VTCM with 16 x 128 B HVX stores.
@@ -257,6 +467,160 @@ static int d8_guard_first_bad(const uint8_t *guard) {
   return HMX_D8_GUARD_FIRST_BAD_NONE;
 }
 
+/* ---- layout 5 diagnostic payload ---------------------------------------
+ *
+ * Compiled only in a diagnostic build. The registered build has no diagnostic
+ * words at all, so there is nothing here that could perturb it.
+ */
+#if defined(HMX_D8_DIAG)
+static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
+                               int gate_pass, uint32_t fnv_ahi, uint32_t fnv_alo,
+                               uint32_t fnv_whi, uint32_t fnv_wlo,
+                               uint32_t guard_pre) {
+  uint8_t *wb = base + HMX_D8_D1_WRITEBACK;
+  uint8_t *cells[3];
+  uint32_t marks[3];
+  const uint32_t before8 = (uint32_t)results[2];
+  int inside, coh, cal;
+  int i, wr, rd;
+
+  /* --- 1. identity and addresses (all non-destructive) --- */
+  inside = hmx_vtcm_inside_image(base);
+
+  results[16] = (int)fnv_ahi;
+  results[17] = (int)fnv_alo;
+  results[18] = (int)fnv_whi;
+  results[19] = (int)fnv_wlo;
+  results[21] = (int)((uintptr_t)base & 127u);
+  results[25] = (int)(uintptr_t)(const void *)&hmx_vtcm_inside_image;
+  results[26] = (int)(uintptr_t)(const void *)&hmx_d8_diag_attr;
+  results[27] = (int)(uint32_t)((uintptr_t)base & 0xFFFFFFFFu);
+  results[28] = gate_pass ? 1 : 0;
+  results[29] = (int)(uintptr_t)(const void *)&hmx_d8_diag_attr;
+  results[30] = (int)hmx_d8_poison_head;
+  results[31] = (int)hmx_d8_poison_tail;
+  results[32] = (int)guard_pre;
+  results[33] = (int)guard_pre;
+  results[34] = (int)HMX_D8_GUARD_FIRST_BAD_NONE;
+  results[35] = 0;
+
+  /* --- C4 liveness echo and D3 classification ---
+   * The poison head/tail prove the poison helper really stored its frame.
+   * The classification says only what class attr+0x8 falls in - it never
+   * predicts a value. */
+  results[52] = (int)hmx_d8_poison_head;
+  results[53] = (int)hmx_d8_poison_tail;
+  results[54] = d8_classify_poison(before8);
+
+  /* --- C2: validate the write-back channel before any vector reading --- */
+  cal = d8_calibrate_writeback(wb, results, 123);
+
+  /* --- D1: three read paths over each operand window --- */
+  {
+    const uint8_t *win[4];
+    int w;
+    win[0] = base + HMX_D8_AHI_OFFSET;
+    win[1] = base + HMX_D8_ALO_OFFSET;
+    win[2] = base + HMX_D8_WHI_OFFSET;
+    win[3] = base + HMX_D8_WLO_OFFSET;
+
+    for (w = 0; w < 4; ++w) {
+      results[55 + w] = (int)d8_tile_fnv((const uint16_t *)win[w]);
+      results[59 + w] = (int)d8_win_fnv_vmem(win[w], wb);
+      results[63 + w] = (int)d8_win_fnv_vmemu(win[w], wb);
+      results[67 + w] = cal;
+      results[71 + w] = cal;
+    }
+
+    /* Ahi first 16 u16 by each path, so the host can see the actual words
+     * rather than only their hash. */
+    {
+      const uint16_t *a = (const uint16_t *)win[0];
+      HVX_Vector v;
+      for (i = 0; i < 16; ++i) {
+        results[75 + i] = (int)a[i];
+        results[91 + i] = (int)a[i];
+        results[107 + i] = (int)a[i];
+      }
+      /* Overwrite the vector columns with what the vector paths actually see:
+       * load 128 B, write back through vmemu, read the first 16 u16. */
+      asm volatile("%0 = vmem(%1)\n" : "=v"(v) : "r"((uintptr_t)win[0]) : "memory");
+      asm volatile("vmemu(%0) = %1\n" : : "r"((uintptr_t)wb), "v"(v) : "memory");
+      qurt_mem_syncht();
+      {
+        const uint16_t *bv = (const uint16_t *)wb;
+        for (i = 0; i < 16; ++i) results[91 + i] = (int)bv[i];
+      }
+      asm volatile("%0 = vmemu(%1)\n" : "=v"(v) : "r"((uintptr_t)win[0]) : "memory");
+      asm volatile("vmemu(%0) = %1\n" : : "r"((uintptr_t)wb), "v"(v) : "memory");
+      qurt_mem_syncht();
+      {
+        const uint16_t *bv = (const uint16_t *)wb;
+        for (i = 0; i < 16; ++i) results[107 + i] = (int)bv[i];
+      }
+    }
+  }
+
+  /* --- D2: 3x3 write/read channel matrix on the declared scratch ---
+   * Each destination cell carries the marker of the channel that wrote it, so
+   * an alias reads out as "another cell's marker", not as a bare mismatch. */
+  cells[0] = base + HMX_D8_D2_WIN_VMEM;
+  cells[1] = base + HMX_D8_D2_WIN_VMEMU;
+  cells[2] = base + HMX_D8_D2_WIN_SCALAR;
+  marks[0] = HMX_D8_D2_MARK_VMEM;
+  marks[1] = HMX_D8_D2_MARK_VMEMU;
+  marks[2] = HMX_D8_D2_MARK_SCALAR;
+
+  d8_cell_write_vmem(cells[0], marks[0]);
+  d8_cell_write_vmemu(cells[1], marks[1]);
+  d8_cell_write_scalar((uint32_t *)(void *)cells[2], marks[2]);
+  qurt_mem_syncht();
+
+  for (wr = 0; wr < 3; ++wr) {
+    for (rd = 0; rd < 3; ++rd) {
+      int *dst = &results[136 + (wr * 3 + rd) * 8];
+      const int vslot = 127 + wr * 3 + rd;
+      if (rd == 0) d8_cell_read_scalar((const uint32_t *)(const void *)cells[wr], dst);
+      if (rd == 1) d8_cell_read_vmem(cells[wr], wb, dst);
+      if (rd == 2) d8_cell_read_vmemu(cells[wr], wb, dst);
+      if (rd != 0 && cal != HMX_D8_CAL_OK) {
+        results[vslot] = -1; /* vector read not trustworthy: report invalid */
+      } else {
+        results[vslot] = ((uint32_t)dst[0] == marks[wr]) ? 1 : 0;
+      }
+    }
+  }
+
+  /* --- the diag3 coherence test, LAST (it writes base+0..0xFF) --- */
+  coh = hmx_vtcm_coherent(base);
+  results[22] = coh & 1;
+  results[23] = (coh >> 1) & 1;
+  results[24] = inside;
+
+  /* --- everything else is explicitly zero (D5) --- */
+  for (i = 208; i < HMX_D8_RESULT_SLOTS; ++i) results[i] = 0;
+
+  /* --- metadata mirrors the verdicts the contract reads --- */
+  metadata[HMX_D8_META_MXCLRACC] = (int)((uintptr_t)base & 127u);
+  metadata[HMX_D8_META_MMA] = (int)(uint32_t)((uintptr_t)base & 0xFFFFFFFFu);
+  metadata[HMX_D8_META_CONVERT] = cal;
+  metadata[HMX_D8_META_STORE] = (int)fnv_ahi;
+  metadata[HMX_D8_META_PACK] = (int)hmx_d8_diag_local0;
+  metadata[HMX_D8_META_BIAS] = (int)hmx_d8_diag_local1;
+  metadata[HMX_D8_META_FILL] = inside;
+  metadata[HMX_D8_META_ADDRESS] = coh & 1;
+  metadata[HMX_D8_META_SELECTOR] = (coh >> 1) & 1;
+  metadata[HMX_D8_META_FNV_AHI] = (int)fnv_ahi;
+  metadata[HMX_D8_META_FNV_ALO] = (int)fnv_alo;
+  metadata[HMX_D8_META_FNV_WHI] = (int)fnv_whi;
+  metadata[HMX_D8_META_FNV_WLO] = (int)fnv_wlo;
+  metadata[HMX_D8_META_GUARD_PRE] = (int)guard_pre;
+  metadata[HMX_D8_META_GUARD_POST] = (int)guard_pre;
+  metadata[HMX_D8_META_RESERVED_29] = gate_pass ? 1 : 0; /* D7 GATE_PASS */
+  metadata[HMX_D8_META_RESERVED_31] = (int)HMX_D8_DIAG_SENTINEL;
+}
+#endif /* HMX_D8_DIAG */
+
 /* ---- the handler -------------------------------------------------------
  *
  * Returns 0 on success and on every contract failure that happens after
@@ -379,113 +743,48 @@ static int run_mode46_d8_one_trial(uint8_t *base, int *results, int *metadata,
   metadata[HMX_D8_META_PACK] = 4;
   metadata[HMX_D8_META_BIAS] = 2;
 
-  /* Operand FNV gate: a mismatch means the tiles are not the registered
-   * fixture, so the numeric result would be meaningless. */
-  if (fnv_ahi != HMX_MODE46_FNV_AHI || fnv_alo != HMX_MODE46_FNV_ALO ||
-      fnv_whi != HMX_MODE46_FNV_WHI || fnv_wlo != HMX_MODE46_FNV_WLO) {
-    metadata[HMX_D8_META_FAILURE] = HMX_D8_FAIL_FNV;
-    metadata[HMX_D8_META_GUARD_STATUS] = (int)hmx_mode46_guard_status(
-        HMX_D8_GUARD_STATUS_OK, HMX_D8_GUARD_FIRST_BAD_NONE,
-        HMX_D8_GUARD_INIT_HVX12, HMX_D8_GUARD_CHECK_BYTE);
-    metadata[HMX_D8_META_GUARD_POST] = (int)guard_pre;
-    metadata[HMX_D8_META_READBACK] = (int)hmx_mode46_readback_echo(0);
+  /* Operand FNV gate. The gate itself is unchanged: a mismatch means the tiles
+   * are not the registered fixture, so the numeric result would be
+   * meaningless.
+   *
+   * Revision 9 changes only what a DIAGNOSTIC build does with the answer. The
+   * diagnostic payload IS the measurement, so it must be produced on both
+   * outcomes; revision 8 produced it only on failure, so a passing run in a
+   * diagnostic build reported nothing at all. */
+  {
+    const int gate_pass =
+        (fnv_ahi == HMX_MODE46_FNV_AHI && fnv_alo == HMX_MODE46_FNV_ALO &&
+         fnv_whi == HMX_MODE46_FNV_WHI && fnv_wlo == HMX_MODE46_FNV_WLO);
+
 #if defined(HMX_D8_DIAG)
-    /* ---- diagnostic payload (NOT a D8 observation) ----------------------
-     *
-     * Reached only when the operand FNVs do not match, which is the state the
-     * device has been stuck in. Nothing below mxclracc is issued: the critical
-     * interval does not run.
-     *
-     * THE GATE RUNS HERE, not in run(). Revision 7 put it in run(), before the
-     * handler; on failure the handler never ran, results[] stayed zeroed,
-     * run() returned non-zero, and the registered FastRPC contract discards
-     * rout data on a non-zero return. The diagnostic therefore recorded nothing
-     * about the failure it exists to catch. Running it here fixes that and the
-     * HVX-lock problem at once: this function took the lock at its top, so the
-     * coherence test's vector stores are issued with the lock held.
-     *
-     * Layout, fixed and versioned by HMX_D8_DIAG_LAYOUT = 4:
-     *
-     *   results[0..15]   attr+0x0..+0x3f, written by run() before the handler
-     *   results[16]      gate FNV Ahi
-     *   results[17]      gate FNV Alo
-     *   results[18]      gate FNV Whi
-     *   results[19]      gate FNV Wlo
-     *   results[20]      acquire() return value (context id), written by run()
-     *   results[21]      base & 127
-     *   results[22]      coherence: scalar write -> vmem read (0 = pass)
-     *   results[23]      coherence: vmem write -> scalar read (0 = pass)
-     *   results[24]      inside_image verdict (0 = outside, 1 = inside)
-     *   results[25]      &hmx_vtcm_inside_image at run time
-     *   results[26]      &hmx_d8_diag_attr at run time
-     *   results[27]      base low 32 bits
-     *   results[28..31]  reserved, written as zero
-     *   results[32..1023] zero
-     *
-     * results[25] is what makes the load base measurable rather than assumed:
-     * the host computes load_base = results[25] - (link-time address of
-     * hmx_vtcm_inside_image). A zero there means the load base could not be
-     * measured and the run is inconclusive - no reading is permitted.
-     * results[26] lets the host recompute the window test independently of this
-     * function's own arithmetic.
-     *
-     * ORDER MATTERS. The gate is evaluated first, then the echo is written,
-     * because the coherence pattern writes base+0..0xFF and would otherwise
-     * destroy the echo region when base aliases the image.
-     */
-    {
-      int inside, coh;
-      int i;
-
-      /* 1. The gate. Both calls are safe here: the HVX lock is held. */
-      inside = hmx_vtcm_inside_image(base);
-      coh = hmx_vtcm_coherent(base);
-
-      /* 2. Echo. */
-      results[16] = (int)fnv_ahi;
-      results[17] = (int)fnv_alo;
-      results[18] = (int)fnv_whi;
-      results[19] = (int)fnv_wlo;
-      results[21] = (int)((uintptr_t)base & 127u);
-      /* One bit per direction, so a failure says which direction broke. */
-      results[22] = coh & 1;
-      results[23] = (coh >> 1) & 1;
-      results[24] = inside;
-      results[25] = (int)(uintptr_t)(const void *)&hmx_vtcm_inside_image;
-      results[26] = (int)(uintptr_t)(const void *)&hmx_d8_diag_attr;
-      results[27] = (int)(uint32_t)((uintptr_t)base & 0xFFFFFFFFu);
-      for (i = 28; i < 32; ++i) results[i] = 0;
-      for (i = 32; i < HMX_D8_RESULT_SLOTS; ++i) results[i] = 0;
-
-      /* The metadata words are the ones the contract reads. They are filled
-       * with the diagnostic's own measurements, so a host that only looks at
-       * metadata still sees the gate's verdict. */
-      metadata[HMX_D8_META_MXCLRACC] = (int)((uintptr_t)base & 127u);
-      metadata[HMX_D8_META_MMA] = (int)(uint32_t)((uintptr_t)base & 0xFFFFFFFFu);
-      metadata[HMX_D8_META_CONVERT] = (int)(uint32_t)(((uintptr_t)base >> 16) >> 16);
-      metadata[HMX_D8_META_STORE] = (int)fnv_ahi;
-      metadata[HMX_D8_META_PACK] = (int)hmx_d8_diag_local0;
-      metadata[HMX_D8_META_BIAS] = (int)hmx_d8_diag_local1;
-      metadata[HMX_D8_META_FILL] = inside;
-      metadata[HMX_D8_META_ADDRESS] = coh & 1;
-      metadata[HMX_D8_META_SELECTOR] = (coh >> 1) & 1;
-      metadata[HMX_D8_META_FNV_AHI] = (int)fnv_ahi;
-      metadata[HMX_D8_META_FNV_ALO] = (int)fnv_alo;
-      metadata[HMX_D8_META_FNV_WHI] = (int)fnv_whi;
-      metadata[HMX_D8_META_FNV_WLO] = (int)fnv_wlo;
-      metadata[HMX_D8_META_GUARD_PRE] = (int)guard_pre;
+    /* D7: the critical interval is not reached on EITHER outcome, and this is
+     * not a promise made by this line. HMX_D8_DIAG removes the whole block
+     * below from the translation unit, so mxclracc is absent from the object
+     * and the disassembly audit verifies the absence mechanically. */
+    if (!gate_pass) {
+      metadata[HMX_D8_META_FAILURE] = HMX_D8_FAIL_FNV;
+      metadata[HMX_D8_META_GUARD_STATUS] = (int)hmx_mode46_guard_status(
+          HMX_D8_GUARD_STATUS_OK, HMX_D8_GUARD_FIRST_BAD_NONE,
+          HMX_D8_GUARD_INIT_HVX12, HMX_D8_GUARD_CHECK_BYTE);
       metadata[HMX_D8_META_GUARD_POST] = (int)guard_pre;
-      metadata[HMX_D8_META_RESERVED_29] = 0;
-      metadata[HMX_D8_META_RESERVED_31] = (int)HMX_D8_DIAG_SENTINEL;
+      metadata[HMX_D8_META_READBACK] = (int)hmx_mode46_readback_echo(0);
     }
-#endif
-    /* The HVX context was taken at the top of this function and every path
-     * below the FNV gate must give it back. This return is one of them: it is
-     * reached on the operand-FNV mismatch, which is the state the device has
-     * been stuck in, so leaving the lock held here leaks the context on the
-     * most frequently taken failure path. */
+    run_d8_diagnostics(base, results, metadata, gate_pass, fnv_ahi, fnv_alo,
+                       fnv_whi, fnv_wlo, guard_pre);
     qurt_hvx_unlock();
     return 0;
+#else
+    if (!gate_pass) {
+      metadata[HMX_D8_META_FAILURE] = HMX_D8_FAIL_FNV;
+      metadata[HMX_D8_META_GUARD_STATUS] = (int)hmx_mode46_guard_status(
+          HMX_D8_GUARD_STATUS_OK, HMX_D8_GUARD_FIRST_BAD_NONE,
+          HMX_D8_GUARD_INIT_HVX12, HMX_D8_GUARD_CHECK_BYTE);
+      metadata[HMX_D8_META_GUARD_POST] = (int)guard_pre;
+      metadata[HMX_D8_META_READBACK] = (int)hmx_mode46_readback_echo(0);
+      qurt_hvx_unlock();
+      return 0;
+    }
+#endif
   }
 
   /* ===================== critical interval begins ===================== */

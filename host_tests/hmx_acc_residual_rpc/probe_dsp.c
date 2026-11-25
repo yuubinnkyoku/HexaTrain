@@ -1499,6 +1499,30 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
     if (!status) status = HAP_compute_res_attr_set_vtcm_param(&attr, VTCM_BYTES, 1);
     if (!status) status = HAP_compute_res_attr_set_hmx_param(&attr, 1);
     if (!status) {
+#if defined(HMX_D8_DIAG)
+      /* D3: poison the stack region acquire's callee frame will occupy, then
+       * prove the poison survived. d8_poison_frame is noinline, so it gets its
+       * own 4 KiB frame below run()'s; it returns, leaving the stack pointer
+       * where it was, and acquire is called next, so acquire's frame is laid
+       * down over exactly that region.
+       *
+       * The liveness echo is the head and tail read back inside the helper. If
+       * those are not the poison word, the poison did not survive and the
+       * classification that follows cannot be trusted.
+       *
+       * The pre-acquire snapshot goes to results[] rather than to a static:
+       * results[] is host shared memory the pack cannot write, whereas a .bss
+       * snapshot could be overwritten under the alias hypothesis exactly when
+       * it matters. */
+      d8_poison_frame();
+      results[52] = (int)hmx_d8_poison_head;
+      results[53] = (int)hmx_d8_poison_tail;
+      {
+        const uint32_t *pw = (const uint32_t *)(const void *)&attr;
+        int k;
+        for (k = 0; k < 16; ++k) results[36 + k] = (int)pw[k];
+      }
+#endif
       combined_resource = HAP_compute_res_acquire(&attr, 10000);
 #if defined(HMX_D8_DIAG)
       /* Transport the gate's inputs to the host BEFORE anything can fail.
@@ -1577,6 +1601,23 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
               } else {
                 execution_error = s46;
               }
+#if defined(HMX_D8_DIAG)
+              /* D3 post-handler comparison. The handler ran, i.e. the pack
+               * wrote into the base window. If that window aliases run()'s
+               * frame, attr changes here too. The mask names which of the 16
+               * words moved and the words themselves are returned so the host
+               * can see what they moved to. */
+              {
+                const uint32_t *pw = (const uint32_t *)(const void *)&attr;
+                int k;
+                int mask = 0;
+                for (k = 0; k < 16; ++k) {
+                  results[209 + k] = (int)pw[k];
+                  if ((int)pw[k] != results[36 + k]) mask |= (1 << k);
+                }
+                results[208] = mask;
+              }
+#endif
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);
               run_one(vtcm, 1, (int)q, mode, &results[2], &results[3]);
