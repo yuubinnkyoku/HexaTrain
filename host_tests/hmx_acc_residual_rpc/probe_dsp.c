@@ -1452,6 +1452,15 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   int d8_diag_payload = 0;
 #endif
   const uint64_t start = HAP_perf_get_time_us();
+#if defined(HMX_D8_DIAG)
+  /* D5: result words 370..386 belong to run(), not to the handler. Define them
+   * here so every path that never reaches the handler (acquire failure, an
+   * early return) still leaves declared values rather than stale memory. */
+  {
+    int z;
+    for (z = 0; z < 17; ++z) results[370 + z] = 0;
+  }
+#endif
 
   /* Mode A: HMX-only resource (htp-ops-lib style).
    * Cleanup stage (a)+(b) for this resource, executed exactly once:
@@ -1612,10 +1621,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
                 int k;
                 int mask = 0;
                 for (k = 0; k < 16; ++k) {
-                  results[209 + k] = (int)pw[k];
+                  results[371 + k] = (int)pw[k];
                   if ((int)pw[k] != results[36 + k]) mask |= (1 << k);
                 }
-                results[208] = mask;
+                results[370] = mask;
               }
 #endif
             } else {

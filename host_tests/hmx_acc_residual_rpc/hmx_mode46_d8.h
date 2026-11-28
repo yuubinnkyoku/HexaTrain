@@ -53,22 +53,28 @@
  *
  * All four windows are 128 B aligned, which is what vmem requires. */
 #define HMX_D8_DIAG_SCRATCH_BASE (HMX_D8_OUT_OFFSET) /* 8192 */
-#define HMX_D8_D2_WIN_VMEM (HMX_D8_DIAG_SCRATCH_BASE + 0)
-#define HMX_D8_D2_WIN_VMEMU (HMX_D8_DIAG_SCRATCH_BASE + 128)
-#define HMX_D8_D2_WIN_SCALAR (HMX_D8_DIAG_SCRATCH_BASE + 256)
+#define HMX_D8_D2_WIN0 (HMX_D8_DIAG_SCRATCH_BASE + 0)
+#define HMX_D8_D2_WIN1 (HMX_D8_DIAG_SCRATCH_BASE + 128)
+#define HMX_D8_D2_WIN2 (HMX_D8_DIAG_SCRATCH_BASE + 256)
+#define HMX_D8_D2_WIN(w) (HMX_D8_DIAG_SCRATCH_BASE + (w) * 128)
 #define HMX_D8_D1_WRITEBACK (HMX_D8_DIAG_SCRATCH_BASE + 512)
 
-/* C3: each D2 destination cell is stamped with a value that encodes which
- * write channel put it there. An alias or a redirect therefore reads out as
- * "another cell's marker is here", not as an undifferentiated mismatch.
+/* C3: the marker encodes BOTH the write channel and the window it was aimed
+ * at, not the channel alone. Nine values, arranged so marker(v,w) names the
+ * pair directly: 0x0D1A5D<n>1 where n = 1 + 0x10*v + w.
  *
- * None of these collides with a registered operand FNV (c6231266 / 3b2d22d2 /
- * 8b88609f / a66af695), the fill word (0xA5A5), the coherence pattern
- * (0x5AA5C33C), the zero-guard FNV (0xF5EBD5C5), the poison word (0xB1AB1A5A),
- * the schema (0x0D8A5003) or any diagnostic stamp (0x0D1A6001..0x0D1A6005). */
-#define HMX_D8_D2_MARK_VMEM 0x0D1A5D01u   /* vmem writes   out+0   */
-#define HMX_D8_D2_MARK_VMEMU 0x0D1A5D02u  /* vmemu writes  out+128 */
-#define HMX_D8_D2_MARK_SCALAR 0x0D1A5D03u /* scalar writes out+256 */
+ * The point is attribution. If a vmem store aimed at window 0 lands in
+ * window 1 instead, the read-out at window 1 says "(vmem, window 0) is here",
+ * so the displacement is named rather than reported as a bare mismatch.
+ *
+ * None of the nine collides with a registered operand FNV (c6231266 /
+ * 3b2d22d2 / 8b88609f / a66af695), the fill word (0xA5A5), the coherence
+ * pattern (0x5AA5C33C), the zero-guard FNV (0xF5EBD5C5), the poison word
+ * (0xB1AB1A5A), the schema (0x0D8A5003), any diagnostic stamp
+ * (0x0D1A6001..0x0D1A6005) or either calibration pattern (0x0D1A5CA1,
+ * 0x0D1A5CB2). */
+#define HMX_D8_D2_MARK(v, w) \
+  (0x0D1A5D00u + ((uint32_t)(v) << 4) + (uint32_t)(w) + 1u)
 
 /* C2: self-calibration markers for the write-back channel. */
 #define HMX_D8_CAL_SCALAR 0x0D1A5CA1u
@@ -478,11 +484,9 @@ static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
                                uint32_t fnv_whi, uint32_t fnv_wlo,
                                uint32_t guard_pre) {
   uint8_t *wb = base + HMX_D8_D1_WRITEBACK;
-  uint8_t *cells[3];
-  uint32_t marks[3];
   const uint32_t before8 = (uint32_t)results[2];
   int inside, coh, cal;
-  int i, wr, rd;
+  int i, ph, w, rd;
 
   /* --- 1. identity and addresses (all non-destructive) --- */
   inside = hmx_vtcm_inside_image(base);
@@ -561,32 +565,48 @@ static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
     }
   }
 
-  /* --- D2: 3x3 write/read channel matrix on the declared scratch ---
-   * Each destination cell carries the marker of the channel that wrote it, so
-   * an alias reads out as "another cell's marker", not as a bare mismatch. */
-  cells[0] = base + HMX_D8_D2_WIN_VMEM;
-  cells[1] = base + HMX_D8_D2_WIN_VMEMU;
-  cells[2] = base + HMX_D8_D2_WIN_SCALAR;
-  marks[0] = HMX_D8_D2_MARK_VMEM;
-  marks[1] = HMX_D8_D2_MARK_VMEMU;
-  marks[2] = HMX_D8_D2_MARK_SCALAR;
-
-  d8_cell_write_vmem(cells[0], marks[0]);
-  d8_cell_write_vmemu(cells[1], marks[1]);
-  d8_cell_write_scalar((uint32_t *)(void *)cells[2], marks[2]);
-  qurt_mem_syncht();
-
-  for (wr = 0; wr < 3; ++wr) {
-    for (rd = 0; rd < 3; ++rd) {
-      int *dst = &results[136 + (wr * 3 + rd) * 8];
-      const int vslot = 127 + wr * 3 + rd;
-      if (rd == 0) d8_cell_read_scalar((const uint32_t *)(const void *)cells[wr], dst);
-      if (rd == 1) d8_cell_read_vmem(cells[wr], wb, dst);
-      if (rd == 2) d8_cell_read_vmemu(cells[wr], wb, dst);
-      if (rd != 0 && cal != HMX_D8_CAL_OK) {
-        results[vslot] = -1; /* vector read not trustworthy: report invalid */
-      } else {
-        results[vslot] = ((uint32_t)dst[0] == marks[wr]) ? 1 : 0;
+  /* --- D2: 3 phases x 3 windows x 3 read paths = 27 cells ---
+   *
+   * One phase per write channel. At the start of a phase every window is
+   * zeroed through the scalar channel, so any non-zero word read afterwards
+   * can only have come from this phase's channel, and a window that still
+   * reads zero means the phase's write did not land there at all.
+   *
+   * Every window is stamped with marker(channel, window). A read that lands in
+   * the wrong window therefore names both the channel and the window it was
+   * aimed at, instead of reporting a bare mismatch: that is the whole point of
+   * having nine markers rather than three. */
+  for (ph = 0; ph < 3; ++ph) {
+    for (w = 0; w < 3; ++w) {
+      d8_cell_write_scalar((uint32_t *)(void *)(base + HMX_D8_D2_WIN(w)), 0u);
+    }
+    qurt_mem_syncht();
+    for (w = 0; w < 3; ++w) {
+      uint8_t *cl = base + HMX_D8_D2_WIN(w);
+      const uint32_t mk = HMX_D8_D2_MARK(ph, w);
+      if (ph == 0) d8_cell_write_vmem(cl, mk);
+      if (ph == 1) d8_cell_write_vmemu(cl, mk);
+      if (ph == 2) d8_cell_write_scalar((uint32_t *)(void *)cl, mk);
+    }
+    qurt_mem_syncht();
+    for (w = 0; w < 3; ++w) {
+      const uint8_t *cl = base + HMX_D8_D2_WIN(w);
+      for (rd = 0; rd < 3; ++rd) {
+        const int idx = (ph * 3 + w) * 3 + rd;
+        int *dst = &results[154 + idx * 8];
+        if (rd == 0) {
+          d8_cell_read_scalar((const uint32_t *)(const void *)cl, dst);
+        } else if (rd == 1) {
+          d8_cell_read_vmem(cl, wb, dst);
+        } else {
+          d8_cell_read_vmemu(cl, wb, dst);
+        }
+        if (rd != 0 && cal != HMX_D8_CAL_OK) {
+          results[127 + idx] = -1; /* vector read untrustworthy: declared so */
+        } else {
+          results[127 + idx] =
+              ((uint32_t)dst[0] == HMX_D8_D2_MARK(ph, w)) ? 1 : 0;
+        }
       }
     }
   }
@@ -597,8 +617,17 @@ static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
   results[23] = (coh >> 1) & 1;
   results[24] = inside;
 
-  /* --- everything else is explicitly zero (D5) --- */
-  for (i = 208; i < HMX_D8_RESULT_SLOTS; ++i) results[i] = 0;
+  /* --- D5: the words this function does not assign are explicitly zero ---
+   *
+   * 0..369 are assigned above. 370..386 belong to run(), which writes them
+   * AFTER this returns (they are the post-handler attr snapshot and its change
+   * mask), so zeroing them here would be overwritten and would make the
+   * declared assignment ambiguous. Everything from 387 on is unassigned and is
+   * written as zero so the host sees a defined word rather than stale memory.
+   *
+   * The harness checks both directions: a write outside the declared set fails,
+   * and a declared word that was never written fails. */
+  for (i = 387; i < HMX_D8_RESULT_SLOTS; ++i) results[i] = 0;
 
   /* --- metadata mirrors the verdicts the contract reads --- */
   metadata[HMX_D8_META_MXCLRACC] = (int)((uintptr_t)base & 127u);
