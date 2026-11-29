@@ -1,0 +1,5 @@
+== NPU gate status 2026-11-29 19:52:50 ==
+lock:   HELD project=c69 pid=259 since=2026-11-29 19:51:55 heartbeat_age=1s
+queue:  0 jobs
+token:  c69 pid=259 at=2026-11-29 19:51:55
+mem:    MemAvailable=3 GB (3614864 kB)
