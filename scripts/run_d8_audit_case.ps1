@@ -20,7 +20,7 @@ $splat = @{
     Symbol       = 'run_mode46_d8_one_trial'
     BaseRegister = 'r0'
     ObjectPath   = $ObjectPath
-    PackSymbol   = 'd8_pack_tile'
+    PackSymbol   = 'build_d8_operands'
 }
 if ($DiagnosticBuild) {
     $splat['DiagnosticBuild'] = $true
