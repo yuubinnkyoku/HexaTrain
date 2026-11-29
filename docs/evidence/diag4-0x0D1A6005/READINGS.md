@@ -100,15 +100,24 @@ Not at the operand windows: the scalar FNV of each window is not the registered
 value, and the other two paths agree with the scalar one, so this is not a
 visibility artefact of one channel.
 
-What is at `base+0` is the same byte sequence that diag2 read at its `base+0`
-(`CB76 8315 B54B BFFD 3620 4712 DA14 BFD0 …`), even though diag2's `base` was
-`0x02080000` and this run's is `0xFDF80000`. That sequence is **not** present in
-the deployed `skel.bin`, so it is not image content.
+What is at `base+0` **starts with the same 32 bytes** that diag2 read at its
+`base+0` (`CB76 8315 B54B BFFD 3620 4712 DA14 BFD0 …`), even though diag2's
+`base` was `0x02080000` and this run's is `0xFDF80000`. That sequence is not
+present in the deployed `skel.bin` in either byte order, so it is not image
+content.
+
+**The match is the first 32 bytes only, not the window.** Both runs hash the
+same 2,048-byte window at `base+0` with the same function (`d8_tile_fnv` over
+`TILE_BYTES`), and the digests differ: diag2 `0xE7534CF6`, this run `0x6EC2C551`.
+So the two windows are not identical overall. An earlier revision of this record
+said "the same byte sequence"; that over-claimed and is corrected here. The
+correction came from the second-reader review, and the two digests above are the
+mechanical basis for it.
 
 That is a reproducible observation, not an interpretation: two runs with
-numerically different `base` values read identical bytes at `base+0`, those
-bytes are not the packed tile, and they are not the image. A1 and A2 below are
-candidate readings; this record does not choose between them.
+numerically different `base` values agree on the first 32 bytes at `base+0`,
+those bytes are not the packed tile, and they are not the image. A1 and A2 below
+are candidate readings; this record does not choose between them.
 
 - **A1** — the pack's stores did not reach the memory that any of the three read
   paths address, while the scratch at `base+8192` is genuine writable memory.

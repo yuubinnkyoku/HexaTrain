@@ -57,7 +57,7 @@ header for the limit.
 | 33 | handler | `guard_post` (= `guard_pre`; the guard is not re-read here) |
 | 34 | handler | `first_bad` (sentinel: none) |
 | 35 | handler | **poison frame address** — lets the host test stack proximity |
-| 36..51 | run() | `attr` 16 words **before** `acquire` (all-zero proof) |
+| 36..51 | run() | `attr` 16 words **before** `acquire`. Not all zero: words 0, 1 and 5 are already set by `attr_init` and the two `set_*_param` calls. The point is that the fields `acquire` fills — words 2 and 8 — are still zero here. |
 | 52 | run() | poison liveness, head |
 | 53 | run() | poison liveness, tail |
 | 54 | handler | poison classification: 0 none, 1 exact, 2 partial |
@@ -195,6 +195,10 @@ address transformation the `vmemu` form does not.
   mechanism is confirmed on hardware.
 - `2` (partial) — shares at least two bytes with the poison word.
 - `0` (none) — neither. The supplier is not this stack region.
+
+The change mask at `results[370]` is the mechanical check behind this: it is the
+XOR of the before and after snapshots, so for this run it must equal the set of
+words `acquire` wrote.
 
 If `results[52]` or `results[53]` is not the poison word, the poison did not
 survive and `results[54]` carries no information on Q3.
