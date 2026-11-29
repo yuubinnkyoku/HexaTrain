@@ -107,7 +107,14 @@ try {
         } else {
             # Import the MSVC environment into this script's own process only
             # (the suite runner invokes this script in a child pwsh).
-            $vcEnvLines = & cmd /c "call `"$vcvars`" >nul 2>&1 && set"
+            # Bounded. An unbounded vcvars64.bat call hung the Fast suite
+            # silently: the step before it had already printed its result, so
+            # the stall looked like a compiler problem. A timeout is a failed
+            # cmd, which the existing check below turns into a documented skip.
+            $vcOut = Join-Path $TempDir "vcenv.txt"
+            $vcProc = Start-Process -FilePath "cmd.exe" -ArgumentList @("/c", "call `"$vcvars`" >nul 2>&1 && set") -RedirectStandardOutput $vcOut -RedirectStandardError "$vcOut.err" -PassThru -NoNewWindow
+            if (-not $vcProc.WaitForExit(120000)) { try { $vcProc.Kill() } catch { }; $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = $vcProc.ExitCode }
+            $vcEnvLines = if ($global:LASTEXITCODE -eq 0) { Get-Content -LiteralPath $vcOut -ErrorAction SilentlyContinue } else { @() }
             if ($LASTEXITCODE -ne 0) {
                 $clangStatus = "SKIP (vcvars64.bat failed with exit $LASTEXITCODE)"
             } else {

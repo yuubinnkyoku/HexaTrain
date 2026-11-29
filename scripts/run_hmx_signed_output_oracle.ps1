@@ -106,10 +106,27 @@ try {
         if (-not $vcvars) {
             $clangStatus = "SKIP (vcvars64.bat not found; cannot build the MSVC target)"
         } else {
-            $vcEnvLines = & cmd /c "call `"$vcvars`" >nul 2>&1 && set"
-            if ($LASTEXITCODE -ne 0) {
-                $clangStatus = "SKIP (vcvars64.bat failed with exit $LASTEXITCODE)"
+            # vcvars64.bat is a heavyweight batch that can block indefinitely
+            # in some environments. It used to be invoked with a plain call and
+            # no bound, which hung the whole Fast suite with no output: the step
+            # before it had already printed its result, so the stall looked like
+            # a clang problem. Bound it and downgrade a timeout to a documented
+            # skip; the gcc result governs this check either way, so nothing is
+            # weakened by not waiting forever.
+            $vcOut = Join-Path $TempDir "hmx_signed_oracle_vcenv.txt"
+            $vcErr = Join-Path $TempDir "hmx_signed_oracle_vcenv.err.txt"
+            $vcProc = Start-Process -FilePath "cmd.exe" `
+                -ArgumentList @("/c", "call `"$vcvars`" >nul 2>&1 && set") `
+                -RedirectStandardOutput $vcOut -RedirectStandardError $vcErr `
+                -PassThru -NoNewWindow
+            $vcFinished = $vcProc.WaitForExit(120000)
+            if (-not $vcFinished) {
+                try { $vcProc.Kill() } catch { }
+                $clangStatus = "SKIP (vcvars64.bat timed out after 120 s)"
+            } elseif ($vcProc.ExitCode -ne 0) {
+                $clangStatus = "SKIP (vcvars64.bat failed with exit $($vcProc.ExitCode))"
             } else {
+                $vcEnvLines = Get-Content -LiteralPath $vcOut -ErrorAction SilentlyContinue
                 foreach ($line in $vcEnvLines) {
                     if ($line -match '^([^=]+)=(.*)$') {
                         Set-Item -Path ("env:" + $Matches[1]) -Value $Matches[2]
