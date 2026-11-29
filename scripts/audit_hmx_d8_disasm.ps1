@@ -767,15 +767,39 @@ if ($DiagnosticBuild) {
         Write-Host ("d8_disasm_audit_diag_pack_loops={0} stores={1} offsets=[{2}]" -f `
             $packLoops, $packVecStores,
             (($offSet.Keys | Sort-Object | ForEach-Object { '0x{0:X}' -f $_ }) -join ','))
-        if ($packLoops -ne 4) { Fail "diag_pack_loops: $packLoops/4" }
-        if ($packVecStores -ne 4) { Fail "diag_pack_stores: $packVecStores/4" }
+        # Three of the four packs are inlined here; the fourth is tail-jumped
+        # to d8_pack_tile and is added below. Four here would mean the helper
+        # contributed nothing and the total would double-count.
+        if ($packLoops -ne 3) { Fail "diag_pack_loops: $packLoops/3" }
+        if ($packVecStores -ne 3) { Fail "diag_pack_stores: $packVecStores/3" }
         foreach ($want in @(0x800, 0x1000, 0x1800)) {
             if (-not $offSet.ContainsKey($want)) { Fail ("diag_pack_offset_missing: 0x{0:X}" -f $want) }
         }
     } else {
         Fail "diag_pack_symbol_missing: $packSym"
     }
-    $packN = $packLoops * 16
+    # One pack is tail-jumped to d8_pack_tile, so that symbol's loops count too,
+    # multiplied by the number of call sites. Without this the total is 48 and
+    # the fourth tile is unaccounted for.
+    $helperSym = 'd8_pack_tile'
+    $hLoops = 0
+    $hStores = 0
+    $hCalls = 0
+    if ($ObjectPath) {
+        $ht = (& $objdump -d --no-show-raw-insn --disassemble-symbols=$helperSym $ObjectPath 2>&1) -join "`n"
+        if ($ht -match "<$helperSym>") {
+            $hLoops = [regex]::Matches($ht, 'loop[01]\([^)]*,\s*#0x10\)').Count
+            $hStores = [regex]::Matches($ht, '\bvmem\([^)]*\)\s*=\s*v\d+').Count
+            $hCalls = [regex]::Matches($pt, "(?:call|jump)\s+(?:0x)?[0-9a-f]+ <$helperSym>").Count
+            Write-Host ("d8_disasm_audit_diag_pack_helper loops={0} stores={1} calls={2} add={3}" -f `
+                $hLoops, $hStores, $hCalls, ($hLoops * 16 * $hCalls))
+            if ($hLoops -ne 1) { Fail "diag_pack_helper_loops: $hLoops/1" }
+            if ($hCalls -ne 1) { Fail "diag_pack_helper_calls: $hCalls/1" }
+        } else {
+            Fail "diag_pack_helper_missing: $helperSym"
+        }
+    }
+    $packN = $packLoops * 16 + $hLoops * 16 * $hCalls
     $guardN = @($expanded | Where-Object { $_.Addr -ge 10752 }).Count
     $scrN = @($expanded | Where-Object { $_.Addr -ge 8192 -and $_.Addr -lt 10752 }).Count
     Write-Host "d8_disasm_audit_diag pack=$packN guard=$guardN scratch=$scrN"
@@ -823,7 +847,11 @@ if ($DiagnosticBuild) {
 # separately and its stores are counted here; the four call sites are matched to
 # the four bases in call order.
 $packBases = @(0, 2048, 4096, 6144)
-if ($PackSymbol) {
+if ($DiagnosticBuild) {
+    # Packs are counted from build_d8_operands and d8_pack_tile in diagnostic
+    # mode; the registered per-base call check below looks for handler calls
+    # that a diagnostic build does not make.
+} elseif ($PackSymbol) {
     $packText = & $objdump -d --disassemble-symbols=$PackSymbol $ObjectPath 2>&1
     $packSegs = New-Object System.Collections.Generic.List[object]
     foreach ($line in $packText) {
