@@ -23,6 +23,16 @@ is absent, not merely unreached.
 The gate failing means the packed tiles are not the registered fixture at the
 operand windows. Everything below is the diagnostic payload, not a D8 result.
 
+## 1a. Gate record
+
+`gate_status.txt` was captured **after** the run released the lock, so it shows
+the next holder (`c69`), not this session. The lock was acquired and released by
+this run: the runner was invoked as a single
+`gate.sh with --project hexatrain-d8-diag4 -- bash scripts/run_d8_diag4.sh`
+with no timeout, and it blocked until acquired. The status file is a
+point-in-time snapshot of a shared advisory lock, not a per-run ledger; recording
+the limitation rather than presenting it as this run's lock record.
+
 ## 2. Identity and addresses
 
 | Slot | Value |
