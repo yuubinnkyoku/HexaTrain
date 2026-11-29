@@ -86,6 +86,16 @@ d8_pack_align_sim=PASS mechanism=(floored_to_128,floored_to_128)
 An aligned source is copied exactly; a source at `+32` and a source at `+40` are
 both read from the 128 B boundary below them. No trap, no diagnostic.
 
+The other half — that an aligned source produces the registered constants — is
+`probe_d8_pack_sim.c`, which runs the whole prologue (generate, pack with 16 x
+128 B `vmem` stores, hash VTCM) on the same ISS. With the arrays carrying
+`aligned(128)` it prints the four registered FNVs and the tile head quoted in §6:
+
+```
+sim_pack ahi fnv=c6231266 registered=c6231266 MATCH_REGISTERED
+sim_pack_head ahi 3c00 bc00 1000 9000 0800 8800 0000 8000 ...
+```
+
 ### 3.3 The shift magnitude is predicted, twice, with no free parameter
 
 The shift is not fitted: it is `VMA % 128` of that build's arrays.

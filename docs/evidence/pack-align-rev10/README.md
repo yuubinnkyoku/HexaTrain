@@ -22,6 +22,7 @@ every operand tile was copied from 32 B (diag4) or 40 B (diag2) before the array
 | `audit_shipped_diag4.txt` | the audit on the shipped object: **FAIL, 1 check** — `pack_source_misaligned`, and nothing else in that object fails. |
 | `audit_fixed_diag5.txt` | the audit on the fixed diagnostic build `diag5align.so` (`sha256 939935af…`): **PASS**, `pack_source_align=PASS`. |
 | `iss_pack_align.txt` | `probe_d8_pack_align_sim.c` on `hexagon-sim --mv81`: aligned source copies exactly; `+32` and `+40` both classify `floored_to_128`. |
+| `iss_full_prologue.txt` | `probe_d8_pack_sim.c` on the same ISS: the whole prologue — generate, pack with 16 x 128 B vmem stores, hash VTCM — with the arrays carrying `aligned(128)`. The four FNVs are the registered ones, and the printed `sim_pack_head ahi` line is the expected `results[75..90]` of the confirmation run. |
 
 ## Reproduce
 
@@ -55,6 +56,13 @@ hexagon-clang -mv81 -mhvx -mhvx-length=128b -O2 `
   -I "C:\Qualcomm\Hexagon_SDK\6.6.0.0\tools\HEXAGON_Tools\19.0.07\Tools\lib\clang\19\include" `
   -o build\d8pack\pack_align.elf host_tests\hmx_acc_residual_rpc\probe_d8_pack_align_sim.c
 hexagon-sim --mv81 build\d8pack\pack_align.elf
+
+# 4. the whole prologue with the fixed arrays, on the ISS
+hexagon-clang -mv81 -mhmx -mhvx -mhvx-length=128b -O2 `
+  -I "C:\Qualcomm\Hexagon_SDK\6.6.0.0\tools\HEXAGON_Tools\19.0.07\Tools\lib\clang\19\include" `
+  -I host_tests\hmx_acc_residual_rpc `
+  -o build\d8pack\pack_sim.elf host_tests\hmx_acc_residual_rpc\probe_d8_pack_sim.c
+hexagon-sim --mv81 build\d8pack\pack_sim.elf
 ```
 
 The audit writes through `Write-Host`, so redirecting it needs `*>&1`: `| Out-File`

@@ -1,0 +1,8 @@
+sim_pack ahi fnv=c6231266 registered=c6231266 device=57a0ec09 MATCH_REGISTERED
+sim_pack alo fnv=3b2d22d2 registered=3b2d22d2 device=d0e0c444 MATCH_REGISTERED
+sim_pack whi fnv=8b88609f registered=8b88609f device=9c9fe034 MATCH_REGISTERED
+sim_pack wlo fnv=a66af695 registered=a66af695 device=29a90a5c MATCH_REGISTERED
+sim_pack_head ahi 3c00 bc00 1000 9000 0800 8800 0000 8000 0000 8000 0000 8000 0000 8000 0000 8000
+sim_pack_head alo 1000 9000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+sim_pack_head whi 3c00 1000 3c00 0000 1800 0000 3c00 3c00 3c73 3da4 3fc2 3ba0 3c26 3cc7 385e b922
+sim_pack_head wlo 1000 0000 8c00 0000 0000 0000 0000 0c00 0212 8c96 0584 8274 0d92 0c28 842d 85ab
