@@ -76,10 +76,17 @@ static void d8_pack_tile(uint8_t *dst_ptr, const uint16_t *src) {
 
 static void build(uint8_t *base, uint16_t *ahi, uint16_t *alo,
                   uint16_t *whi, uint16_t *wlo) {
-  static uint16_t ahi_local[E3C1_T8_CELLS];
-  static uint16_t alo_local[E3C1_T8_CELLS];
-  static uint16_t whi_local[E3C1_T8_CELLS];
-  static uint16_t wlo_local[E3C1_T8_CELLS];
+  /* aligned(128) mirrors hmx_mode46_d8.h. It is not decoration: d8_pack_tile
+   * reads its source through `const HVX_Vector *`, so the load is the aligned
+   * vmem form, and V81 floors that form's address to 128 B. Without the
+   * attribute these arrays landed at 0x...20 on the device and every tile was
+   * copied from 32 bytes before the array. In the first sim build they happened
+   * to be 128 B aligned (0x13180), so this harness passed while the device
+   * failed - a skip, not a pass. */
+  static uint16_t ahi_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
+  static uint16_t alo_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
+  static uint16_t whi_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
+  static uint16_t wlo_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
   int idx;
   int s, o, i;
 

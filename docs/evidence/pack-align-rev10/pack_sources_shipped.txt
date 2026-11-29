@@ -1,0 +1,41 @@
+47dc:   	r17 = add(pc,##0x2b48)
+481c:   	r2 = add(pc,##0x4b08)
+4910:   	r1:0 = dfadd(r25:24,r27:26)
+4914:   	r27 = add(r28,#-0x2) }
+4924: { 	loop0(0x4930,r27)
+49cc:   	r1:0 = dfadd(r25:24,r1:0) }
+49e0:   	nop }  :endloop0
+4a54:   	r24 = add(pc,##0x28d0) }
+4a64:   	r25 = add(pc,##0x48c0)
+4ac0: { 	r0 = add(r25,#0x18)
+4b00: { 	loop0(0x4b20,#0x20)
+4b28: { 	r25 = add(r25,#0x8)
+4b2c:   	memd(r25+#0x100) = r1:0 }  :endloop0
+4b34:   	r25 = add(pc,##0x47f0)
+4b44:   	r18 = add(pc,##0x67e0)
+4b64:   	r19 = add(pc,##0x6fc0)
+4b80:   	r17 = add(pc,##0x77a4)
+4b94:   	r0 = add(pc,##0x7f90)
+4bf8:   	r27 = add(r27,#0x20)
+4c0c:   	r26 = add(r26,#0x2)
+4c3c:   	r2 = add(pc,##0x86e8)
+4c48:   	r3 = add(pc,##0x86de) }
+4c4c: { 	loop0(0x4c5c,#0x10)
+4c5c: { 	v0 = vmem(r18++#0x1) }
+4c60: { 	vmem(r2+#0x0) = v0 }
+4c64: { 	r2 = add(r2,#0x80)
+4c68:   	nop }  :endloop0
+4c6c: { 	loop0(0x4c74,#0x10)
+4c70:   	r2 = add(r3,#0x800) }
+4c74: { 	v1 = vmem(r19++#0x1) }
+4c78: { 	vmem(r2+#0x0) = v1 }
+4c7c: { 	r2 = add(r2,#0x80)
+4c80:   	nop }  :endloop0
+4c84: { 	loop0(0x4c8c,#0x10)
+4c88:   	r2 = add(r3,#0x1000) }
+4c8c: { 	v2 = vmem(r17++#0x1) }
+4c90: { 	vmem(r2+#0x0) = v2 }
+4c94: { 	r2 = add(r2,#0x80)
+4c98:   	nop }  :endloop0
+4c9c: { 	r0 = add(r3,#0x1800)
+4ca8:   	r1 = add(pc,##0x7e7c)

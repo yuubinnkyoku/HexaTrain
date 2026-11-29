@@ -1,0 +1,12 @@
+
+docs\evidence\diag4-0x0D1A6005\skel.bin:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+00004d40 <d8_pack_tile>:
+    4d40:	88 c0 00 69	6900c088 { 	loop0(0x4d44,#0x10) } 
+    4d44:	00 c1 01 29	2901c100 { 	v0 = vmem(r1++#0x1) } 
+    4d48:	00 c0 20 28	2820c000 { 	vmem(r0+#0x0) = v0 } 
+    4d4c:	00 90 00 b0	b0009000 { 	r0 = add(r0,#0x80)
+    4d50:	00 c0 00 7f	7f00c000   	nop }  :endloop0
+    4d54:	00 c0 9f 52	529fc000 { 	jumpr r31 } 

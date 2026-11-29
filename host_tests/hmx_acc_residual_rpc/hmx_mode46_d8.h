@@ -302,7 +302,16 @@ static int d8_classify_poison(uint32_t w) {
  * cells straight into VTCM lowers to scalar memd/memw stores, which is a
  * different experiment, so the tiles are built in a local buffer and copied
  * with vector stores. The loop count is a literal so the audit can expand it
- * statically. */
+ * statically.
+ *
+ * CONTRACT: dst_ptr and src must both be 128 B aligned. The load below goes
+ * through `const HVX_Vector *`, so the compiler emits the ALIGNED vmem form,
+ * and V81 floors that form's address to 128 B rather than honouring the low
+ * seven bits. A misaligned src therefore copies from `src & ~127` silently - no
+ * trap, no diagnostic, just a tile shifted down by `src % 128` bytes. Both
+ * operands are aligned here: dst_ptr is VTCM from HAP_compute_res (the caller
+ * checks 128 B), and the callers' sources carry aligned(128). The four VBAs are
+ * checked mechanically by scripts/audit_hmx_d8_disasm.ps1. */
 static void d8_pack_tile(uint8_t *dst_ptr, const uint16_t *src) {
   const uintptr_t dst = (uintptr_t)dst_ptr;
   int v;
@@ -342,11 +351,21 @@ static void build_d8_operands(uint8_t *base, uint16_t *ahi, uint16_t *alo,
                               uint16_t *whi, uint16_t *wlo) {
   /* The tiles are built in local buffers and then copied into VTCM with the
    * registered 16 x 128 B vector stores; writing the cells straight into VTCM
-   * would lower to scalar stores, which is a different experiment. */
-  static uint16_t ahi_local[E3C1_T8_CELLS];
-  static uint16_t alo_local[E3C1_T8_CELLS];
-  static uint16_t whi_local[E3C1_T8_CELLS];
-  static uint16_t wlo_local[E3C1_T8_CELLS];
+   * would lower to scalar stores, which is a different experiment.
+   *
+   * THE 128 B ALIGNMENT IS LOAD-BEARING. d8_pack_tile reads its source through
+   * `const HVX_Vector *`, i.e. with the ALIGNED vmem form, and V81 floors the
+   * address of that form to 128 B instead of honouring the low seven bits
+   * (measured on the v81 ISS: host_tests/.../probe_d8_pack_align_sim.c). Without
+   * the attribute the linker placed these arrays at 0x...20 (diag4) and 0x...28
+   * (diag2), so every tile was copied from the 32 or 40 bytes BEFORE the array.
+   * That is the whole of the operand-FNV failure: the handler hashed
+   * [e3c1_x tail][ahi] instead of [ahi]. See
+   * docs/hmx-v81-d8-pack-misalignment-cause.md. */
+  static uint16_t ahi_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
+  static uint16_t alo_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
+  static uint16_t whi_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
+  static uint16_t wlo_local[E3C1_T8_CELLS] __attribute__((aligned(128)));
   int idx;
   int s, o, i;
 
@@ -733,14 +752,18 @@ static int run_mode46_d8_one_trial(uint8_t *base, int *results, int *metadata,
    *
    * The HVX context is taken FIRST. build_d8_operands and d8_guard_init issue
    * vmem stores, and vmem is an HVX instruction: issued without the lock they
-   * do not land. The device run showed exactly that - the guard hashed to the
-   * zero-guard value because the guard init writes zeros anyway, and the four
-   * operand tiles hashed to their untouched contents, so the handler stopped at
-   * its own FNV gate before the critical interval.
+   * do not land.
    *
-   * The lock is not an entry of the registered issued order (section 3.1); it
-   * is a precondition for issuing any of them, so taking it first changes no
-   * registered target. */
+   * The revision-3 run was read that way ("the four operand tiles hashed to
+   * their untouched contents"). That reading is retracted: the tiles hashed to
+   * the pack's FLOORED output, which is byte-identical to the .bss slice above
+   * the arrays and so looks untouched. Revision 10 identified the real cause
+   * (misaligned vector loads, docs/hmx-v81-d8-pack-misalignment-cause.md), and
+   * diag2/diag4 held the lock and still failed the gate. The lock stays: it is
+   * a precondition for issuing any HVX instruction and costs nothing.
+   *
+   * It is not an entry of the registered issued order (section 3.1), so taking
+   * it first changes no registered target. */
   hvx_lock = qurt_hvx_lock(QURT_HVX_MODE_128B);
   if (hvx_lock) {
     return HMX_ERR_HVX;

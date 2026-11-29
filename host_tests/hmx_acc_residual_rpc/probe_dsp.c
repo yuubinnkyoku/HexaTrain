@@ -923,20 +923,36 @@ static void run_mode44_one_trial(uint8_t *base, int *results) {
  * hexatrain_hmx_acc_residual_run(); this handler writes [9..31] only. */
 /* ---- VTCM pointer gate ---------------------------------------------------
  *
- * The device has been reading the skel's own .bss through the VTCM pointer.
- * A non-NULL, 128 B aligned pointer is not enough, so the gate checks the
+ * A non-NULL, 128 B aligned pointer is not enough: the gate also checks the
  * address against the image and then checks that the region is coherently
  * usable in both directions.
  *
+ * The premise this gate was built on is RETRACTED. Revisions 6-9 read the
+ * operand windows as "the skel's own .bss seen through the VTCM pointer", and
+ * this gate exists because of that reading. Revision 10 showed the windows hold
+ * the pack's own output: d8_pack_tile reads its source through
+ * `const HVX_Vector *`, V81 floors the aligned load form to 128 B, and the
+ * source arrays sat 32 B (diag4) or 40 B (diag2) below a 128 B boundary, so each
+ * tile was copied from the bytes immediately above the arrays. Those bytes are
+ * what the windows contained. No alias was ever demonstrated. See
+ * docs/hmx-v81-d8-pack-misalignment-cause.md.
+ *
+ * The gate is KEPT anyway. It costs two comparisons, it is not inside the
+ * critical interval, and "the pointer someone handed us is inside our own image"
+ * is a failure mode worth refusing regardless of whether it has occurred. What
+ * changes is the claim, not the check: passing it is not evidence that the
+ * pointer is VTCM.
+ *
  * The image range is [first section, __end]. The linker places __end just past
- * .bss, so .bss is inside the range; the observed failure pointed at 0xA300,
- * which is inside .bss, and that is exactly what this must catch.
+ * .bss, so .bss is inside the range.
  */
 
 /* ---- skel self-image exclusion -------------------------------------------
  *
- * The device has been reading the skel's own image through the VTCM pointer, so
- * the pointer must be checked against the image before it is used.
+ * The pointer must be checked against the image before it is used. (The reason
+ * given when this was written - "the device has been reading the skel's own
+ * image through the VTCM pointer" - is retracted; see the VTCM pointer gate
+ * block below. The check is kept as insurance.)
  *
  * The check compares two RUNTIME addresses and embeds no absolute value. The
  * anchor is the address of a .bss static the D8 handler owns; it moves with the

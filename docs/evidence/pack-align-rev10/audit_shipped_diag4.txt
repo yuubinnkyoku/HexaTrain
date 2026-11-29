@@ -1,0 +1,20 @@
+d8_disasm_audit_input=build\d8disasm\diag4_shipped.txt
+d8_disasm_audit_symbol=run_mode46_d8_one_trial
+d8_disasm_audit_condition=B
+d8_disasm_audit_segments=934
+d8_disasm_audit_counts mxclracc=0 mma=0 bias=2 convert=0 store=0 vector_stores=32
+d8_disasm_audit_diag_pack_loops=3 stores=3 dest=[0x0,0x800,0x1000]
+d8_disasm_audit_diag_pack_helper loops=1 stores=1 calls=1 add=16
+d8_disasm_audit_diag_scratch_by_addr=[0x2000=2,0x2080=2,0x2100=2,0x2200=38]
+d8_disasm_audit_diag pack=64 guard=12 scratch=44
+d8_disasm_audit_diag_poison_loops=1
+d8_disasm_audit_sym run_mode46_d8_one_trial vmem=16/16 vmemu=39/39
+d8_disasm_audit_pack_source ahi vma=0xB320 size=0x800 misalign=32
+d8_disasm_audit_pack_source alo vma=0xBB20 size=0x800 misalign=32
+d8_disasm_audit_pack_source whi vma=0xC320 size=0x800 misalign=32
+d8_disasm_audit_pack_source wlo vma=0xCB20 size=0x800 misalign=32
+FAIL pack_source_misaligned: ahi@0xB320,alo@0xBB20,whi@0xC320,wlo@0xCB20 (the aligned vmem load floors to 128 B, so the tile would be copied from src-32 or src-40)
+d8_disasm_audit_window anchor=0xD328 image_end=0xD3D0 lo=-54056 hi=0xA8
+d8_disasm_audit_window_folded lo_mag=0xD328 hi_folded=0xD3CF
+d8_disasm_audit_window_bounds=PASS
+d8_disasm_audit=FAIL checks_failed=1

@@ -1,5 +1,14 @@
 # rev10 (diag5) — design proposal
 
+**SUPERSEDED 2026-11-30 by `docs/hmx-v81-d8-pack-misalignment-cause.md`.** The
+open question this design was written to split (offset axis versus phase axis)
+does not exist: the prologue pack writes landed, shifted by `src % 128`, because
+V81 floors the aligned `vmem` load form and the four source arrays were not
+128 B aligned. The M1-M5 measurements below are therefore not needed; the next
+device run is a **confirmation** run whose expected values are already fixed in
+§6 of that document. Nothing here was built or run, and no session budget was
+consumed. Kept as the record of what was planned before the cause was found.
+
 Status: **proposal, not a pre-registration.** A binding pre-registration is
 written only after the owner authorises the session budget. Nothing here has
 been built or run.

@@ -947,6 +947,53 @@ if ($DiagnosticBuild) {
     }
 }
 
+# ---------------------------------------------------- pack source alignment
+# d8_pack_tile reads its source through `const HVX_Vector *`, so the compiler
+# emits the ALIGNED vmem form for the load, and V81 floors that form's address
+# to 128 B instead of honouring the low seven bits. A source that is not 128 B
+# aligned is therefore copied from `src & ~127`: no trap, no diagnostic, just a
+# tile shifted down by `src % 128` bytes.
+#
+# That is not a hypothesis. It is what stopped every D8 run at the operand-FNV
+# gate: the arrays sat at 0x...20 (diag4) and 0x...28 (diag2), so the handler
+# hashed [e3c1_x tail][ahi] instead of [ahi] and reported failure 16. The
+# behaviour of the aligned form was measured on the v81 ISS by
+# host_tests/hmx_acc_residual_rpc/probe_d8_pack_align_sim.c, and the four device
+# window digests are the FNV of exactly those floored slices.
+#
+# A VMA check is the mechanical part of that: the declaration carries
+# aligned(128), and the linker must honour it in the object that ships. Checking
+# the object rather than the source is deliberate - the previous source looked
+# correct, and only the object showed where the arrays actually landed.
+if ($ObjectPath) {
+    $nmPack = & hexagon-nm -S $ObjectPath 2>&1
+    $misaligned = @()
+    $seenPack = 0
+    foreach ($t in @('ahi', 'alo', 'whi', 'wlo')) {
+        $sym = "build_d8_operands.${t}_local"
+        $hit = @($nmPack | Where-Object { $_ -match "\s$([regex]::Escape($sym))\s*$" })
+        if ($hit.Count -ne 1) {
+            Fail "pack_source_symbol: expected 1 $sym, found $($hit.Count)"
+            continue
+        }
+        $f = $hit[0].Trim() -split '\s+'
+        $vma = [Convert]::ToInt64($f[0], 16)
+        $size = [Convert]::ToInt64($f[1], 16)
+        $seenPack++
+        Write-Host ("d8_disasm_audit_pack_source {0} vma=0x{1:X} size=0x{2:X} misalign={3}" -f `
+            $t, $vma, $size, ($vma % 128))
+        if ($size -ne 2048) { Fail "pack_source_size_$t`: 0x$('{0:X}' -f $size)/0x800" }
+        if (($vma % 128) -ne 0) { $misaligned += "$t@0x$('{0:X}' -f $vma)" }
+    }
+    if ($misaligned.Count -gt 0) {
+        Fail "pack_source_misaligned: $($misaligned -join ',') (the aligned vmem load floors to 128 B, so the tile would be copied from src-32 or src-40)"
+    } elseif ($seenPack -eq 4) {
+        Write-Host "d8_disasm_audit_pack_source_align=PASS"
+    }
+} else {
+    Write-Host "d8_disasm_audit_pack_source_align=SKIPPED no_object"
+}
+
 # Guard: exactly 12 stores at +10752 + k*128, no later guard writes.
 if ($guardStores.Count -ne 12) { Fail "guard_init_count: $($guardStores.Count)/12" }
 for ($k = 0; $k -lt $guardStores.Count; $k++) {

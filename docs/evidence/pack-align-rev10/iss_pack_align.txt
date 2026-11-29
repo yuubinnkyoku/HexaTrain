@@ -1,0 +1,21 @@
+hexagon-sim INFO: The rev_id used in the simulation is 0x0000cc81 (v81dgb_1)
+d8_pack_align src_misalign=0 dst_misalign=0
+d8_pack_align aligned_source=PASS
+d8_pack_align shift32=floored_to_128 shift40=floored_to_128
+d8_pack_align head_floored32 01 08 0f 16 1d 24 2b 32
+d8_pack_align_sim=PASS mechanism=(floored_to_128,floored_to_128)
+
+Done!
+	T0: Insns=129442 Packets=51554
+	T1: Insns=0 Packets=0
+	T2: Insns=0 Packets=0
+	T3: Insns=0 Packets=0
+	T4: Insns=0 Packets=0
+	T5: Insns=0 Packets=0
+	T6: Insns=0 Packets=0
+	T7: Insns=0 Packets=0
+	T8: Insns=0 Packets=0
+	T9: Insns=0 Packets=0
+	T10: Insns=0 Packets=0
+	T11: Insns=0 Packets=0
+	Total: Insns=129442 Pcycles=154665

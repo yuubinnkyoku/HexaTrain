@@ -368,6 +368,54 @@ try {
     }
     Write-Host "d8_fixture_cpu=$fixtureStatus"
 
+    # ---------------- pack source alignment, measured on the Hexagon ISS ----------------
+    # The operand-FNV gate failed on every D8 build because d8_pack_tile reads its
+    # source through `const HVX_Vector *`: the load is the ALIGNED vmem form, and
+    # that form floors a misaligned address to 128 B instead of using its low seven
+    # bits. The four source arrays sat at 0x...20 (diag4) and 0x...28 (diag2), so
+    # each tile was copied from 32 / 40 bytes BEFORE the array.
+    #
+    # This runs the rule on the v81 ISS so the mechanism stays visible in a fast
+    # loop. It is a reproduction, not a device result, and it never touches adb.
+    # The load-bearing regression check is the symbol-VMA rule in
+    # scripts/audit_hmx_d8_disasm.ps1, which runs against the shipped object.
+    $alignStatus = "SKIP (not evaluated)"
+    $alignSrc = Join-Path $Root "host_tests\hmx_acc_residual_rpc\probe_d8_pack_align_sim.c"
+    $hexRoot = "C:\Qualcomm\Hexagon_SDK\6.6.0.0\tools\HEXAGON_Tools\19.0.07\Tools"
+    $hexClang = Join-Path $hexRoot "bin\hexagon-clang.exe"
+    $hexSimExe = Join-Path $hexRoot "bin\hexagon-sim.exe"
+    $hexInc = Join-Path $hexRoot "lib\clang\19\include"
+    if (-not (Test-Path -LiteralPath $alignSrc -PathType Leaf)) {
+        $alignStatus = "FAIL (missing $alignSrc)"
+        $failed = $true
+    } elseif (-not (Test-Path -LiteralPath $hexClang) -or -not (Test-Path -LiteralPath $hexSimExe)) {
+        $alignStatus = "SKIP (Hexagon toolchain not installed)"
+    } else {
+        $alignElf = Join-Path $TempDir "d8_pack_align.elf"
+        & $hexClang "-mv81" "-mhvx" "-mhvx-length=128b" "-O2" "-Wall" "-Wextra" "-Werror" `
+            "-I" $hexInc "-o" $alignElf $alignSrc 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            $alignStatus = "FAIL (compile exit $LASTEXITCODE)"
+            $failed = $true
+        } else {
+            $alignOut = & $hexSimExe "--mv81" $alignElf *>&1 | Out-String
+            $alignExit = $LASTEXITCODE
+            $alignOut.TrimEnd().Split("`n") | ForEach-Object {
+                if ($_ -match '^d8_pack_align') { Write-Host $_.Trim() }
+            }
+            if ($alignExit -eq 0 -and $alignOut -match 'd8_pack_align_sim=PASS') {
+                $mech = if ($alignOut -match 'mechanism=\(([a-z_0-9]+),([a-z_0-9]+)\)') {
+                    "$($Matches[1]),$($Matches[2])"
+                } else { "unknown" }
+                $alignStatus = "PASS (v81 ISS: misaligned aligned-form vmem floors to 128 B: $mech)"
+            } else {
+                $alignStatus = "FAIL (exit $alignExit)"
+                $failed = $true
+            }
+        }
+    }
+    Write-Host "d8_pack_align_sim=$alignStatus"
+
     # ---------------- D8 disassembly audit rules (synthetic text only) ----------------
     # No V81 binary exists here. This runs the rule engine on a synthetic
     # fixture and its mutations; it is not a passed audit of a real object.
