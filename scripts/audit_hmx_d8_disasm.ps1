@@ -436,7 +436,7 @@ for ($i = 0; $i -lt $segments.Count; $i++) {
         # recorded so the "unregistered read" rule can see it.
         $readsUsed[$i] = 1
     }
-    if ($t -match '\bvmem\(([^)]*)\)\s*=\s*(v\d+)(\.\w+)?') {
+    if ($t -match '\bvmemu?\(([^)]*)\)\s*=\s*(v\d+)(\.\w+)?') {
         $addr = Resolve-AddrAt $Matches[1] $script:mapAt[$i]
         $suffix = $Matches[3]
         $width = 128
@@ -450,7 +450,7 @@ for ($i = 0; $i -lt $segments.Count; $i++) {
         }
         $vecStores += [pscustomobject]@{
             Index = $i; Addr = $addr; Width = $width; Suffix = $suffix
-            Text = $t; Line = $segments[$i].Line; LoopCount = 0
+            Text = $t; Line = $segments[$i].Line; LoopCount = 0; Stride = 128
         }
     }
     if ($t -match '\b(syncht|barrier|dmwait|dmstart|dmb|isync)\b') {
@@ -478,7 +478,7 @@ foreach ($lp in $loopIdx) {
     # the store inside the body, if any
     $storeSeg = -1
     for ($j = $lp.Index + 1; $j -lt $bodyEnd; $j++) {
-        if ($segments[$j].Text -match '\bvmem\(([^)]*)\)\s*=\s*(v\d+)$') { $storeSeg = $j; break }
+        if ($segments[$j].Text -match '\bvmemu?\(([^)]*)\)\s*=\s*(v\d+)$') { $storeSeg = $j; break }
     }
     if ($storeSeg -lt 0) { continue }
     if (-not $lp.Literal) {
@@ -488,7 +488,7 @@ foreach ($lp in $loopIdx) {
     # Resolve the store address from the register state at the store, taking
     # the last assignment to that register inside the body into account.
     $storeText = $segments[$storeSeg].Text
-    $null = $storeText -match '\bvmem\(([^)]*)\)\s*=\s*(v\d+)$'
+    $null = $storeText -match '\bvmemu?\(([^)]*)\)\s*=\s*(v\d+)$'
     $addrExpr = $Matches[1]
     # Resolve against the map as it stood at the loop entry: the body's own
     # increment must not leak into the address, and a register reused after the
@@ -590,9 +590,16 @@ foreach ($lp in $loopIdx) {
         }
     }
     if ($null -eq $inc) {
-        Fail "loop_stride_unresolved: line $($segments[$storeSeg].Line)"
+        # No self-increment in the body: the store rewrites one fixed address.
+        # The D1 write-back reuses one 128 B buffer sixteen times on purpose, so
+        # this is not a modelling failure. The address rule still applies to the
+        # single address it really touches, and the per-symbol count still pins
+        # how many stores there are.
+        $hit[0].Stride = 0
     } elseif ($inc -ne 128) {
         Fail "loop_stride: $inc/128 at line $($segments[$storeSeg].Line)"
+    } else {
+        $hit[0].Stride = 128
     }
 }
 
@@ -690,16 +697,16 @@ foreach ($s in $vecStores) {
     if ($s.LoopCount -gt 0) {
         for ($k = 0; $k -lt $s.LoopCount; $k++) {
             $expanded += [pscustomobject]@{
-                Index = $s.Index; Addr = $s.Addr + $k * 128; Width = $s.Width
+                Index = $s.Index; Addr = $s.Addr + $k * [int]$s.Stride; Width = $s.Width
                 Suffix = $s.Suffix; Text = $s.Text; Line = $s.Line
-                LoopCount = $s.LoopCount; Iteration = $k
+                LoopCount = $s.LoopCount; Iteration = $k; Stride = $s.Stride
             }
         }
     } else {
         $expanded += [pscustomobject]@{
             Index = $s.Index; Addr = $s.Addr; Width = $s.Width
             Suffix = $s.Suffix; Text = $s.Text; Line = $s.Line
-            LoopCount = 0; Iteration = 0
+            LoopCount = 0; Iteration = 0; Stride = 128
         }
     }
 }
@@ -760,21 +767,51 @@ if ($DiagnosticBuild) {
     if ($pt -match "<$packSym>") {
         $packLoops = [regex]::Matches($pt, 'loop[01]\([^)]*,\s*#0x10\)').Count
         $packVecStores = [regex]::Matches($pt, '\bvmem\([^)]*\)\s*=\s*v\d+').Count
-        $offSet = @{}
+        # The destination of each inline 16-iteration loop is the last non-stride
+        # immediate written to its pointer inside the body, defaulting to 0 when
+        # the loop writes straight through the base. ORDER matters: a permutation
+        # that sends ahi to the Whi tile leaves the offset set unchanged, so a set
+        # check would pass a wrong assignment. The three inline packs must be 0,
+        # 2048 and 4096 in program order; the fourth, 6144, is the argument to
+        # the tail-jumped helper.
+        $allImm = @{}
         foreach ($m in [regex]::Matches($pt, 'add\(r\d+,\s*#(0x[0-9a-fA-F]+)\)')) {
-            $offSet[[Convert]::ToInt32($m.Groups[1].Value, 16)] = 1
+            $allImm[[Convert]::ToInt32($m.Groups[1].Value, 16)] = 1
         }
-        Write-Host ("d8_disasm_audit_diag_pack_loops={0} stores={1} offsets=[{2}]" -f `
+        $dest = @()
+        $cur = $null
+        foreach ($L0 in ($pt -split "`n")) {
+            $L = ($L0 -replace '\s+', ' ').Trim()
+            if ($L -match 'loop[01]\([^)]*,\s*#0x10\)') { $cur = 0; continue }
+            if ($L -match ':endloop[01]') {
+                if ($null -ne $cur) { $dest += $cur; $cur = $null }
+                continue
+            }
+            if ($null -ne $cur -and $L -match 'add\(r\d+,\s*#(0x[0-9a-fA-F]+)\)') {
+                $v = [Convert]::ToInt32($Matches[1], 16)
+                if ($v -ne 0x80) { $cur = $v }
+            }
+        }
+        Write-Host ("d8_disasm_audit_diag_pack_loops={0} stores={1} dest=[{2}]" -f `
             $packLoops, $packVecStores,
-            (($offSet.Keys | Sort-Object | ForEach-Object { '0x{0:X}' -f $_ }) -join ','))
+            (($dest | ForEach-Object { '0x{0:X}' -f $_ }) -join ','))
+        $wantDest = @(0, 0x800, 0x1000)
+        if ($dest.Count -ne 3) {
+            Fail "diag_pack_dest_count: $($dest.Count)/3"
+        } else {
+            for ($k = 0; $k -lt 3; $k++) {
+                if ($dest[$k] -ne $wantDest[$k]) {
+                    Fail ("diag_pack_dest_{0}: 0x{1:X}/0x{2:X}" -f $k, $dest[$k], $wantDest[$k])
+                }
+            }
+        }
+        if (-not $allImm.ContainsKey(0x1800)) { Fail "diag_pack_offset_missing: 0x1800" }
         # Three of the four packs are inlined here; the fourth is tail-jumped
         # to d8_pack_tile and is added below. Four here would mean the helper
         # contributed nothing and the total would double-count.
         if ($packLoops -ne 3) { Fail "diag_pack_loops: $packLoops/3" }
         if ($packVecStores -ne 3) { Fail "diag_pack_stores: $packVecStores/3" }
-        foreach ($want in @(0x800, 0x1000, 0x1800)) {
-            if (-not $offSet.ContainsKey($want)) { Fail ("diag_pack_offset_missing: 0x{0:X}" -f $want) }
-        }
+
     } else {
         Fail "diag_pack_symbol_missing: $packSym"
     }
@@ -802,6 +839,18 @@ if ($DiagnosticBuild) {
     $packN = $packLoops * 16 + $hLoops * 16 * $hCalls
     $guardN = @($expanded | Where-Object { $_.Addr -ge 10752 }).Count
     $scrN = @($expanded | Where-Object { $_.Addr -ge 8192 -and $_.Addr -lt 10752 }).Count
+    $scrByAddr = @{}
+    foreach ($s in $expanded) {
+        if ($s.Addr -ge 8192 -and $s.Addr -lt 10752) {
+            if (-not $scrByAddr.ContainsKey([int]$s.Addr)) { $scrByAddr[[int]$s.Addr] = 0 }
+            $scrByAddr[[int]$s.Addr]++
+        }
+    }
+    Write-Host ("d8_disasm_audit_diag_scratch_by_addr=[{0}]" -f `
+        (($scrByAddr.Keys | Sort-Object | ForEach-Object { ("0x{0:X}={1}" -f $_, $scrByAddr[$_]) }) -join ","))
+    foreach ($a in @(8192, 8320, 8448, 8704)) {
+        if (-not $scrByAddr.ContainsKey($a)) { Fail ("diag_scratch_missing: 0x{0:X}" -f $a) }
+    }
     Write-Host "d8_disasm_audit_diag pack=$packN guard=$guardN scratch=$scrN"
     if ($packN -ne 64) { Fail "diag_pack_count: $packN/64" }
     if ($guardN -ne 12) { Fail "diag_guard_count: $guardN/12" }

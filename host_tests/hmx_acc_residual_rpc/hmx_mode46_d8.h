@@ -266,6 +266,7 @@ static void d8_cell_read_vmemu(const uint8_t *cell, uint8_t *wb, int *dst) {
  * did not survive even inside this function, the liveness echo says so. */
 static uint32_t hmx_d8_poison_head;
 static uint32_t hmx_d8_poison_tail;
+static uint32_t hmx_d8_poison_addr;
 
 __attribute__((noinline)) static void d8_poison_frame(void) {
   volatile uint32_t buf[HMX_D8_POISON_WORDS];
@@ -273,6 +274,10 @@ __attribute__((noinline)) static void d8_poison_frame(void) {
   for (i = 0; i < HMX_D8_POISON_WORDS; ++i) buf[i] = HMX_D8_POISON;
   hmx_d8_poison_head = buf[0];
   hmx_d8_poison_tail = buf[HMX_D8_POISON_WORDS - 1];
+  /* The frame address is published so the host can classify base against the
+   * stack: without it only image proximity can be tested, which leaves the (A)
+   * hypothesis untestable. */
+  hmx_d8_poison_addr = (uint32_t)(uintptr_t)buf;
   asm volatile("" ::: "memory");
 }
 
@@ -494,10 +499,15 @@ static int d8_guard_first_bad(const uint8_t *guard) {
       for (i = 0; i < 8; ++i) {                                               \
         results[154 + ((ph) * 9 + (w) * 3 + rr) * 8 + i] = tmp[i];            \
       }                                                                       \
-      results[127 + (ph) * 9 + (w) * 3 + rr] =                                \
-          ((rr != 0 && cal != HMX_D8_CAL_OK)                                  \
-               ? -1                                                           \
-               : (((uint32_t)tmp[0] == HMX_D8_D2_MARK((ph), (w))) ? 1 : 0));  \
+      {                                                                       \
+        const uint32_t seen = (uint32_t)tmp[0];                               \
+        results[127 + (ph) * 9 + (w) * 3 + rr] =                              \
+            ((rr != 0 && cal != HMX_D8_CAL_OK)                                \
+                 ? -1                                                         \
+                 : (seen == HMX_D8_D2_MARK((ph), (w))                         \
+                        ? 1                                                   \
+                        : (seen == 0u ? 0 : 2)));                             \
+      }                                                                       \
     }                                                                         \
   } while (0)
 #if defined(HMX_D8_DIAG)
@@ -534,9 +544,11 @@ static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
    * The poison head/tail prove the poison helper really stored its frame.
    * The classification says only what class attr+0x8 falls in - it never
    * predicts a value. */
-  results[52] = (int)hmx_d8_poison_head;
-  results[53] = (int)hmx_d8_poison_tail;
+  /* 52/53 belong to run(), which wrote them before acquire. Writing them here
+   * again from the same statics would give two owners to one word, which the
+   * slot-table harness exists to reject. */
   results[54] = d8_classify_poison(before8);
+  results[35] = (int)hmx_d8_poison_addr;
 
   /* --- C2: validate the write-back channel before any vector reading --- */
   cal = d8_calibrate_writeback(wb, results, 123);
@@ -563,11 +575,7 @@ static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
     {
       const uint16_t *a = (const uint16_t *)win[0];
       HVX_Vector v;
-      for (i = 0; i < 16; ++i) {
-        results[75 + i] = (int)a[i];
-        results[91 + i] = (int)a[i];
-        results[107 + i] = (int)a[i];
-      }
+      for (i = 0; i < 16; ++i) results[75 + i] = (int)a[i];
       /* Overwrite the vector columns with what the vector paths actually see:
        * load 128 B, write back through vmemu, read the first 16 u16. */
       asm volatile("%0 = vmem(%1)\n" : "=v"(v) : "r"((uintptr_t)win[0]) : "memory");

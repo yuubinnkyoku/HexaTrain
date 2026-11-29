@@ -1536,6 +1536,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
         const uint32_t *pw = (const uint32_t *)(const void *)&attr;
         int k;
         for (k = 0; k < 16; ++k) results[36 + k] = (int)pw[k];
+        /* D4: attr lives in this frame, so its address is echoed here rather
+         * than in the handler, where it is out of scope. Without it the host
+         * can only test image proximity and cannot classify base as stack. */
+        results[29] = (int)(uintptr_t)(const void *)&attr;
       }
 #endif
       combined_resource = HAP_compute_res_acquire(&attr, 10000);
