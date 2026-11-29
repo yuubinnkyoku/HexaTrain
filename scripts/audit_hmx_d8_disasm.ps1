@@ -708,10 +708,23 @@ $firstBias = if ($biasIdx.Count -gt 0) { ($biasIdx | Measure-Object -Minimum).Mi
 $firstMx = if ($mxIdx.Count -gt 0) { $mxIdx[0] } else { [int]::MaxValue }
 $lastMma = if ($mma.Count -gt 0) { ($mma | ForEach-Object { $_.Index } | Measure-Object -Maximum).Maximum } else { -1 }
 
-$packStores = @($expanded | Where-Object { $_.Index -lt $firstBias })
-$guardStores = @($expanded | Where-Object { $_.Index -ge $firstBias -and $_.Index -lt $firstMx })
-$fillStores = @($expanded | Where-Object { $_.Index -gt $lastMma })
-$criticalStores = @($expanded | Where-Object { $_.Index -ge $firstMx -and $_.Index -le $lastMma })
+# The registered build classifies the handler's vector stores by position
+# relative to mxclracc, because the critical interval gives a natural boundary.
+# A diagnostic build has no mxclracc at all, so that boundary does not exist and
+# an index-based split would put the scratch stores in the guard bucket. There
+# the classes are taken from the resolved address instead, which is what the
+# declaration is about anyway.
+if ($DiagnosticBuild) {
+    $packStores = @()
+    $guardStores = @($expanded | Where-Object { $_.Addr -ge 10752 })
+    $fillStores = @()
+    $criticalStores = @()
+} else {
+    $packStores = @($expanded | Where-Object { $_.Index -lt $firstBias })
+    $guardStores = @($expanded | Where-Object { $_.Index -ge $firstBias -and $_.Index -lt $firstMx })
+    $fillStores = @($expanded | Where-Object { $_.Index -gt $lastMma })
+    $criticalStores = @($expanded | Where-Object { $_.Index -ge $firstMx -and $_.Index -le $lastMma })
+}
 
 foreach ($s in $expanded) {
     if ($s.Width -ne 128) { Fail "vector_width: line $($s.Line) '$($s.Text)' is narrower than 128 B" }
@@ -734,7 +747,35 @@ if ($DiagnosticBuild) {
             Fail "diag_vector_store_address: $($s.Addr) is not a declared window"
         }
     }
-    $packN = @($expanded | Where-Object { $_.Addr -lt 8192 }).Count
+    # C5: the packs are issued in build_d8_operands, which the handler calls
+    # once, so they are not in the handler's expanded list. They are counted in
+    # that symbol instead: four 16-iteration loops, one vector store each, and
+    # the three non-zero tile offsets present as immediates. Four loops of 16 is
+    # 64 pack stores; a substitution between the four tiles would move one of
+    # the offsets and fail here.
+    $packSym = 'build_d8_operands'
+    $pt = if ($ObjectPath) { (& $objdump -d --no-show-raw-insn --disassemble-symbols=$packSym $ObjectPath 2>&1) -join "`n" } else { "" }
+    $packLoops = 0
+    $packVecStores = 0
+    if ($pt -match "<$packSym>") {
+        $packLoops = [regex]::Matches($pt, 'loop[01]\([^)]*,\s*#0x10\)').Count
+        $packVecStores = [regex]::Matches($pt, '\bvmem\([^)]*\)\s*=\s*v\d+').Count
+        $offSet = @{}
+        foreach ($m in [regex]::Matches($pt, 'add\(r\d+,\s*#(0x[0-9a-fA-F]+)\)')) {
+            $offSet[[Convert]::ToInt32($m.Groups[1].Value, 16)] = 1
+        }
+        Write-Host ("d8_disasm_audit_diag_pack_loops={0} stores={1} offsets=[{2}]" -f `
+            $packLoops, $packVecStores,
+            (($offSet.Keys | Sort-Object | ForEach-Object { '0x{0:X}' -f $_ }) -join ','))
+        if ($packLoops -ne 4) { Fail "diag_pack_loops: $packLoops/4" }
+        if ($packVecStores -ne 4) { Fail "diag_pack_stores: $packVecStores/4" }
+        foreach ($want in @(0x800, 0x1000, 0x1800)) {
+            if (-not $offSet.ContainsKey($want)) { Fail ("diag_pack_offset_missing: 0x{0:X}" -f $want) }
+        }
+    } else {
+        Fail "diag_pack_symbol_missing: $packSym"
+    }
+    $packN = $packLoops * 16
     $guardN = @($expanded | Where-Object { $_.Addr -ge 10752 }).Count
     $scrN = @($expanded | Where-Object { $_.Addr -ge 8192 -and $_.Addr -lt 10752 }).Count
     Write-Host "d8_disasm_audit_diag pack=$packN guard=$guardN scratch=$scrN"

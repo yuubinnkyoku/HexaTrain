@@ -478,6 +478,28 @@ static int d8_guard_first_bad(const uint8_t *guard) {
  * Compiled only in a diagnostic build. The registered build has no diagnostic
  * words at all, so there is nothing here that could perturb it.
  */
+/* D2_RECORD: read one scratch window three ways and store the verdict plus the
+ * eight words each path saw. A macro rather than a function so the stores stay
+ * in the audited symbol; a call would move them out of reach of the audit. */
+#define D2_RECORD(cl, w, ph)                                                  \
+  do {                                                                        \
+    for (rr = 0; rr < 3; ++rr) {                                              \
+      if (rr == 0) {                                                          \
+        d8_cell_read_scalar((const uint32_t *)(const void *)(cl), tmp);        \
+      } else if (rr == 1) {                                                   \
+        d8_cell_read_vmem((cl), wb, tmp);                                      \
+      } else {                                                                \
+        d8_cell_read_vmemu((cl), wb, tmp);                                     \
+      }                                                                       \
+      for (i = 0; i < 8; ++i) {                                               \
+        results[154 + ((ph) * 9 + (w) * 3 + rr) * 8 + i] = tmp[i];            \
+      }                                                                       \
+      results[127 + (ph) * 9 + (w) * 3 + rr] =                                \
+          ((rr != 0 && cal != HMX_D8_CAL_OK)                                  \
+               ? -1                                                           \
+               : (((uint32_t)tmp[0] == HMX_D8_D2_MARK((ph), (w))) ? 1 : 0));  \
+    }                                                                         \
+  } while (0)
 #if defined(HMX_D8_DIAG)
 static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
                                int gate_pass, uint32_t fnv_ahi, uint32_t fnv_alo,
@@ -568,49 +590,62 @@ static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
   /* --- D2: 3 phases x 3 windows x 3 read paths = 27 cells ---
    *
    * One phase per write channel. At the start of a phase every window is
-   * zeroed through the scalar channel, so any non-zero word read afterwards
-   * can only have come from this phase's channel, and a window that still
-   * reads zero means the phase's write did not land there at all.
+   * zeroed through the scalar channel, so any non-zero word read afterwards can
+   * only have come from this phase's channel, and a window that still reads
+   * zero means the phase's write did not land there at all.
    *
    * Every window is stamped with marker(channel, window). A read that lands in
    * the wrong window therefore names both the channel and the window it was
    * aimed at, instead of reporting a bare mismatch: that is the whole point of
-   * having nine markers rather than three. */
-  for (ph = 0; ph < 3; ++ph) {
-    for (w = 0; w < 3; ++w) {
-      d8_cell_write_scalar((uint32_t *)(void *)(base + HMX_D8_D2_WIN(w)), 0u);
-    }
-    qurt_mem_syncht();
-    for (w = 0; w < 3; ++w) {
-      uint8_t *cl = base + HMX_D8_D2_WIN(w);
-      const uint32_t mk = HMX_D8_D2_MARK(ph, w);
-      if (ph == 0) d8_cell_write_vmem(cl, mk);
-      if (ph == 1) d8_cell_write_vmemu(cl, mk);
-      if (ph == 2) d8_cell_write_scalar((uint32_t *)(void *)cl, mk);
-    }
-    qurt_mem_syncht();
-    for (w = 0; w < 3; ++w) {
-      const uint8_t *cl = base + HMX_D8_D2_WIN(w);
-      for (rd = 0; rd < 3; ++rd) {
-        const int idx = (ph * 3 + w) * 3 + rd;
-        int *dst = &results[154 + idx * 8];
-        if (rd == 0) {
-          d8_cell_read_scalar((const uint32_t *)(const void *)cl, dst);
-        } else if (rd == 1) {
-          d8_cell_read_vmem(cl, wb, dst);
-        } else {
-          d8_cell_read_vmemu(cl, wb, dst);
-        }
-        if (rd != 0 && cal != HMX_D8_CAL_OK) {
-          results[127 + idx] = -1; /* vector read untrustworthy: declared so */
-        } else {
-          results[127 + idx] =
-              ((uint32_t)dst[0] == HMX_D8_D2_MARK(ph, w)) ? 1 : 0;
-        }
-      }
-    }
-  }
+   * having nine markers rather than three.
+   *
+   * The three windows and the three write channels are written out in full
+   * rather than looped. A loop over the windows makes the destination a
+   * register the disassembly audit cannot give a stride, so it could not check
+   * where these stores land - which is the one thing this block exists to
+   * measure. Unrolled, every destination is base plus a literal. */
+  {
+    uint8_t *c0 = base + HMX_D8_D2_WIN0;
+    uint8_t *c1 = base + HMX_D8_D2_WIN1;
+    uint8_t *c2 = base + HMX_D8_D2_WIN2;
+    int tmp[8];
+    int rr;
 
+    /* phase 0: vmem */
+    d8_cell_write_scalar((uint32_t *)(void *)c0, 0u);
+    d8_cell_write_scalar((uint32_t *)(void *)c1, 0u);
+    d8_cell_write_scalar((uint32_t *)(void *)c2, 0u);
+    qurt_mem_syncht();
+    d8_cell_write_vmem(c0, HMX_D8_D2_MARK(0, 0));
+    d8_cell_write_vmem(c1, HMX_D8_D2_MARK(0, 1));
+    d8_cell_write_vmem(c2, HMX_D8_D2_MARK(0, 2));
+    qurt_mem_syncht();
+    D2_RECORD(c0, 0, 0);
+    D2_RECORD(c1, 1, 0);
+    D2_RECORD(c2, 2, 0);
+
+    /* phase 1: vmemu */
+    d8_cell_write_scalar((uint32_t *)(void *)c0, 0u);
+    d8_cell_write_scalar((uint32_t *)(void *)c1, 0u);
+    d8_cell_write_scalar((uint32_t *)(void *)c2, 0u);
+    qurt_mem_syncht();
+    d8_cell_write_vmemu(c0, HMX_D8_D2_MARK(1, 0));
+    d8_cell_write_vmemu(c1, HMX_D8_D2_MARK(1, 1));
+    d8_cell_write_vmemu(c2, HMX_D8_D2_MARK(1, 2));
+    qurt_mem_syncht();
+    D2_RECORD(c0, 0, 1);
+    D2_RECORD(c1, 1, 1);
+    D2_RECORD(c2, 2, 1);
+
+    /* phase 2: scalar */
+    d8_cell_write_scalar((uint32_t *)(void *)c0, HMX_D8_D2_MARK(2, 0));
+    d8_cell_write_scalar((uint32_t *)(void *)c1, HMX_D8_D2_MARK(2, 1));
+    d8_cell_write_scalar((uint32_t *)(void *)c2, HMX_D8_D2_MARK(2, 2));
+    qurt_mem_syncht();
+    D2_RECORD(c0, 0, 2);
+    D2_RECORD(c1, 1, 2);
+    D2_RECORD(c2, 2, 2);
+  }
   /* --- the diag3 coherence test, LAST (it writes base+0..0xFF) --- */
   coh = hmx_vtcm_coherent(base);
   results[22] = coh & 1;
