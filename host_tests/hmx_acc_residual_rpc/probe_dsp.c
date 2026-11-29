@@ -1279,14 +1279,19 @@ static int run_mode45_one_trial(uint8_t *base, int *results, int *metadata) {
 
 /* D8 (mode 46) handler. Included here so it can use init_bias20, e3c1_* and
  * the fp16 helpers defined above. It writes metadata[9..31] only. */
-/* Forward declaration: the handler calls this, and the definition must follow
- * the include because its anchor is the handler's own .bss static. */
+/* Forward declaration: the image-window test is diagnostic-only, so it is
+ * compiled only in a diagnostic build. The registered build never calls it.
+ * The definition must follow the include because its anchor is the handler's
+ * own .bss static. */
+#if defined(HMX_D8_DIAG)
 static int hmx_vtcm_inside_image(const void *p);
+#endif
 #include "hmx_mode46_d8.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
  * hmx_vtcm_coherent for why the bounds are what they are. */
+#if defined(HMX_D8_DIAG)
 static int hmx_vtcm_inside_image(const void *p) {
 #ifdef HMX_D8_IMAGE_BOUNDS_UNMEASURED
   /* The window could not be measured at build time. Every other check in this
@@ -1301,6 +1306,7 @@ static int hmx_vtcm_inside_image(const void *p) {
   return delta >= HMX_D8_IMAGE_LO_OFFSET && delta < HMX_D8_IMAGE_HI_OFFSET;
 #endif
 }
+#endif /* HMX_D8_DIAG */
 
 int hexatrain_hmx_acc_residual_open(const char *uri, remote_handle64 *handle) {
   (void)uri;

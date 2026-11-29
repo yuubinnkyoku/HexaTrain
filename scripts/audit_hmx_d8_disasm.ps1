@@ -1014,7 +1014,13 @@ if ($mxIdx.Count -eq 1 -and $storeIdx.Count -eq 1) {
 if ($ObjectPath) {
     $nmOut = & hexagon-nm -S $ObjectPath 2>&1
     $anchorLine = @($nmOut | Where-Object { $_ -match '\bhmx_d8_diag_attr\s*$' })
-    if ($anchorLine.Count -ne 1) {
+    if ($anchorLine.Count -ne 1 -and -not $DiagnosticBuild) {
+        # The image-window test is diagnostic-only: it is compiled out of the
+        # registered build entirely, so its anchor does not exist there and
+        # there is no window to verify. In a diagnostic build a missing anchor
+        # is still a FAIL.
+        Write-Host "d8_disasm_audit_window=SKIPPED no_diag_anchor_in_registered_build"
+    } elseif ($anchorLine.Count -ne 1) {
         Fail "window_anchor: expected 1 hmx_d8_diag_attr, found $($anchorLine.Count)"
     } else {
         $anchor = [Convert]::ToInt32(($anchorLine[0].Trim() -split '\s+')[0], 16)
