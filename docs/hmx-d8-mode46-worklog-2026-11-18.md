@@ -4973,3 +4973,59 @@ dead store として消しうる。`volatile` 経由の書き込みか、直後�
 | D8 | **`D8_CONTRACT_FAILED`** |
 
 **臨界区間は一度も実行されていない。**
+
+## §56 rev9 のゲート実測 — 4/5 PASS、verify Fast は既知の停止で未達（2026-11-29 19:25+09:00）
+
+rev9（`0x0D1A6005`, layout 5）の宣言ゲートを実測した。
+
+### §56.1 達成
+
+| ゲート | 結果 |
+| --- | --- |
+| 監査（診断ビルド） | **PASS** `packs=64 guard=12 fills=0 mxclracc=0 mma=0 convert=0 store=0`、`vmem=16/16 vmemu=39/39`、window `anchor=0xD328 lo=-54056 hi=0xA8`、poison loops=1、`math_plt=0 math_und=0 und=18/26` |
+| 監査（登録ビルド） | **PASS** `packs=64 guard=12 fills=48 mma=3 convert=1 store=1` |
+| C6 負の対照 | **4 点すべて FAIL を実証**（下表） |
+| 窓定数 2 パス実測 | **PASS**（レイアウト不動を確認） |
+| CPU フィクスチャ | **PASS** `d8_fixture_cpu=PASS`、`d8_checks=79 fail=0`、`d8_rev3_checks=104 fail=0`、`d8_sim=PASS` |
+
+C6:
+
+| ケース | 判定 | 理由 |
+| --- | --- | --- |
+| base_diag | PASS | — |
+| base_reg | PASS | — |
+| m1 vmemu 除去 | FAIL | `diag_sym_vmemu: 38/39` |
+| m2 guard store 移動 | FAIL | `diag_vector_store_address: 10816 not declared` |
+| m3 窓移動 | FAIL | `diag_vector_store_address: 8384 not declared` |
+| m4 mxclracc 除去 | FAIL | `mxclracc_count: 0/1` |
+
+M4 は登録側 base が同一記号集合で PASS するため、base 失敗と分離できている。
+M1・M3 はヘッダを一時改変してビルドしたオブジェクト変異で、出荷ソースは不変。
+
+### §56.2 発見した実装欠陥 2 件（修正済み）
+
+1. `hmx_vtcm_inside_image` が診断専用であるのに無条件コンパイルされていた。
+   このため**登録ビルドがこの改訂でリンク不能**だった。登録側 base を今回
+   初めて実走させて判明した。`HMX_D8_DIAG` で囲んで修正。
+2. 窓検査のアンカー `hmx_d8_diag_attr` は登録ビルドに存在しない。窓テスト
+   自体が診断専用のため。登録ビルドでは skip、診断ビルドでは FAIL のまま。
+
+### §56.3 未達 — verify Fast
+
+`verify.ps1 -Profile Fast` と `run_host_contract_tests.ps1 -Suite Fast` の
+両方を実行したが、**どちらも出力なしで 20 分以上停止**した（既知の
+clang 段階での停止、§48 系で記録済みの環境問題）。本改訂の変更に起因する
+ものではない。Fast スイートに含まれる D8 部分は単体で実行して PASS して
+いる（§56.1）。
+
+**このため実機には行っていない。** 実機 0 回・run 0 回。
+
+### §56.4 ラベル（不変）
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | **不変** |
+| `C2 NOT_RUN` | **不変** |
+| D8 | **`D8_CONTRACT_FAILED`** |
+
+**臨界区間は一度も実行されていない。**
