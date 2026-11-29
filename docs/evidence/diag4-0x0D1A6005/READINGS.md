@@ -143,10 +143,17 @@ like ordinary coherent memory under all three channels.
    removed. The run is not invalidated because `results[35]` carries the poison
    frame address `0x0035DAB0`, which serves the same stack-proximity purpose,
    but the slot table's ownership claim is violated for this run.
-2. The slot-table harness checks the source, and the source contains the
+2. The slot-table harness checked the source, and the source contained the
    duplicate write, so the harness passed while the payload disagrees. The
-   harness cannot see a write that is legal in each file separately but wrong
+   harness could not see a write that is legal in each file separately but wrong
    when both run.
+
+Both are fixed after this run, in commit 7067e6d: the handler's write to
+`results[29]` is gone, and the harness now tallies owners per word and fails on
+a word with two of them, so this class cannot pass silently again. **Those fixes
+are not in the binary that produced this evidence.** This run is
+`sha256 1d45168f78c75` (39352 B); HEAD builds `4cef502cf549a` (39352 B). The
+observations above belong to the former and remain valid for it.
 
 ## 8. Labels (unchanged)
 
