@@ -44,7 +44,16 @@ param(
     # Object file the symbols come from, needed when -PackSymbol is used.
     [string]$ObjectPath = "",
     # objdump to use for the helper symbol.
-    [string]$objdump = "hexagon-llvm-objdump"
+    [string]$objdump = "hexagon-llvm-objdump",
+    # Audit a DIAGNOSTIC build instead of the registered experiment (C5).
+    # A diagnostic build must contain no mxclracc at all: HMX_D8_DIAG removes
+    # the critical interval from the translation unit, so D7 is a property of
+    # the object rather than a promise in a comment.
+    [switch]$DiagnosticBuild,
+    # Per-symbol expected vmem/vmemu counts, e.g.
+    # @{ 'run_mode46_d8_one_trial' = @(6,13) }. A total that matches can hide a
+    # substitution between mechanisms, so the counts are declared per symbol.
+    [hashtable]$ExpectSym = @{}
 )
 $ErrorActionPreference = "Stop"
 
@@ -614,14 +623,23 @@ for ($i = 0; $i -lt $segments.Count; $i++) {
 
 Write-Host "d8_disasm_audit_counts mxclracc=$($mxIdx.Count) mma=$($mma.Count) bias=$($biasIdx.Count) convert=$($cvtIdx.Count) store=$($storeIdx.Count) vector_stores=$($vecStores.Count)"
 
-if ($mxIdx.Count -ne 1) { Fail "mxclracc_count: $($mxIdx.Count)/1" }
-if ($mma.Count -ne 3) { Fail "mma_count: $($mma.Count)/3" }
-if ($biasIdx.Count -ne 2) { Fail "bias_count: $($biasIdx.Count)/2" }
-if ($cvtIdx.Count -ne 1) { Fail "convert_count: $($cvtIdx.Count)/1" }
-if ($storeIdx.Count -ne 1) { Fail "store_count: $($storeIdx.Count)/1" }
+if ($DiagnosticBuild) {
+    # C5a: the registered issued order is absent by construction.
+    if ($mxIdx.Count -ne 0) { Fail "diag_mxclracc_count: $($mxIdx.Count)/0" }
+    if ($mma.Count -ne 0) { Fail "diag_mma_count: $($mma.Count)/0" }
+    if ($cvtIdx.Count -ne 0) { Fail "diag_convert_count: $($cvtIdx.Count)/0" }
+    if ($storeIdx.Count -ne 0) { Fail "diag_store_count: $($storeIdx.Count)/0" }
+    if ($biasIdx.Count -ne 2) { Fail "diag_bias_count: $($biasIdx.Count)/2" }
+} else {
+    if ($mxIdx.Count -ne 1) { Fail "mxclracc_count: $($mxIdx.Count)/1" }
+    if ($mma.Count -ne 3) { Fail "mma_count: $($mma.Count)/3" }
+    if ($biasIdx.Count -ne 2) { Fail "bias_count: $($biasIdx.Count)/2" }
+    if ($cvtIdx.Count -ne 1) { Fail "convert_count: $($cvtIdx.Count)/1" }
+    if ($storeIdx.Count -ne 1) { Fail "store_count: $($storeIdx.Count)/1" }
+}
 
 # ---------------------------------------------------------------- fixed order
-if ($mxIdx.Count -ge 1) {
+if (-not $DiagnosticBuild -and $mxIdx.Count -ge 1) {
     foreach ($b in $biasIdx) {
         if ($b -gt $mxIdx[0]) { Fail "bias_after_mxclracc" }
     }
@@ -632,6 +650,7 @@ if ($mxIdx.Count -ge 1) {
 if ($biasIdx.Count -eq 2 -and ($biasAddr[0] -ne 10240 -or $biasAddr[1] -ne 10496)) {
     Fail "bias_addresses: [$($biasAddr -join ',')] want [10240,10496]"
 }
+if (-not $DiagnosticBuild) {
 $expectedMma = @(@(0, 4096), @(0, 6144), @(2048, 4096))
 for ($k = 0; $k -lt [Math]::Min($mma.Count, 3); $k++) {
     if ($mma[$k].Act -ne $expectedMma[$k][0] -or $mma[$k].Wgt -ne $expectedMma[$k][1]) {
@@ -652,6 +671,7 @@ if ($cvtIdx.Count -eq 1) {
         Fail ("convert_rs: 0x{0:x4}/0x0001" -f $rs)
     }
 }
+}   # end -not $DiagnosticBuild
 
 # ------------------------------------------------------------- vector stores
 # A store inside loop0(L,#N) stands for N stores at base + k*128. Expand the
@@ -689,6 +709,63 @@ foreach ($s in $expanded) {
     if ($s.Width -ne 128) { Fail "vector_width: line $($s.Line) '$($s.Text)' is narrower than 128 B" }
 }
 foreach ($s in $criticalStores) { Fail "store_in_critical_interval: line $($s.Line)" }
+
+# ------------------------------------------------ diagnostic-build rules (C5)
+if ($DiagnosticBuild) {
+    # C5b: every vector store must land on a declared window. The registered
+    # windows are the four operand tiles and the guard; the rest is the scratch
+    # carved out of out_pos, dead in a diagnostic build because the gate returns
+    # before mxclracc. An address outside this set is fail-closed: it would mean
+    # the diagnostic writes memory the registration never accounted for.
+    $okAddr = @{}
+    for ($k = 0; $k -lt 64; ++$k) { $okAddr[($k * 128)] = 'pack' }
+    for ($k = 0; $k -lt 12; ++$k) { $okAddr[(10752 + $k * 128)] = 'guard' }
+    foreach ($a in @(8192, 8320, 8448, 8704)) { $okAddr[$a] = 'scratch' }
+    foreach ($s in $expanded) {
+        if (-not $okAddr.ContainsKey([int]$s.Addr)) {
+            Fail "diag_vector_store_address: $($s.Addr) is not a declared window"
+        }
+    }
+    $packN = @($expanded | Where-Object { $_.Addr -lt 8192 }).Count
+    $guardN = @($expanded | Where-Object { $_.Addr -ge 10752 }).Count
+    $scrN = @($expanded | Where-Object { $_.Addr -ge 8192 -and $_.Addr -lt 10752 }).Count
+    Write-Host "d8_disasm_audit_diag pack=$packN guard=$guardN scratch=$scrN"
+    if ($packN -ne 64) { Fail "diag_pack_count: $packN/64" }
+    if ($guardN -ne 12) { Fail "diag_guard_count: $guardN/12" }
+
+    # C5d: the poison helper must exist and must really fill a buffer. A
+    # helper that the optimiser emptied would make the D3 classification
+    # meaningless while still being present by name.
+    if ($ObjectPath) {
+        $pf = (& $objdump -d --disassemble-symbols=d8_poison_frame $ObjectPath 2>&1) -join "`n"
+        if ($pf -notmatch '<d8_poison_frame>') {
+            Fail "diag_poison_symbol_missing"
+        } else {
+            $loops = [regex]::Matches($pf, 'loop[01]\(').Count
+            Write-Host "d8_disasm_audit_diag_poison_loops=$loops"
+            if ($loops -eq 0) { Fail "diag_poison_loop_missing" }
+        }
+    }
+
+    # C5: per-symbol counts. A total that matches can hide a substitution
+    # between mechanisms, so each symbol's vmem and vmemu counts are declared
+    # and checked separately.
+    if ($ObjectPath) {
+        foreach ($k in $ExpectSym.Keys) {
+            $st = (& $objdump -d --disassemble-symbols=$k $ObjectPath 2>&1) -join "`n"
+            if ($st -notmatch "<$([regex]::Escape($k))>") {
+                Fail "diag_symbol_missing: $k"
+                continue
+            }
+            $v1 = [regex]::Matches($st, '\bvmem\(').Count
+            $v2 = [regex]::Matches($st, '\bvmemu\(').Count
+            $want = $ExpectSym[$k]
+            Write-Host "d8_disasm_audit_sym $k vmem=$v1/$($want[0]) vmemu=$v2/$($want[1])"
+            if ($v1 -ne $want[0]) { Fail "diag_sym_vmem: $k $v1/$($want[0])" }
+            if ($v2 -ne $want[1]) { Fail "diag_sym_vmemu: $k $v2/$($want[1])" }
+        }
+    }
+}
 
 # Packs: 16 stores at each operand base, in order Ahi/Alo/Whi/Wlo.
 #
@@ -770,7 +847,9 @@ $fillPlan = @()
 if ($fillMask -band 1) { $fillPlan += 8192 }
 if ($fillMask -band 2) { $fillPlan += 6144 }
 if ($fillMask -band 4) { $fillPlan += 0 }
-if ($PackSymbol) {
+if ($DiagnosticBuild) {
+    if ($fillStores.Count -ne 0) { Fail "diag_fill_count: $($fillStores.Count)/0" }
+} elseif ($PackSymbol) {
     if ($fillStores.Count -ne 48) {
         Fail "fill_count: $($fillStores.Count)/48 (all three blocks must exist)"
     }
@@ -978,6 +1057,10 @@ if ($ObjectPath) {
 }
 
 
-Write-Host "d8_disasm_audit=PASS packs=64 guard=12 fills=$($fillStores.Count) mma=3 convert=1 store=1"
+if ($DiagnosticBuild) {
+    Write-Host "d8_disasm_audit=PASS mode=diagnostic packs=64 guard=12 fills=0 mxclracc=0 mma=0 convert=0 store=0"
+} else {
+    Write-Host "d8_disasm_audit=PASS packs=64 guard=12 fills=$($fillStores.Count) mma=3 convert=1 store=1"
+}
 Write-Host "d8_disasm_audit_scope=text_rules_only_no_real_v81_binary"
 exit 0
