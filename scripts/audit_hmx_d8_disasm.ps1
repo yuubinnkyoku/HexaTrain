@@ -92,6 +92,14 @@ foreach ($line in (Get-Content -LiteralPath $DisasmPath)) {
     foreach ($raw in ($text -split ';')) {
         $seg = ($raw -replace '\s+', ' ').Trim()
         if (-not $seg) { continue }
+        # A packet's first instruction is printed as "{ insn" and its last as
+        # "insn }". Strip both so the derivation rules see the instruction
+        # itself. Without this the combine rule never matches, the base loses
+        # its derivation at the prologue, and every address below it fails to
+        # resolve. This is normalisation only: it removes punctuation, it does
+        # not relax any rule.
+        $seg = $seg.TrimStart('{').TrimEnd('}').Trim()
+        if (-not $seg) { continue }
         $segments.Add([pscustomobject]@{ Index = $segments.Count; Text = $seg; Line = $lineNo })
     }
 }
