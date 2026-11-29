@@ -129,11 +129,11 @@ try {
                 Write-Host "hmx_selftest_clang_triple=$clangTriple"
                 $clangExe = Join-Path $TempDir "probe_host_selftest_clang.exe"
                 Write-Host ("hmx_selftest_clang_compile=clang -std=gnu11 -O2" +
-                    " -Wall -Wextra -Werror -rtlib=compiler-rt" +
+                    " -Wall -Wextra -Werror -Wno-unused-command-line-argument -rtlib=compiler-rt" +
                     " -o <temp>\probe_host_selftest_clang.exe" +
                     " host_tests\hmx_acc_residual_rpc\probe_host_selftest.c")
                 & $clangPath "-std=gnu11" "-O2" "-Wall" "-Wextra" "-Werror" `
-                    "-rtlib=compiler-rt" "-o" $clangExe $Source
+                    "-Wno-unused-command-line-argument -rtlib=compiler-rt" "-o" $clangExe $Source
                 if ($LASTEXITCODE -ne 0) {
                     $clangStatus = "BUILD_FAILED (exit $LASTEXITCODE; gcc result governs)"
                 } else {

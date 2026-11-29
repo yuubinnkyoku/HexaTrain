@@ -131,11 +131,11 @@ try {
                 Write-Host "fp16x2_split_sim_clang_triple=$clangTriple"
                 $clangExe = Join-Path $TempDir "hmx_fp16x2_split_sim_clang.exe"
                 Write-Host ("fp16x2_split_sim_clang_compile=clang -std=gnu11" +
-                    " -O2 -Wall -Wextra -Werror -rtlib=compiler-rt" +
+                    " -O2 -Wall -Wextra -Werror -Wno-unused-command-line-argument -rtlib=compiler-rt" +
                     " -o <temp>\hmx_fp16x2_split_sim_clang.exe" +
                     " host_tests\hmx_acc_residual_rpc\hmx_fp16x2_split_sim.c")
                 & $clangPath "-std=gnu11" "-O2" "-Wall" "-Wextra" "-Werror" `
-                    "-rtlib=compiler-rt" "-o" $clangExe $Source
+                    "-Wno-unused-command-line-argument -rtlib=compiler-rt" "-o" $clangExe $Source
                 if ($LASTEXITCODE -ne 0) {
                     $clangStatus = "BUILD_FAILED (exit $LASTEXITCODE; gcc result governs)"
                 } else {

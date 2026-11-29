@@ -76,20 +76,46 @@ $files = @(
 # 370..386 likewise belongs to run. Anything else written by the "wrong" file is
 # still legal as long as the base is inside some declared range.
 $writes = 0
+$owner = @{}
 foreach ($f in $files) {
     $full = Join-Path $Root $f.Path
     if (-not (Test-Path -LiteralPath $full)) { Fail "source_missing: $($f.Path)"; continue }
     $text = Get-Content -LiteralPath $full -Raw
-    foreach ($m in [regex]::Matches($text, 'results\[\s*([0-9]+)\s*(?:\+|\))')) {
-        $base = [int]$m.Groups[1].Value
+    # A site is a write only if it is assigned or its address is taken. Reads
+    # such as (uint32_t)results[2] must not count: they are the value being
+    # compared, and counting them made the harness report a word with two
+    # owners when there was only a read.
+    foreach ($m in [regex]::Matches($text, '(&?)results\[([^\]]+)\](\s*=(?!=))?')) {
+        $isWrite = ($m.Groups[1].Value -eq '&') -or ($m.Groups[3].Value -ne '')
+        if (-not $isWrite) { continue }
+        $idx = [regex]::Match($m.Groups[2].Value, '^\s*([0-9]+)')
+        if (-not $idx.Success) { continue }
+        $base = [int]$idx.Groups[1].Value
         $writes++
         if ($base -gt 1023) { Fail ("slot_write_out_of_range: {0} in {1}" -f $base, $f.Path); continue }
         if (-not $slots.ContainsKey($base)) {
             Fail ("slot_write_undeclared: {0} in {1}" -f $base, $f.Path)
         }
+        if (-not $owner.ContainsKey($base)) { $owner[$base] = @() }
+        if ($owner[$base] -notcontains $f.Src) { $owner[$base] += $f.Src }
     }
 }
 if ($writes -eq 0) { Fail "slot_no_writes_found" }
+
+# 3. one owner per word. A word written by both run() and the handler is a
+#    defect even when each file looks correct on its own: results[29] was
+#    written by run() as &attr and then overwritten by the handler with the
+#    anchor, so the payload disagreed with the table while both sources read
+#    plausibly. That class of bug is invisible to per-file checks alone, which
+#    is exactly why the run that shipped it passed this harness.
+$shared = @{}
+foreach ($k in $owner.Keys) {
+    if ($owner[$k].Count -gt 1) { $shared[$k] = $owner[$k] }
+}
+foreach ($k in ($shared.Keys | Sort-Object)) {
+    Fail ("slot_multi_owner: {0} written by both {1}" -f $k, ($shared[$k] -join ' and '))
+}
+Write-Host ("d8_slot_table owners single={0} shared={1}" -f ($owner.Keys.Count), $shared.Count)
 
 Write-Host ("d8_slot_table ranges={0} covered={1}/1024 writes={2}" -f `
     $Ranges.Count, ($slots.Keys.Count), $writes)

@@ -99,7 +99,7 @@ try {
             $cmd = ('@echo off & call "{0}" >nul 2>&1 & "{1}" --version & ' +
                     '"{1}" -dumpmachine & ' +
                     '"{1}" -std=gnu11 -O2 -Wall -Wextra -Werror -ffp-contract=off ' +
-                    '-I "{2}" -rtlib=compiler-rt -o "{3}" "{4}"') -f `
+                    '-I "{2}" -Wno-unused-command-line-argument -rtlib=compiler-rt -o "{3}" "{4}"') -f `
                 $vcvars, $clangCommand.Source,
                 (Join-Path $Root "host_tests\hmx_acc_residual_rpc"),
                 $clangExe, $Source
@@ -110,7 +110,7 @@ try {
             Write-Host "b3_r2_sim_clang_version=$clangVersionLine"
             Write-Host "b3_r2_sim_clang_triple=$clangTripleLine"
             Write-Host ("b3_r2_sim_clang_compile=clang -std=gnu11 -O2 -Wall -Wextra" +
-                " -Werror -ffp-contract=off -I host_tests\hmx_acc_residual_rpc -rtlib=compiler-rt -o <temp>\hmx_b3_r2_full_tile_sim_clang.exe" +
+                " -Werror -ffp-contract=off -I host_tests\hmx_acc_residual_rpc -Wno-unused-command-line-argument -rtlib=compiler-rt -o <temp>\hmx_b3_r2_full_tile_sim_clang.exe" +
                 " host_tests\hmx_acc_residual_rpc\hmx_b3_r2_full_tile_sim.c")
             if ($buildExit -ne 0) {
                 $clangStatus = "SKIP (clang build failed: $buildOut)"

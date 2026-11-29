@@ -139,7 +139,7 @@ try {
             $clangExe = Join-Path $TempDir "hmx_d8_sim_clang.exe"
             $cmd = ('@echo off & call "{0}" >nul 2>&1 & "{1}" -std=gnu11 -O2 ' +
                     '-Wall -Wextra -Werror -ffp-contract=off -I "{2}" ' +
-                    '-rtlib=compiler-rt -o "{3}" "{4}"') -f `
+                    '-Wno-unused-command-line-argument -rtlib=compiler-rt -o "{3}" "{4}"') -f `
                 $vcvars, $clang.Source, `
                 (Join-Path $Root "host_tests\hmx_acc_residual_rpc"), `
                 $clangExe, $Source
@@ -209,7 +209,7 @@ try {
                 $rev3ClangExe = Join-Path $TempDir "hmx_d8_rev3_clang.exe"
                 $cmd = ('@echo off & call "{0}" >nul 2>&1 & "{1}" -std=gnu11 -O2 ' +
                         '-Wall -Wextra -Werror -ffp-contract=off -I "{2}" ' +
-                        '-rtlib=compiler-rt -o "{3}" "{4}"') -f `
+                        '-Wno-unused-command-line-argument -rtlib=compiler-rt -o "{3}" "{4}"') -f `
                     $vcvars, $clang.Source, `
                     (Join-Path $Root "host_tests\hmx_acc_residual_rpc"), `
                     $rev3ClangExe, $rev3Src

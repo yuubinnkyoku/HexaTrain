@@ -532,7 +532,10 @@ static void run_d8_diagnostics(uint8_t *base, int *results, int *metadata,
   results[26] = (int)(uintptr_t)(const void *)&hmx_d8_diag_attr;
   results[27] = (int)(uint32_t)((uintptr_t)base & 0xFFFFFFFFu);
   results[28] = gate_pass ? 1 : 0;
-  results[29] = (int)(uintptr_t)(const void *)&hmx_d8_diag_attr;
+  /* 29 belongs to run(): it writes &attr there before acquire. Writing the
+   * anchor here instead made the payload disagree with the slot table - the
+   * shipped diag4 run has [29] == [26] for exactly this reason. The stack-side
+   * anchor is results[35], which is this function's to write. */
   results[30] = (int)hmx_d8_poison_head;
   results[31] = (int)hmx_d8_poison_tail;
   results[32] = (int)guard_pre;

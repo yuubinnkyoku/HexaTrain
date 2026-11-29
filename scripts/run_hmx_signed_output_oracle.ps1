@@ -138,7 +138,7 @@ try {
                 Write-Host "signed_oracle_clang_triple=$clangTriple"
                 $clangExe = Join-Path $TempDir "hmx_signed_output_oracle_clang.exe"
                 & $clangPath "-std=gnu11" "-O2" "-Wall" "-Wextra" "-Werror" `
-                    "-ffp-contract=off" "-rtlib=compiler-rt" "-o" $clangExe $Source
+                    "-ffp-contract=off" "-Wno-unused-command-line-argument -rtlib=compiler-rt" "-o" $clangExe $Source
                 if ($LASTEXITCODE -ne 0) {
                     $clangStatus = "BUILD_FAILED (exit $LASTEXITCODE; gcc result governs)"
                 } else {

@@ -134,11 +134,11 @@ try {
                 $clangExe = Join-Path $TempDir "hmx_prm_layout_sim_clang.exe"
                 Write-Host ("prm_layout_sim_clang_compile=clang -std=gnu11" +
                     " -O2 -Wall -Wextra -Werror -ffp-contract=off" +
-                    " -rtlib=compiler-rt" +
+                    " -Wno-unused-command-line-argument -rtlib=compiler-rt" +
                     " -o <temp>\hmx_prm_layout_sim_clang.exe" +
                     " host_tests\hmx_acc_residual_rpc\hmx_prm_layout_sim.c")
                 & $clangPath "-std=gnu11" "-O2" "-Wall" "-Wextra" "-Werror" `
-                    "-ffp-contract=off" "-rtlib=compiler-rt" "-o" $clangExe $Source
+                    "-ffp-contract=off" "-Wno-unused-command-line-argument -rtlib=compiler-rt" "-o" $clangExe $Source
                 if ($LASTEXITCODE -ne 0) {
                     $clangStatus = "BUILD_FAILED (exit $LASTEXITCODE; gcc result governs)"
                 } else {
