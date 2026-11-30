@@ -1,6 +1,6 @@
 # HexaTrain 技術候補・優先順位
 
-> **研究内容の最終更新: 2026-11-14 JST**
+> **研究内容の最終更新: 2026-11-30 JST**
 >
 > この文書は研究上の現在地と優先順位を管理する。単なる docs / refactor commit では更新せず、baseline・研究結果・研究優先順位が変わったときに更新する。
 >
@@ -19,6 +19,8 @@
 > **2026-11-13 研究候補追記**: [Thinking Machines Lab「End-to-End 4-Bit Training」](https://thinkingmachines.ai/blog/end-to-end-4-bit-training/)を踏まえ、公表されたNVFP4詳細recipe（forwardのみNVFP4・backwardはMXFP8再量子化＋確率的丸め・末尾層のMXFP8保持・RHT＋S2F6の通信量子化）をPhase 12のP2検証に統合し、ブロックスケールの転置不整合と丸めbiasをop単位検証の測定軸へ加える。**NOW枠の追加、実装・実機測定、baseline/defaultの変更は行っていない**。
 >
 > **2026-11-14 研究候補追記**: Hexagon HTP上の外部LLM実装（llama.cpp QNN-HTP / Hexagon backend、MobiInfer-Android、llm.npu、llama.cpp-npu、snapdragon-npu-llm）を調査し、VTCM獲得改善・persistent graph / multi-graph共存を評価engine高速化とthroughput laneの参照へ、HTP0+HTP1 dual-session分割とshared buffer同期をPhase 9 graph partition / persistent APP buffersの実測比較へ、同一実機のllama.cpp INT4+INT8 accumulation kernelをPhase 12低bit検証の外部parity対照へ、MobiInferのGated Delta Net HTP実装をPhase 14 GDN候補のfeasibility証拠へ、cDSP 32bit VA / single-session制約をD8/C2・graph共存の設計資料へ、それぞれ参照として統合。推論専用技術（DSpark・DSA・DiT）とMoE専門家ストリーミングは対象外とする。**NOW枠の追加、実装・実機測定、baseline/defaultの変更は行っていない**。
+>
+> **2026-11-30 研究候補追記**: [One Token, Many Lessons: Sliding-Window Attention within Gated Delta Networks（SWGDN、arXiv 2611.33257、2026-11-24公開）](https://arxiv.org/abs/2611.33257)を踏まえ、Delta-Rule線形attentionのShort Convをsliding-window attentionによる内容依存の局所集約へ置換するSWGDN改変（状態更新式・chunkwise並列アルゴリズムは不変で既存線形attentionカーネルをそのまま再利用可、GDN2とKDAの双方でbaseline超えと報告）をPhase 14 GDN候補の比較variantへ統合。340M・RULER 1K級の公開結果はHexaTrainのT32条件へ外挿せず、既存P1手順（CPU oracle・QNN/HVX/CPU別のgraphと費用測定）のままで評価する。**NOW枠の追加、実装・実機測定、baseline/defaultの変更は行っていない**。
 >
 > 開発基盤・コード構造の改善候補は [`engineering-backlog.md`](engineering-backlog.md) で別管理する。特定のHEADをこの文書全体の固定anchorにはせず、各研究結果は対応する実験文書・evidenceを参照する。
 >
@@ -2653,12 +2655,15 @@ Qwen3-Next / Qwen3.5/3.6に加え、Qwen3.8-Flash-Nextでも主要sequence opera
 
 元技術はNVIDIA Research等のGated Delta Networks。
 
+SWGDN（2026-11-30追加参照）は、状態に流れ込む学習ペアの構成（short convをsliding-window attentionによる内容依存の局所集約へ置換）だけを変え、状態更新式もchunkwise並列アルゴリズムも変えない。既存GDN kernelをそのまま再利用できるため、HTP/HVX移植時の差分が局所集約部に限定される点を移植費用の評価軸とする。
+
 比較:
 
 - Full Attention
 - Gated Attention
 - Gated DeltaNet
 - 3 GDN : 1 Attention hybrid
+- SWGDN（short convをsliding-window attentionへ置換、2026-11-30）
 
 見るもの:
 
@@ -2672,6 +2677,7 @@ Qwen3-Next / Qwen3.5/3.6に加え、Qwen3.8-Flash-Nextでも主要sequence opera
 
 - [https://research.nvidia.com/publication/2025-04_gated-delta-networks-improving-mamba2-delta-rule](https://research.nvidia.com/publication/2025-04_gated-delta-networks-improving-mamba2-delta-rule)
 - [https://qwen.ai/blog?id=e34c4305036ce60d55a0791b170337c2b70ae51d](https://qwen.ai/blog?id=e34c4305036ce60d55a0791b170337c2b70ae51d)
+- [One Token, Many Lessons / SWGDN（arXiv 2611.33257）](https://arxiv.org/abs/2611.33257)（2026-11-30追加）
 
 ## Kimi Delta Attention / KDA
 
@@ -3939,6 +3945,7 @@ scratch-training trackと結果を混同しない。
 - Full/Skip Attentionで置換候補layerを特定
 - **Dense checkpoint → SimpleGDN weight-preserving / low-disruption migration**
 - Gated DeltaNet（MobiInferがv81 HTPでの実装を公開済み — feasibilityの一実証として参照、2026-11-14）
+- **SWGDN型Short Conv置換**: Delta-Ruleのshort convをsliding-window attentionによる内容依存の局所集約へ置き換える。状態更新式・chunkwise並列アルゴリズムは不変で既存カーネルを再利用可、GDN2/KDAの双方で有効との報告 — P1のCPU oracle・実機費用測定の比較対象として統合（2026-11-30）
 - Attention/GDN hybrid
 - context拡大後にKDA
 - Gated Residual
@@ -4286,6 +4293,7 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
 - [GLM-5 Technical Report](https://arxiv.org/abs/2602.15763)
 - [Kimi Linear / KDA](https://arxiv.org/abs/2510.26692)
 - [Gated Delta Networks](https://arxiv.org/abs/2412.06464)
+- [One Token, Many Lessons / SWGDN](https://arxiv.org/abs/2611.33257)（2026-11-30追加）
 - [DeepSeek-V3.2-Exp / DSA](https://github.com/deepseek-ai/DeepSeek-V3.2-Exp/blob/main/DeepSeek_V3_2.pdf)
 - [IndexCache](https://arxiv.org/abs/2603.12201)
 - [mHC](https://arxiv.org/abs/2512.24880)
