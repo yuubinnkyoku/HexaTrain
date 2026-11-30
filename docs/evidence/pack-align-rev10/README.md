@@ -23,6 +23,23 @@ every operand tile was copied from 32 B (diag4) or 40 B (diag2) before the array
 | `audit_fixed_diag5.txt` | the audit on the fixed diagnostic build `diag5align.so` (`sha256 939935af…`): **PASS**, `pack_source_align=PASS`. |
 | `iss_pack_align.txt` | `probe_d8_pack_align_sim.c` on `hexagon-sim --mv81`: aligned source copies exactly; `+32` and `+40` both classify `floored_to_128`. |
 | `iss_full_prologue.txt` | `probe_d8_pack_sim.c` on the same ISS: the whole prologue — generate, pack with 16 x 128 B vmem stores, hash VTCM — with the arrays carrying `aligned(128)`. The four FNVs are the registered ones, and the printed `sim_pack_head ahi` line is the expected `results[75..90]` of the confirmation run. |
+| `window_model.txt` | `probe_d8_window_model_cpu.c`: the four windows rebuilt for **every recorded run** from that run's symbol layout. 13 distinct device values over 6 runs, all reproduced, plus the aligned case giving the four registered constants. |
+
+## The six runs, one parameter each
+
+| run | stamp | binary | `ahi_local` | s | prefix | reproduced |
+| --- | --- | --- | --- | --- | --- | --- |
+| session 3 | `0x4D8B1125` | here | `0xA320` | 32 | `e3c1_x` tail | 4/4 |
+| diag1 | `0x0D1A6001` | in `docs/evidence/` | `0xA320` | 32 | `e3c1_x` tail | 4/4 |
+| diag4 | `0x0D1A6005` | in `docs/evidence/` | `0xB320` | 32 | `e3c1_x` tail | 4/4 |
+| diag2 | `0x0D1A6002` | in `docs/evidence/` | `0xA328` | 40 | x tail + `local0/1/fnv` | 1/1 (only window 1 recorded) |
+| diag3 | `0x0D1A6004` | in `docs/evidence/` | `0xA3C0` | 64 | `hmx_d8_diag_attr` tail (zeros) + `local0/1` + pad | 4/4 |
+| sessions 1, 2 | `0x4D8B1121` / `…23` | **not preserved** | *inferred* | 64 | `e3c1_x` tail, 64 B | 4/4 (identical between the two) |
+
+For `k >= 1` the window is `tile[k-1][2048-s:] ++ tile[k][:2048-s]`, so
+`alo/whi/wlo` depend on `s` alone: `s = 32` gives `03091750 / C1AE2CA5 / 6AB603FA`,
+`s = 64` gives `D0E0C444 / 9C9FE034 / 29A90A5C`, and `s = 40` would give
+`D3CF8695 / 1C4D7F74 / 7A74D36C`, which no run has ever printed.
 
 ## Reproduce
 
@@ -63,7 +80,16 @@ hexagon-clang -mv81 -mhmx -mhvx -mhvx-length=128b -O2 `
   -I host_tests\hmx_acc_residual_rpc `
   -o build\d8pack\pack_sim.elf host_tests\hmx_acc_residual_rpc\probe_d8_pack_sim.c
 hexagon-sim --mv81 build\d8pack\pack_sim.elf
+
+# 5. every recorded run's windows, rebuilt from that run's symbol layout
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Ihost_tests\hmx_acc_residual_rpc `
+  -o build\d8pack\window_model.exe `
+  host_tests\hmx_acc_residual_rpc\probe_d8_window_model_cpu.c
+build\d8pack\window_model.exe
 ```
+
+`nm_all_builds.txt` is the symbol layout of every preserved binary, read with
+`hexagon-nm -S`; it is what the layout column of the table above comes from.
 
 The audit writes through `Write-Host`, so redirecting it needs `*>&1`: `| Out-File`
 alone captures nothing.

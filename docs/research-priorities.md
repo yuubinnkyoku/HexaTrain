@@ -281,25 +281,25 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     そのうち 2 つへ出力を書く。**MMA が operand を読み終える前に出力フェーズが
     上書きしていないか**（D8a = Wlo、D8b = Ahi）。数値結果から「読み落とし」の
     帰結だけを観測する。MX pipeline の内部や「プログラム順 = 完了順」は前提にしない。
-  - **状態（2026-11-19）**: revision 3 を登録（`D8_REV3_REGISTERED`）、Mode 46 を
-    DSP・host 両側に実装、V81 skel をビルド、**逆アセンブル監査が 4 条件すべて PASS**、
-    CPU 回帰（合成 25/25・独立監査 143 checks・変異 5/5）PASS、`verify.ps1 -Profile Fast` PASS。
-  - **実機セッションを 1 回実行した（`d8-20261119-a`、build `0x4D8B1121`）。結果は
-    `D8_CONTRACT_FAILED`。** identity ゲートは通り、条件 A(q=6) がハンドラ自身の
-    **オペランド FNV ゲートで停止**した。4 つの MMA・fill・Convert・Store はすべて 0 を
-    報告し、結果配列は **1,024 語すべてゼロ**（観測 SHA-256 が 2,048 ゼロバイトの
-    SHA-256 と一致することを確認）。**臨界区間は実行されていない。**
-    ガードの pre/post は登録値と一致したので、**fail-closed が実機で正しく働いた**。
-  - **したがって D8 の問いには何も答えていない。** 原因は第一に
-    **`build_d8_operands` が CPU で一度も実行されていない**こと（定義は
-    `hmx_mode46_d8.h`、参照は同ヘッダ内のみ、include するのは DSP 側の `probe_dsp.c`
-    だけ）。登録済み 4 定数と DSP 出力の突き合わせが実機 1 回だけになっていた。
-    第二候補は `vmem` ストアとスカラー FNV 読みの間のバリア欠如だが、ガードが
-    ゼロを書くため証拠では区別できない。**どちらも V81 HMX の性質ではない。**
-  - **予算は消費済み。第 2 セッションには新しい登録が必要。** 事前にやることは
-    offline で、DSP fixture を CPU で比較可能にすること、バリア要否を決めて
-    （要るなら黙って足さず）登録し直すこと、修正ビルドで監査・CPU スイート・
-    `verify.ps1 -Profile Fast` を再実行して新しい build id を押すこと。
+  - **状態（2026-12-01）**: rev9（`0x0D1A6005`）まで実機 4 セッション。identity は通り、
+    ハンドラが自分のオペランド FNV ゲートで停止（`failure 16`）。**臨界区間は未実行。**
+  - **原因を特定した（2026-11-30 / rev10）。** `d8_pack_tile` はソースを
+    `const HVX_Vector *` 経由で読むため整列形 `vmem` ロードになり、**V81 はその形の
+    非整列アドレスを 128 B に切り下げる**。4 つの `*_local` は整列しておらず
+    （ビルドにより `0x..20` / `0x..28` / `0x..C0`）、各タイルは配列の 32 / 40 / 64 B
+    手前からコピーされていた。窓の中身は「未書き込みの `.bss`」ではなく**パック自身の
+    切り下げ出力**で、切り下げコピーが配列直前のバイトでできているため両者が同じ
+    バイト列になる。**これが 3 回続けて見えなかった理由**である。
+    **6 run・13 値すべてを 1 パラメータ（`ahi_local % 128`）で再現**（CPU テスト
+    `probe_d8_window_model_cpu`、v81 ISS の `floored_to_128`、出荷バイナリの symtab と
+    逆アセンブル）。詳細:
+    [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md)
+  - **修正済み**: 4 配列に `aligned(128)`。登録 4 定数・fill mask・オフセット・発行順・
+    guard・臨界区間禁止は不変。監査に `pack_source_misaligned` を新設（出荷 diag4 だけを
+    落とし、修正後は PASS）。`verify.ps1 -Profile Fast` PASS、CPU スイート PASS。
+  - **残るのは確認 run のみ**（診断ビルド 1 本・1 セッション・リトライ 0）。予測は原因文書
+    §6 に固定済み（`results[16..19]` = 登録 4 定数、`results[28]` = 1、
+    `results[75]` が `0xCB76` → `0x003C`）。**セッション予算は所有者の判断待ち。**
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、
@@ -309,11 +309,14 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   - **この監査が実装欠陥 2 件を捕まえた**（load-bearing であることの証拠）:
     `bias = mxmem2` の発行漏れ、および `-O2` のインライン化が 3 番目の pack を
     out_pos スロットへ折り畳み `+4096` が一度も書かれなかった件。
+    3 件目の `pack_source_misaligned` は原因判明後に足した規則だが、**出荷バイナリに
+    対しては唯一の FAIL** になる（他の検査は全通過）。
   - **`B3_R2_SYNC_UNPROVEN` は変わらない。** D8 が safe でも 1 ビルド・1 命令距離・
     1 回の観測であり、PROVEN へ昇格させない。距離スイープ・全タイル精度・性能測定は
     revision 3 §11 の予算外。
   - **C2 は別管理**で `NOT_RUN` のまま。
-  - evidence: [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
+  - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
+    [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /
     [hmx-v81-d8-disasm-audit-spec.md](hmx-v81-d8-disasm-audit-spec.md)（Appendix A が実オブジェクト拡張）/
     [hmx-v81-d8-fastrpc-failure-contract.md](hmx-v81-d8-fastrpc-failure-contract.md) /

@@ -368,6 +368,44 @@ try {
     }
     Write-Host "d8_fixture_cpu=$fixtureStatus"
 
+    # ---------------- D8 window model against every recorded device run ----------------
+    # "The pack left no trace" and "the pack wrote a floored copy" produce the same
+    # window bytes, so the two can only be told apart by computing the bytes. This
+    # rebuilds the tiles and each recorded build's windows from that build's symbol
+    # layout (shift = ahi_local % 128, prefix = the bytes just below the array) and
+    # compares against what the device printed: six runs, thirteen values.
+    $modelStatus = "SKIP (not evaluated)"
+    $modelSrc = Join-Path $Root "host_tests\hmx_acc_residual_rpc\probe_d8_window_model_cpu.c"
+    if (-not $gccForGate) {
+        $modelStatus = "SKIP (gcc not found on PATH)"
+    } elseif (-not (Test-Path -LiteralPath $modelSrc -PathType Leaf)) {
+        $modelStatus = "FAIL (missing $modelSrc)"
+        $failed = $true
+    } else {
+        $modelExe = Join-Path $TempDir "probe_d8_window_model_cpu.exe"
+        & $gccForGate.Source "-std=gnu11" "-O2" "-Wall" "-Wextra" "-Werror" `
+            "-I" (Join-Path $Root "host_tests\hmx_acc_residual_rpc") `
+            "-o" $modelExe $modelSrc
+        if ($LASTEXITCODE -ne 0) {
+            $modelStatus = "FAIL (compile exit $LASTEXITCODE)"
+            $failed = $true
+        } else {
+            $modelOut = & $modelExe *>&1 | Out-String
+            $modelExit = $LASTEXITCODE
+            $modelOut.TrimEnd().Split("`n") | ForEach-Object {
+                if ($_ -match '^d8_window_model') { Write-Host $_.Trim() }
+            }
+            if ($modelExit -eq 0 -and $modelOut -match 'd8_window_model_cpu=PASS') {
+                $hits = ([regex]::Matches($modelOut, ' match')).Count
+                $modelStatus = "PASS ($hits recorded device values reproduced, one mechanism)"
+            } else {
+                $modelStatus = "FAIL (exit $modelExit)"
+                $failed = $true
+            }
+        }
+    }
+    Write-Host "d8_window_model_cpu=$modelStatus"
+
     # ---------------- pack source alignment, measured on the Hexagon ISS ----------------
     # The operand-FNV gate failed on every D8 build because d8_pack_tile reads its
     # source through `const HVX_Vector *`: the load is the ALIGNED vmem form, and

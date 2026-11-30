@@ -1,0 +1,38 @@
+=== docs\evidence\build-0x4D8B1125\skel.so
+    0000a320 00000800 b build_d8_operands.ahi_local
+    0000ab20 00000800 b build_d8_operands.alo_local
+    0000b320 00000800 b build_d8_operands.whi_local
+    0000bb20 00000800 b build_d8_operands.wlo_local
+    00008320 00002000 b e3c1_x
+=== docs\evidence\diag1-0x0D1A6001\skel.so
+    0000a320 00000800 b build_d8_operands.ahi_local
+    0000ab20 00000800 b build_d8_operands.alo_local
+    0000b320 00000800 b build_d8_operands.whi_local
+    0000bb20 00000800 b build_d8_operands.wlo_local
+    00008320 00002000 b e3c1_x
+=== docs\evidence\diag2-0x0D1A6002\skel.so
+    0000a328 00000800 b build_d8_operands.ahi_local
+    0000ab28 00000800 b build_d8_operands.alo_local
+    0000b328 00000800 b build_d8_operands.whi_local
+    0000bb28 00000800 b build_d8_operands.wlo_local
+    00008320 00002000 b e3c1_x
+    0000a320 00000002 b hmx_d8_diag_local0
+    0000a322 00000002 b hmx_d8_diag_local1
+=== docs\evidence\diag3-0x0D1A6004\skel.bin
+    0000a3c0 00000800 b build_d8_operands.ahi_local
+    0000abc0 00000800 b build_d8_operands.alo_local
+    0000b3c0 00000800 b build_d8_operands.whi_local
+    0000bbc0 00000800 b build_d8_operands.wlo_local
+    00008318 00002000 b e3c1_x
+    0000a318 000000a0 b hmx_d8_diag_attr
+    0000a3b8 00000002 b hmx_d8_diag_local0
+    0000a3ba 00000002 b hmx_d8_diag_local1
+=== docs\evidence\diag4-0x0D1A6005\skel.bin
+    0000b320 00000800 b build_d8_operands.ahi_local
+    0000bb20 00000800 b build_d8_operands.alo_local
+    0000c320 00000800 b build_d8_operands.whi_local
+    0000cb20 00000800 b build_d8_operands.wlo_local
+    00009320 00002000 b e3c1_x
+    0000d328 000000a0 b hmx_d8_diag_attr
+    0000d320 00000002 b hmx_d8_diag_local0
+    0000d322 00000002 b hmx_d8_diag_local1

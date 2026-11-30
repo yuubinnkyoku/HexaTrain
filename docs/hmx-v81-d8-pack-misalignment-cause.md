@@ -15,13 +15,13 @@ prediction that run must satisfy.
 cast tells the compiler the source is 128 B aligned, so it emits the **aligned**
 load form (`v0 = vmem(r18++#0x1)`, verified in the shipped object). V81 does not
 trap a misaligned address on that form: it **floors the address to 128 B**. The
-four source arrays were not 128 B aligned — the linker placed them at `0x...20`
-in diag4 and `0x...28` in diag2 — so every tile was copied from the 32 (or 40)
-bytes *before* the array. The operand window therefore held
+four source arrays were not 128 B aligned — the linker placed them at `0x...20`,
+`0x...28` or `0x...C0` depending on the build — so every tile was copied from the
+32, 40 or 64 bytes *before* the array. The operand window therefore held
 `[e3c1_x tail][ahi]` instead of `[ahi]`, its FNV could not equal the registered
 constant, and the handler stopped at its own gate with `failure 16`.
 
-## 2. Why three earlier readings could not see it
+## 2. Why the earlier readings could not see it
 
 The shifted copy is made **of the bytes immediately above the arrays**, so it is
 byte-for-byte identical to the `.bss` slice that begins `src % 128` bytes before
@@ -35,10 +35,16 @@ consistent with both:
 | §61.1 "window N is the 2048 B `.bss` slice from `e3c1_x + 8160 + N*2048`, 4/4" | correct bytes, wrong attribution: `e3c1_x + 8160` is `ahi_local & ~127`, i.e. the **floored source address**, not an address the VTCM pointer referred to |
 | `probe_dsp.c:926` "the device has been reading the skel's own `.bss` through the VTCM pointer" | retracted here. The pointer was never shown to alias `.bss`; the window content is the pack's own output |
 | diag4 `READINGS.md` §5 "two runs agree on the first 32 bytes" | both windows begin with `e3c1_x[1020..1023]` because that is the 32 B that ends where each build's `ahi_local` begins |
+| worklog §45.2-3 "`base + 0x20 = 0xA320`, so `base` points at `.bss`" | the same bytes read a different way: the window starts at `floor(ahi_local)`, so the word at `window + 0x20` is `0xA320`. The sum `base + 0x20` was taken across two different address spaces (`base` was `0x02080000` / `0xFDF80000`) |
+| worklog §37.6 "static linking changed the device FNV, so libm was in play" | the FNV changed because the link recipe **moved the arrays**: session 3 is `s = 32`, sessions 1 and 2 are `s = 64`. No numerical (libm) change is needed to explain it, and none is observed |
 
-The last row is the sharpest single observable: a *floored* read is the only
-mechanism that puts the tail of `e3c1_x` at the head of a window aimed at
-`ahi_local`.
+The §45 and §37.6 rows are new here. §45 was the section that put the alias
+reading on a table, so it is the one this document corrects most directly;
+§37.6's libm hypothesis is not merely unproven, it is unnecessary.
+
+The sharpest single observable among the others is the diag4 `READINGS.md` row:
+a *floored* read is the only mechanism that puts the tail of `e3c1_x` at the head
+of a window aimed at `ahi_local`.
 
 ## 3. Evidence
 
@@ -96,16 +102,56 @@ sim_pack ahi fnv=c6231266 registered=c6231266 MATCH_REGISTERED
 sim_pack_head ahi 3c00 bc00 1000 9000 0800 8800 0000 8000 ...
 ```
 
-### 3.3 The shift magnitude is predicted, twice, with no free parameter
+### 3.3 The shift magnitude is predicted, with no free parameter
 
-The shift is not fitted: it is `VMA % 128` of that build's arrays.
+The shift is not fitted: it is `VMA % 128` of that build's arrays, and the
+prefix is whatever `.bss` content sits immediately below them. That is one
+parameter per build, read off the shipped object, and it reproduces every device
+value that was ever recorded.
 
-| build | `ahi_local` VMA | shift | window-1 digest | predicted from `.bss` |
-| --- | --- | --- | --- | --- |
-| diag4 | `0xB320` | 32 | `0x6EC2C551` | `0x6EC2C551` ✓ |
-| diag2 | `0xA328` | 40 | `0xE7534CF6` | `0xE7534CF6` ✓ |
+| run | stamp | binary | `ahi_local` | s | 64/40/32 B prefix | reproduced |
+| --- | --- | --- | --- | --- | --- | --- |
+| session 3 | `0x4D8B1125` | preserved | `0xA320` | 32 | `e3c1_x` tail | **4/4** |
+| diag1 | `0x0D1A6001` | preserved | `0xA320` | 32 | `e3c1_x` tail | **4/4** (see the provenance note) |
+| diag4 | `0x0D1A6005` | preserved | `0xB320` | 32 | `e3c1_x` tail | **4/4** |
+| diag2 | `0x0D1A6002` | preserved | `0xA328` | 40 | x tail + `local0/local1/local_fnv` | **1/1** (only window 1 was recorded) |
+| diag3 | `0x0D1A6004` | preserved | `0xA3C0` | 64 | `hmx_d8_diag_attr` tail (zeros) + `local0/local1` + 4 B pad | **4/4** |
+| sessions 1, 2 | `0x4D8B1121` / `…23` | **not preserved** | *inferred* | 64 | `e3c1_x` tail, 64 B | **4/4** (the two sessions printed identical values) |
 
-And the diag4 windows are contiguous floored slices:
+Thirteen distinct numbers, all reproduced: nine from layouts read out of
+preserved binaries, four from the one layout that had to be inferred.
+
+Provenance of the *values*, since it is not uniform: session 3's are quoted in
+worklog §37.6, diag4's in its own `stdout.txt`, diag3's in its own `stdout.txt`,
+diag2's window-1 digest in `slots.csv` (§59.2/§61), and sessions 1/2 in
+worklog §30.8. **diag1 has no `stdout.txt` in evidence** — its four values are
+recorded only as "identical to session 3 and diag4" (§45.3, §61.1), which is why
+the table groups those three runs into one family rather than claiming three
+independent measurements.
+
+diag3 and sessions 1/2 are the `s = 64` family — they share `alo/whi/wlo`
+(`D0E0C444 / 9C9FE034 / 29A90A5C`), which is exactly what the model says: for
+`k ≥ 1` the window is `tile[k-1][2048-s:] ++ tile[k][:2048-s]`, so those three
+digests depend on `s` alone and not on the build. The `s = 32` family is
+`03091750 / C1AE2CA5 / 6AB603FA`, and `s = 40` would be `D3CF8695 / 1C4D7F74 /
+7A74D36C` — a set no run has ever printed.
+
+The four window-1 digests differ across families for a reason the model also
+names: window 1's prefix is whatever `.bss` sits below `ahi_local`, and that
+changed as the link recipe moved symbols around. `diag3` is the clearest case —
+its arrays are 168 B past the end of `e3c1_x`, so the "x tail" prefix that
+produces `6EC2C551` cannot be there, and the 64 B that *are* there (the tail of
+`hmx_d8_diag_attr`, still zero because that static is never written, then
+`local0/local1`, then 4 B of padding) produce `E54264BF`. Two independent
+quantities, both predicted.
+
+This is checked in, not a scratch calculation:
+`host_tests/hmx_acc_residual_rpc/probe_d8_window_model_cpu.c`, run as
+`d8_window_model_cpu` by `scripts/run_hmx_d8_sim.ps1`. It also asserts that the
+aligned case (`s = 0`) reproduces the four registered constants in all four
+windows — the fix's prediction, computed.
+
+The diag4 windows are the contiguous floored slices:
 
 | window | floored source | observed |
 | --- | --- | --- |
@@ -118,9 +164,7 @@ And the diag4 windows are contiguous floored slices:
 model" of §61. That model was right about the bytes and was describing the
 **floored source of the pack**, not the memory the VTCM pointer addressed.
 
-Two builds, two different shifts (32 and 40), each equal to that build's array
-misalignment. A model that does not contain the shift has to explain the two
-values some other way; the alias reading has no account of them at all.
+Six runs, one parameter each, no residual.
 
 ### 3.4 Word-level confirmation from diag2
 
@@ -172,7 +216,14 @@ untouched. Only where the generator's own scratch arrays live in `.bss` moved:
    `scripts/run_hmx_d8_sim.ps1` as `d8_pack_align_sim`. Keeps the flooring rule
    visible in a fast loop, and fails if the aligned case ever stops copying
    exactly.
-3. `probe_d8_pack_sim.c` now mirrors `aligned(128)`. Its first build had the
+3. **`host_tests/hmx_acc_residual_rpc/probe_d8_window_model_cpu.c`**, wired into
+   `scripts/run_hmx_d8_sim.ps1` as `d8_window_model_cpu`. Rebuilds the tiles and
+   each recorded build's windows from that build's symbol layout, and compares
+   against what the device printed — thirteen numbers over six runs — plus the
+   aligned case, which must give the four registered constants. This is the guard
+   that would have caught the misreading in §2: it is the computation that
+   separates "wrote nothing" from "wrote a floored copy".
+4. `probe_d8_pack_sim.c` now mirrors `aligned(128)`. Its first build had the
    arrays at `0x13180` — **already aligned** — so it reproduced the registered
    FNVs and passed while the device failed. That was a skip, not a pass.
 
@@ -212,10 +263,27 @@ the registered constant.
 
 Anything else falsifies this document.
 
+Two preconditions for that run, both about being able to check it afterwards:
+
+1. **Re-record the SHA of the binary that is actually deployed, and commit its
+   `skel.bin` to `docs/evidence/`.** The build is not reproducible
+   (worklog §45.5: the same recipe gave `7464ebc1…` for a binary the device had
+   received as `806bdf82…`), so the object in evidence is the only record of what
+   ran. `diag5align.so 939935af…` is a local build at the time of writing; it is
+   not yet evidence.
+2. Read back the four window heads, not just their digests, so the
+   `0xCB76 → 0x003C` step is visible directly rather than inferred from an FNV.
+
 ## 7. What this does not establish
 
 - No D8 observation. The diagnostic build still has no `mxclracc` in it; the
   audit re-verified `mxclracc=0` on the fixed object.
+- **Sessions 1 and 2 (`0x4D8B1121` / `…23`) never had their binaries preserved.**
+  Their four values are reproduced by the model with `s = 64` and an `e3c1_x`
+  tail prefix, which implies the arrays were adjacent with `e3c1_x` at a `0x...40`
+  VMA. That layout is **inferred from the four numbers**, not read off an object.
+  It is the one entry in §3.3 that is not backed by a preserved binary, and it is
+  labelled as such in the test.
 - `base is genuine VTCM` is now the **simplest** reading, not a measured one.
   Nothing depends on it any more: the windows are explained by the pack's own
   output, so the alias question no longer has to be answered.

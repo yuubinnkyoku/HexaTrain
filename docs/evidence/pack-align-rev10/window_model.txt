@@ -1,0 +1,15 @@
+d8_window_model aligned_windows=MATCH_REGISTERED
+d8_window_model 1125+diag1+diag4 (s=32, x adjacent)      w0 pred=6ec2c551 dev=6ec2c551 match
+d8_window_model 1125+diag1+diag4 (s=32, x adjacent)      w1 pred=03091750 dev=03091750 match
+d8_window_model 1125+diag1+diag4 (s=32, x adjacent)      w2 pred=c1ae2ca5 dev=c1ae2ca5 match
+d8_window_model 1125+diag1+diag4 (s=32, x adjacent)      w3 pred=6ab603fa dev=6ab603fa match
+d8_window_model diag2 (s=40, x+locals)                   w0 pred=e7534cf6 dev=e7534cf6 match
+d8_window_model diag3 (s=64, attr tail+locals)           w0 pred=e54264bf dev=e54264bf match
+d8_window_model diag3 (s=64, attr tail+locals)           w1 pred=d0e0c444 dev=d0e0c444 match
+d8_window_model diag3 (s=64, attr tail+locals)           w2 pred=9c9fe034 dev=9c9fe034 match
+d8_window_model diag3 (s=64, attr tail+locals)           w3 pred=29a90a5c dev=29a90a5c match
+d8_window_model 1121+1123 (s=64, x adjacent; layout inferred) w0 pred=57a0ec09 dev=57a0ec09 match
+d8_window_model 1121+1123 (s=64, x adjacent; layout inferred) w1 pred=d0e0c444 dev=d0e0c444 match
+d8_window_model 1121+1123 (s=64, x adjacent; layout inferred) w2 pred=9c9fe034 dev=9c9fe034 match
+d8_window_model 1121+1123 (s=64, x adjacent; layout inferred) w3 pred=29a90a5c dev=29a90a5c match
+d8_window_model_cpu=PASS (6 recorded runs, one mechanism)
