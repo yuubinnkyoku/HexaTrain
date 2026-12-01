@@ -69,8 +69,13 @@ experienced; a failed acquisition would consume the one session for nothing.
 
 Two safeguards, neither of which touches any declared reading or verdict:
 
-1. The gate is acquired with `--min-mem 4`, so the lock is taken only once the
-   device has at least 4 GB available.
+1. The gate is acquired with a memory floor, so the lock is taken only once the
+   device has recovered. **Amended 01:58:** the floor was set to 4 GB, but with
+   the lock held the device trended 4.3 → 3.9 → 3.4 GB and never recovered, so
+   holding the lock was blocking every other project for nothing. The gate is
+   now acquired with `--min-mem 1` and the run's own pre-flight (below) is the
+   real gate. Lowering a floor does not weaken any safety condition: the run
+   still refuses to start below 1 GB.
 2. The run script re-checks `/proc/meminfo` **before deploying anything** and
    exits 13 if `MemAvailable < 1 GB`. That is a refusal to start, not a run, so
    it does not violate "one run, zero retries"; nothing was uploaded and no
