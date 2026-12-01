@@ -30,6 +30,22 @@ EVID="$WT/docs/evidence/diag5-$STAMP"
 DEVDIR="/data/local/tmp/d8"
 DEV_EVID="$DEVDIR/evidence/diag5-$STAMP"
 
+echo "=== 0b. lock ownership assertion ==="
+# gate.sh can steal a lock whose heartbeat file has not been written yet: hb_age()
+# returns 999999 when the stat fails, and acquire() writes the heartbeat only
+# after the mkdir. If that happened to this acquisition, the lock directory is
+# already someone else's and the run would proceed with no exclusion at all.
+# Assert ownership before anything is deployed. See
+# docs/evidence/npu-gate-incident-20261202/README.md.
+OWNER=$(bash /d/npu-gate/gate.sh status 2>/dev/null \
+        | sed -n 's/^lock: *HELD project=\([^ ]*\).*/\1/p' | head -1)
+echo "lock_owner=$OWNER expected=hexatrain-d8-diag5"
+if [ "$OWNER" != "hexatrain-d8-diag5" ]; then
+    echo "D8_DIAG5_STOP lock ownership stolen or unreadable"
+    exit 15
+fi
+echo "D8_DIAG5_LOCK_OK"
+
 echo "=== 0. adb server (inside the gate) ==="
 # The first attempt died here: adb's server was not running and could not be
 # started ("could not read ok from ADB Server"), so the identity read returned an

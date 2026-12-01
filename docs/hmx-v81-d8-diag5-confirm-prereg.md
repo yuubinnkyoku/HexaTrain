@@ -63,6 +63,13 @@ Two safeguards, neither of which touches any declared reading or verdict:
    exits 13 if `MemAvailable < 1 GB`. That is a refusal to start, not a run, so
    it does not violate "one run, zero retries"; nothing was uploaded and no
    probe was issued.
+3. The run script **asserts lock ownership** before deploying (exit 15 if
+   `gate.sh status` does not name this project). Added after the first attempt
+   exposed a steal race in `gate.sh`; see
+   [evidence/npu-gate-incident-20261202](evidence/npu-gate-incident-20261202/README.md).
+   A steal can only land in the window between `mkdir` and the heartbeat write,
+   so an ownership check one second later detects it; the heartbeat is fresh
+   afterwards, so no further steal can fire during the run.
 
 ## 4. Declared readings
 
