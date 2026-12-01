@@ -1,0 +1,5 @@
+== NPU gate status 2026-12-02 01:26:15 ==
+lock:   HELD project=haruvoice pid=10139 since=2026-12-02 01:23:47 heartbeat_age=3s
+queue:  0 jobs
+token:  haruvoice pid=10139 at=2026-12-02 01:23:48
+mem:    MemAvailable=4 GB (4364844 kB)

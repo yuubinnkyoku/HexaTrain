@@ -30,6 +30,23 @@ EVID="$WT/docs/evidence/diag5-$STAMP"
 DEVDIR="/data/local/tmp/d8"
 DEV_EVID="$DEVDIR/evidence/diag5-$STAMP"
 
+echo "=== 0. adb server (inside the gate) ==="
+# The first attempt died here: adb's server was not running and could not be
+# started ("could not read ok from ADB Server"), so the identity read returned an
+# empty ro.boot.serialno and the run aborted before deploying anything. Nothing
+# about that is device state, but an adb command is still an adb command, so the
+# bootstrap belongs inside the gate like everything else.
+adb start-server >/dev/null 2>&1 || true
+ADB_OK=0
+for i in 1 2 3 4 5; do
+    if adb devices >/dev/null 2>&1; then ADB_OK=1; echo "adb_server=OK attempt=$i"; break; fi
+    sleep 3
+done
+if [ "$ADB_OK" -ne 1 ]; then
+    echo "D8_DIAG5_STOP adb server unavailable"
+    exit 14
+fi
+
 echo "=== 1. Tier 2 identity ==="
 DEVCOUNT=$(adb devices | sed -n '2,$p' | grep -c "device$")
 echo "online_endpoints=$DEVCOUNT"

@@ -5660,3 +5660,107 @@ FNV が登録値と一致せず、ハンドラは自分のゲートで `failure 
 | D8 | **`D8_CONTRACT_FAILED`** |
 
 **臨界区間は一度も実行されていない。** 本節も装置に触れていない。
+
+## §64 diag5 確認 run の準備完了と、ゲートの排他欠陥で中断（2026-12-02 01:25+09:00）
+
+所有者の指示「`/npu-gate` で続けて」で確認 run に入った。**ビルド・事前登録・
+試行 1 回までは進んだが、ゲートの排他が壊れているのを検出して装置作業を停止した。**
+デプロイも probe もしていない。セッションは消費していない。
+
+### §64.1 準備（完了）
+
+| 項目 | 内容 |
+| --- | --- |
+| 事前登録 | [hmx-v81-d8-diag5-confirm-prereg.md](hmx-v81-d8-diag5-confirm-prereg.md)（`b0407c3`、run 前に commit） |
+| ビルド | stamp `0x0D1A6006`、`build/d8skel/diag5-confirm.so`、sha256 `bfbd925f…`、39384 B |
+| 監査 | デプロイ対象そのものに対して `d8_disasm_audit=PASS`、`mxclracc=0 mma=0 convert=0 store=0`、`pack_source_align=PASS`、VMA `0xB400/0xBC00/0xC400/0xCC00` |
+| 予測 | 原因文書 §6 のまま（`results[16..19]` = 登録 4 定数、`results[28]=1`、`metadata[26]=0`、`results[75]=0x003C`） |
+
+**ビルドは再現しない**（同一ソースの連続 2 回で SHA が異なる。§45.5 と同じ）。
+したがってデプロイ物そのものを記録・commit する。
+
+### §64.2 試行 1 回目 — 識別ゲートで停止（INVALID）
+
+`gate with --project hexatrain-d8-diag5 --min-mem 4` で取得（01:22:32）→ 01:23:20 解放。
+adi のサーバが落ちており:
+
+```
+[gate] 自動回収: 999999秒無応答のロックを回収しました（audit.log参照）
+=== 1. Tier 2 identity ===
+could not read ok from ADB Server / failed to start daemon
+endpoint=192.168.55.15:5555 serialno=324753221196 boot_serialno= qemu=
+D8_DIAG5_STOP stable identifier mismatch or empty
+```
+
+`boot_serialno` が空 → fail-closed の識別検査が拒否 → スクリプトは **§2（デプロイ）
+より前**に exit 10。**装置は変更していない。** 事前登録の判定規則どおり INVALID で、
+解釈はしない。
+
+### §64.3 検出したゲートの欠陥（排他が成立していない）
+
+`gate.sh` の `hb_age()` は heartbeat ファイルの `stat` が失敗すると **999999** を返す:
+
+```sh
+t="$(stat -c %Y "$LOCK/heartbeat" 2>/dev/null)" || { echo 999999; return; }
+```
+
+`acquire()` は `mkdir "$LOCK"` の**後**に heartbeat を書くので、その隙間は
+「heartbeat の無いロック」になる。そこへ割り込んだ別プロセスは年齢 999999 秒と
+判定し、`STALE_AUTO=900` を超えるので **生存中のロックを奪う**。
+
+`audit.log`（01:21〜01:24）:
+
+```
+01:21:21 FORCE_RELEASE pid=10004 victim_project=haruvoice
+01:22:16 AUTO-STEAL age=999999s victim_project=inkling2 victim_pid=1521
+01:22:16 ACQUIRE project=inkling2 pid=1521          ← 被害者が 1 秒後に再取得＝生存
+01:22:32 ACQUIRE project=hexatrain-d8-diag5 pid=5290 ← 間に RELEASE が無い
+01:23:20 RELEASE project=hexatrain-d8-diag5 pid=5290
+```
+
+3 点、ログだけで言える:
+
+1. **生存ロックが奪われた**（`AUTO-STEAL` の直後に被害者が再 `ACQUIRE`）。
+2. **2 者が同時に保持**（inkling2 01:22:16 → 自分 01:22:32、間に `RELEASE` 無し）。
+3. **第三者が `FORCE_RELEASE`**（pid 10004。こちらのゲート pid は 5290 なので別主体）。
+
+さらに 01:23:21 の `status` は `lock: HELD project= pid=`（所有者不明）で、
+トークンは `haruvoice` を指していた。01:02 には `MemAvailable=176 MB` まで落ち、
+同時刻前後に adb デーモンが落ちている。
+
+### §64.4 判断
+
+ゲートの §0-6 は「トークンの孤児・status の不整合・見知らぬプロセス」を見つけたら
+**端末に触らず報告**と定めている。今回は status の不整合と、生存ロックの強奪
+（＝2 者同時保持の記録）が該当する。**したがって装置作業を停止した。**
+ゲートの排他が壊れている状態で 1 回限りのセッションを使うと、失敗しても
+「装置のせいか排他のせいか」を切り分けられない。
+
+**ゲートの修復は行っていない。** 共有基盤であり、他プロジェクトの `gate.sh` が
+動作中にシェルスクリプトを編集すると実行中の bash が壊れうるため。
+
+### §64.5 次に必要なこと（提案）
+
+1. `hb_age()` の修正 — heartbeat 不在を「年齢 0」として扱う（`$LOCK/since` に
+   フォールバックする等）、またはロック公開を原子的にする（一時ディレクトリに
+   書いて `mv`）。
+2. `bash /d/npu-gate/self-test.sh` で ALL PASS を確認。
+3. 保持者が死んでいることを確認してから現状を整理（`release --yes`）。
+4. 次の測定前に `adb start-server` をゲート内で明示実行（スクリプト側は対応済み）。
+5. その後 diag5 を 1 回。予測は変わらない。
+
+### §64.6 本節で追加したもの
+
+- `docs/evidence/npu-gate-incident-20261202/` — status 2 枚、audit 抜粋、経緯。
+- `scripts/run_d8_diag5.sh` — adb サーバのブートストラップ（ゲート内）と
+  5 回までのサーバ確認を追加。
+
+### §64.7 ラベル（不変）
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | **不変** |
+| `C2 NOT_RUN` | **不変** |
+| D8 | **`D8_CONTRACT_FAILED`** |
+
+**臨界区間は一度も実行されていない。** 本節の試行は装置を変更していない。

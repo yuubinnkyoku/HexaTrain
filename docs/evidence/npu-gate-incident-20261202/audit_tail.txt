@@ -1,0 +1,30 @@
+[2026-12-01 01:24:15] RELEASE project=c71 pid=1497
+[2026-12-01 01:24:17] ACQUIRE project=inkling2 pid=6410 ownerid=6410.1796054885
+[2026-12-01 01:24:35] RELEASE project=inkling2 pid=6410
+[2026-12-01 01:24:37] ACQUIRE project=inkling2 pid=7640 ownerid=7640.1796055876
+[2026-12-01 01:29:56] RELEASE project=inkling2 pid=7640
+[2026-12-01 01:29:57] ACQUIRE project=inkling2 pid=8438 ownerid=8438.1796056196
+[2026-12-01 01:31:35] RELEASE project=inkling2 pid=8438
+[2026-12-01 01:31:39] ACQUIRE project=c71 pid=436 ownerid=436.1796055867
+[2026-12-01 01:58:06] RELEASE project=c71 pid=436
+[2026-12-01 01:58:08] ACQUIRE project=inkling2 pid=8714 ownerid=8714.1796056338
+[2026-12-01 02:02:38] RELEASE project=inkling2 pid=8714
+[2026-12-01 02:02:43] ACQUIRE project=c71 pid=242 ownerid=242.1796057893
+[2026-12-01 02:20:40] RELEASE project=c71 pid=242
+[2026-12-02 00:45:09] ACQUIRE project=c72 pid=294 ownerid=294.1796139908
+[2026-12-02 00:45:12] RELEASE project=c72 pid=294
+[2026-12-02 00:45:19] ACQUIRE project=c72 pid=320 ownerid=320.1796139917
+[2026-12-02 00:45:27] RELEASE project=c72 pid=320
+[2026-12-02 00:45:45] ACQUIRE project=c72 pid=362 ownerid=362.1796139944
+[2026-12-02 00:56:28] RELEASE project=c72 pid=362
+[2026-12-02 00:56:32] ACQUIRE project=haruvoice pid=585 ownerid=585.1796140025
+[2026-12-02 01:21:21] FORCE_RELEASE pid=10004 victim_project=haruvoice
+[2026-12-02 01:21:32] ACQUIRE project=c72 pid=3188 ownerid=3188.1796140594
+[2026-12-02 01:22:13] RELEASE project=c72 pid=3188
+[2026-12-02 01:22:16] AUTO-STEAL age=999999s victim_project=inkling2 victim_pid=1521
+[2026-12-02 01:22:16] ACQUIRE project=inkling2 pid=1521 ownerid=1521.1796140363
+[2026-12-02 01:22:32] ACQUIRE project=hexatrain-d8-diag5 pid=5290 ownerid=5290.1796140985
+[2026-12-02 01:23:20] RELEASE project=hexatrain-d8-diag5 pid=5290
+[2026-12-02 01:23:22] ACQUIRE project=c72 pid=10153 ownerid=10153.1796142167
+[2026-12-02 01:23:45] RELEASE project=c72 pid=10153
+[2026-12-02 01:23:51] ACQUIRE project=haruvoice pid=10139 ownerid=10139.1796142162
