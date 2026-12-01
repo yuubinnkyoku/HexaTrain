@@ -1,5 +1,12 @@
 # diag5 confirmation run — binding pre-registration
 
+**RESULT (2026-12-02 02:15): PASS.** Every reading in §4 was produced exactly.
+Evidence and the full table:
+[evidence/diag5-0x0D1A6006](evidence/diag5-0x0D1A6006/READINGS.md). The run
+consumed one session and produced no retry; the binary is
+`bfbd925f52445a3cfbed95787f4d6bff849765f46e28a36a32c3285d9023a713`, 39384 B,
+digest-checked on the device before the run.
+
 Status: **binding.** Written before the run, committed before the run. The
 prediction this run exists to test is fixed in
 [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) §6

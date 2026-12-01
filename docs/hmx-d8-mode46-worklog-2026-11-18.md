@@ -5764,3 +5764,79 @@ t="$(stat -c %Y "$LOCK/heartbeat" 2>/dev/null)" || { echo 999999; return; }
 | D8 | **`D8_CONTRACT_FAILED`** |
 
 **臨界区間は一度も実行されていない。** 本節の試行は装置を変更していない。
+
+## §65 diag5 確認 run — PASS、オペランド FNV ブロッカーを閉じた（2026-12-02 02:15Z）
+
+§64 の続き。所有者の `/npu-gate で続けて` を受け、確認 run を 1 セッション実行した。
+**予測 13 値すべてが一致。** オペランド FNV のブロッカーは閉じた。
+**D8 の問いには答えていない**（診断ビルドに `mxclracc` は無い）。
+
+### §65.1 実行
+
+| 項目 | 値 |
+| --- | --- |
+| stamp | `0x0D1A6006` |
+| skel | `bfbd925f52445a3cfbed95787f4d6bff849765f46e28a36a32c3285d9023a713`、39384 B |
+| host | sha256 `3fa41a94…`、`build_id_status=MATCH` |
+| identity | `serialno=324753221196`、`IDENTITY_OK=PASS`、`RESOURCE_CLEANUP_OK=PASS` |
+| 実行 | 1 回、リトライ 0 |
+| evidence | [diag5-0x0D1A6006](evidence/diag5-0x0D1A6006/READINGS.md) |
+
+### §65.2 予測と実測
+
+| 読み | 予測（run 前） | 実測 | |
+| --- | --- | --- | --- |
+| `results[16..19]` | `C6231266 / 3B2D22D2 / 8B88609F / A66AF695` | 同 | ✓ |
+| `results[28]` | `1` | `1` | ✓ |
+| `metadata[26]` | `0` | `0`（`name=NONE`） | ✓ |
+| `results[55..58]` / `[59..62]` / `[63..66]` | = `[16..19]` | 3 経路とも一致 | ✓ |
+| `results[75..90]` | `003C 00BC 1000 9000 …` | 完全一致 | ✓ |
+| `results[21]` | `0`（記録のみ） | `0` | ✓ |
+
+**13 値、不一致 0。** 最鋭判別器の `results[75]` は diag4 の `0xCB76`
+（`e3c1_x[1020]` の下位半語）から `0x003C`（`ahi_local[0]`）に変わり、予測どおり。
+
+裏づけ: `metadata[12]=1`（C2 校正 PASS）、`[16]=0`（inside でない）、
+`[17]=[18]=0`（両方向コヒーレント）、`[23]=[24]=0xF5EBD5C5`（ゼロガード）、
+`[29]=1`（ゲート）。`results[29]=0x0035EB58` は `run()` の `attr` で、
+**`results[26]` に潰されていない**（`7067e6d` の修正が効いている）。
+
+### §65.3 準備で見つけて直したもの 2 件
+
+1. **ホスト exe のビルド ID**。diag4 のホスト実行ファイルを再利用したら
+   `build_id=0x0d1a6005 dsp_build_id=0x0d1a6006 build_id_status=MISMATCH` で
+   identity が拒否（rc=9）。ビルド ID はホストにも埋め込まれるので「ホストは
+   不変」は成り立たない。`-DHMX_PROBE_BUILD_ID=0x0D1A6006` で再ビルド
+   （diag4 版と 3 バイト差、NEEDED 同一）。
+2. **ゲートのメモリ床**。`--min-mem 4` で取得したら、ロックを保持したまま
+   MemAvailable が 4.3 → 3.9 → 3.4 GB と下がり続け、他プロジェクトを
+   15 分ブロックした。床を 1 GB に下げ、実効の門はスクリプト内の
+   1 GB pre-flight（デプロイ前に exit 13）に移した。**宣言した読みは不変。**
+
+### §65.4 `d8_contract=FAIL first_bad=selector` は失敗ではない
+
+`run_d8_diagnostics` は `metadata[HMX_D8_META_SELECTOR]` を第 2 コヒーレンスbit に
+流用するため、診断ビルドではホストの登録 selector 検査が必ず落ちる。
+**diag4 の stdout にも同じ行がある。** diag4 は別の理由（`d8_failure=16 FNV`）で
+落ちており、diag5 は `d8_failure=0`、`d8_host_class` も
+`D8_CONTRACT_FAILED` → **`D8_CONTRACT_OK`** に変わった。
+
+### §65.5 何が閉じ、何が閉じていないか
+
+- **閉じた**: 全 D8 run を止めていたオペランド FNV ゲートは、4 配列の
+  128 B 整列（＝整列形 `vmem` ロードの 128 B 切り下げ）で解けた。登録値は
+  1 つも変えていない。
+- **閉じていない**: D8 の問いそのもの。診断ビルドに `mxclracc` は無く、
+  監査も `mxclracc=0` を再確認している。**臨界区間は一度も実行されていない。**
+- 次に必要なのは D8 本体の実機セッションで、**新しい登録と予算**が要る。
+
+### §65.6 ラベル（不変）
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | **不変** |
+| `C2 NOT_RUN` | **不変** |
+| D8 | **`D8_CONTRACT_FAILED`** |
+
+**臨界区間は一度も実行されていない。** 本節の run は診断ビルド 1 回で、
+`mxclracc` を含まない。

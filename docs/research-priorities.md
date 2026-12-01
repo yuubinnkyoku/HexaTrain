@@ -294,12 +294,15 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     `probe_d8_window_model_cpu`、v81 ISS の `floored_to_128`、出荷バイナリの symtab と
     逆アセンブル）。詳細:
     [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md)
-  - **修正済み**: 4 配列に `aligned(128)`。登録 4 定数・fill mask・オフセット・発行順・
-    guard・臨界区間禁止は不変。監査に `pack_source_misaligned` を新設（出荷 diag4 だけを
-    落とし、修正後は PASS）。`verify.ps1 -Profile Fast` PASS、CPU スイート PASS。
-  - **残るのは確認 run のみ**（診断ビルド 1 本・1 セッション・リトライ 0）。予測は原因文書
-    §6 に固定済み（`results[16..19]` = 登録 4 定数、`results[28]` = 1、
-    `results[75]` が `0xCB76` → `0x003C`）。**セッション予算は所有者の判断待ち。**
+  - **オペランド FNV ブロッカーは閉じた（2026-12-02）。** 原因は `d8_pack_tile` の
+    整列形 `vmem` ロードで、V81 が非整列アドレスを 128 B に切り下げること。4 配列に
+    `aligned(128)` を付け、診断ビルド 1 セッション（stamp `0x0D1A6006`）で
+    **予測 13 値すべて一致**（登録 4 定数・ゲート 1・failure 0・窓先頭 `0x003C`）。
+    登録値は 1 つも変えていない。evidence:
+    [diag5-0x0D1A6006](evidence/diag5-0x0D1A6006/READINGS.md)
+  - **残るのは D8 の問いそのもの。** 診断ビルドに `mxclracc` は無く、臨界区間は
+    **依然として一度も実行されていない**。D8 本体のセッションには**新しい登録と
+    予算**が要る（この 1 回は診断ビルドで消費しており、D8 の予算ではない）。
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、

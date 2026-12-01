@@ -239,10 +239,16 @@ and on the shipped object the misalignment is the *only* audit-visible defect.
 That is the strongest available statement that this was the cause and not one
 more symptom.
 
-## 6. Prediction for the next device run (binding if a session is authorised)
+## 6. Prediction for the next device run — CONFIRMED 2026-12-02
 
-One diagnostic build, one run, same discipline as rev9. With the fix in the
-binary, the gate must pass **without any registered value changing**:
+**The prediction below was written before the run and the run produced every
+value.** One diagnostic build, one session, zero retries; evidence in
+[evidence/diag5-0x0D1A6006](evidence/diag5-0x0D1A6006/READINGS.md), binary
+`bfbd925f…` (39384 B), digest-checked on the device. The table is left as written
+so the confirmation can be checked against it row by row.
+
+With the fix in the binary, the gate must pass **without any registered value
+changing**:
 
 | slot | expected |
 | --- | --- |
@@ -262,6 +268,11 @@ The head row is the sharpest discriminator: before the fix `results[75]` was
 the registered constant.
 
 Anything else falsifies this document.
+
+**Result: nothing falsified it.** `results[16..19]` = the four registered FNVs,
+`results[28]` = 1, `metadata[26]` = 0, all three read paths agree, and
+`results[75]` = `0x003C` — 13 of 13 values, zero mismatches. The operand-FNV
+blocker is closed.
 
 Two preconditions for that run, both about being able to check it afterwards:
 
