@@ -34,8 +34,20 @@ above is therefore the object of record: it is the one that is deployed, the one
 the digest check compares against, and the one committed to evidence. A rebuild
 is not a substitute for it and must not be substituted during the run.
 
-Host side unchanged from diag4: `build/d8host4/hexatrain_hmx_acc_residual_test`
-(43528 B) and `build/d8host/libhexatrain_hmx_acc_residual.so` (7968 B).
+Host side, rebuilt for this stamp. The first attempt deployed diag4's host
+executable and the identity run refused it
+(`build_id=0x0d1a6005 dsp_build_id=0x0d1a6006 build_id_status=MISMATCH`,
+`identity_fail=BUILD_ID`) — the build id is compiled into the host binary, so the
+host is not "unchanged" across stamps. The rebuild differs from the diag4
+executable in **3 bytes** and reproduces the same NEEDED list.
+
+| field | value |
+| --- | --- |
+| file | `build/d8host5/hexatrain_hmx_acc_residual_test` |
+| size | 43528 B |
+| sha256 | `3fa41a94c2e1f33926b6eff95d35b0100d1a8775bd74ecb14442d1b35cbaf0f8` |
+| built with | `aarch64-linux-android21-clang` (NDK r27c), `-O2 -std=gnu11 -DHMX_PROBE_BUILD_ID=0x0D1A6006`, `-I<sdk>\incs -I<sdk>\incs\stddef -I<sdk>\incs\stdint -Ibuild\d8gen`, linked against `build/d8host/libhexatrain_hmx_acc_residual.so` and `<sdk>\ipc\fastrpc\remote\ship\android_aarch64\libcdsprpc.so` |
+| stub | `build/d8host/libhexatrain_hmx_acc_residual.so`, 7968 B, sha256 `f69f918af6540cf37d555b6a2ad0f69759305b48c303302a8e3b1be0a19f00eb` |
 
 ## 3. Protocol
 

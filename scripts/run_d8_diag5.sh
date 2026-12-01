@@ -22,7 +22,7 @@ export MSYS_NO_PATHCONV=1
 
 WT="D:/ghq/github.com/yuubinnkyoku/HexaTrain-mode46-20261118"
 SKEL="$WT/build/d8skel/diag5-confirm.so"
-HOSTEXE="$WT/build/d8host4/hexatrain_hmx_acc_residual_test"
+HOSTEXE="$WT/build/d8host5/hexatrain_hmx_acc_residual_test"
 STUB="$WT/build/d8host/libhexatrain_hmx_acc_residual.so"
 EXPECT_SHA="bfbd925f52445a3cfbed95787f4d6bff849765f46e28a36a32c3285d9023a713"
 STAMP="0x0D1A6006"
