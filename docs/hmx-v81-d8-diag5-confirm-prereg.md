@@ -47,6 +47,23 @@ evidence into `docs/evidence/diag5-0x0D1A6006/`.
 
 No `--timeout` on the gate: the wait policy is to block until acquired.
 
+### 3a. Scheduling safeguards (added 2026-12-02 01:05, before the run)
+
+The gate was found held by another project with the device at **176 MB
+MemAvailable** (and `status` reporting a `token` for a *different* project than
+the one holding the lock — reported, not acted on). A run started into that has a
+live chance of `HAP_compute_res_acquire` failing, which diag3 already
+experienced; a failed acquisition would consume the one session for nothing.
+
+Two safeguards, neither of which touches any declared reading or verdict:
+
+1. The gate is acquired with `--min-mem 4`, so the lock is taken only once the
+   device has at least 4 GB available.
+2. The run script re-checks `/proc/meminfo` **before deploying anything** and
+   exits 13 if `MemAvailable < 1 GB`. That is a refusal to start, not a run, so
+   it does not violate "one run, zero retries"; nothing was uploaded and no
+   probe was issued.
+
 ## 4. Declared readings
 
 Pass requires **all** of the following. Every value is from the cause document

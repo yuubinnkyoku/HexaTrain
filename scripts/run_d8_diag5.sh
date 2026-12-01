@@ -52,6 +52,21 @@ if [ -n "$QEMU" ]; then
 fi
 echo "D8_DIAG5_DEVICE_OK serialno=$SER"
 
+echo "=== 1b. host memory pre-flight ==="
+# The gate's --min-mem floor was already satisfied when the lock was acquired,
+# but another project may still be draining. A run started into 200 MB has a
+# live chance of HAP_compute_res_acquire failing (diag3 saw exactly that), and a
+# failed acquisition would burn the one session. Refuse before anything is
+# deployed: this is a refusal to start, not a run, so it does not violate "one
+# run, zero retries".
+MEMAVAIL_KB=$(adb -s "$EP" shell "grep MemAvailable /proc/meminfo" | awk '{print $2}' | tr -d '\r')
+echo "mem_available_kb=$MEMAVAIL_KB"
+if [ -z "$MEMAVAIL_KB" ] || [ "$MEMAVAIL_KB" -lt 1048576 ]; then
+    echo "D8_DIAG5_STOP memory pressure, MemAvailable=${MEMAVAIL_KB}kB < 1 GB"
+    exit 13
+fi
+echo "D8_DIAG5_MEM_OK"
+
 echo "=== 2. deploy ==="
 adb -s "$EP" shell "mkdir -p $DEVDIR $DEV_EVID"
 adb -s "$EP" push "$SKEL" "$DEVDIR/libhexatrain_hmx_acc_residual_skel.so" 2>&1 | tail -1
