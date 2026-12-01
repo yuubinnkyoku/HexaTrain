@@ -1,0 +1,101 @@
+# diag5 confirmation run — binding pre-registration
+
+Status: **binding.** Written before the run, committed before the run. The
+prediction this run exists to test is fixed in
+[hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) §6
+and is not restated differently here.
+
+## 1. What this run is, and is not
+
+It is **one** diagnostic run of the fixed build, to test the single claim of the
+cause document: that the operand-FNV gate failed because the pack read its source
+from `src & ~127`, and that making the four source arrays 128 B aligned makes the
+gate pass **without any registered value changing**.
+
+It is **not** a D8 observation. `HMX_D8_DIAG` removes the critical interval from
+the translation unit; the audit on the exact binary to be deployed reports
+`mxclracc=0 mma=0 convert=0 store=0`. The interval is absent, not merely
+unreached.
+
+## 2. The binary
+
+| field | value |
+| --- | --- |
+| stamp | `0x0D1A6006` |
+| file | `build/d8skel/diag5-confirm.so` |
+| size | 39384 B |
+| sha256 | `bfbd925f52445a3cfbed95787f4d6bff849765f46e28a36a32c3285d9023a713` |
+| source | `d42667d` working tree (the `aligned(128)` commit + the docs after it) |
+| audit | `d8_disasm_audit=PASS mode=diagnostic packs=64 guard=12 mxclracc=0`, `pack_source_align=PASS`, sources `0xB400/0xBC00/0xC400/0xCC00` |
+
+The build is **not reproducible** between invocations (worklog §45.5; two
+consecutive builds of this same source differ in SHA at the same size). The file
+above is therefore the object of record: it is the one that is deployed, the one
+the digest check compares against, and the one committed to evidence. A rebuild
+is not a substitute for it and must not be substituted during the run.
+
+Host side unchanged from diag4: `build/d8host4/hexatrain_hmx_acc_residual_test`
+(43528 B) and `build/d8host/libhexatrain_hmx_acc_residual.so` (7968 B).
+
+## 3. Protocol
+
+One NPU gate acquisition, one run, **zero retries**. Order inside the gate:
+Tier 2 identity (exactly one online endpoint, `ro.serialno == ro.boot.serialno`,
+not an emulator) → deploy → on-device `sha256sum` against §2 → identity run
+(`-strict-build-id`, `build_id_status=MATCH`) → the single diagnostic run → pull
+evidence into `docs/evidence/diag5-0x0D1A6006/`.
+
+No `--timeout` on the gate: the wait policy is to block until acquired.
+
+## 4. Declared readings
+
+Pass requires **all** of the following. Every value is from the cause document
+§6; none is chosen after seeing the run.
+
+| slot | required |
+| --- | --- |
+| `results[16]` | `0xC6231266` |
+| `results[17]` | `0x3B2D22D2` |
+| `results[18]` | `0x8B88609F` |
+| `results[19]` | `0xA66AF695` |
+| `results[28]` | `1` |
+| `metadata[26]` | `0` |
+| `results[55..58]` | equal to `results[16..19]` |
+| `results[59..62]`, `results[63..66]` | equal to `results[16..19]` |
+| `results[75..90]` | `003C 00BC 1000 9000 0800 8800 0000 8000 0000 8000 0000 8000 0000 8000 0000 8000` |
+
+`results[21] = base & 127` is expected to be `0`; it is recorded, not required
+(it has been 0 in every run so far).
+
+The sharpest single discriminator is `results[75]`: `0xCB76` before the fix,
+`0x003C` after. A run that reports the four registered FNVs but repeats `0xCB76`
+would be internally inconsistent and is a fail, not a near-miss.
+
+## 5. Verdicts
+
+| verdict | condition |
+| --- | --- |
+| **PASS** | every row in §4 holds, and the run is valid |
+| **FALSIFIED** | any row in §4 does not hold, with the run valid |
+| **INVALID, discard** | gate exit 74 (`GATE_LOST`), identity failure, on-device digest mismatch, `build_id_status != MATCH`, or more than one diagnostic run executed |
+
+A FALSIFIED verdict falsifies the cause document. It does not get a second run in
+this session: the next step would be to re-open the analysis, not to retry.
+
+An INVALID verdict consumes no interpretation: the evidence is kept, the result
+is not read, and the report says so.
+
+## 6. Labels
+
+Unchanged by anything this run can produce: the run cannot retire
+`B3_R2_SYNC_UNPROVEN` (it is not a D8 observation), cannot move `C2` (still
+`NOT_RUN`), and cannot change `D8_CONTRACT_FAILED` to anything else, because no
+`mxclracc` is executed. If the gate passes, the correct statement is "the
+operand-FNV blocker is closed"; the D8 question itself remains unasked.
+
+## 7. Evidence to commit on the day
+
+`stdout.txt`, `slots.csv`, `meta.csv`, `skel.bin`, `skel.sha256`, `run_utc.txt`,
+`device_dir.txt`, and `gate_status.txt` from `bash /d/npu-gate/gate.sh status`
+taken after the session releases the lock (the file is a point-in-time snapshot,
+so it shows the next holder; that limitation is recorded rather than hidden).
