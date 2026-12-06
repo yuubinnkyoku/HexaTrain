@@ -146,7 +146,7 @@ different digests, and only one is the measured value:
 
 | arrangement below `ahi_local` | window-1 digest | measured? |
 | --- | --- | --- |
-| `attr` tail 56 B (zeros) + `local0` + `local1` + 4 B pad | `E54264BF` | **yes** |
+| `attr` tail 56 B (zeros) + `local0` (2 B) + `local1` (2 B) + 4 B pad = 64 B | `E54264BF` | **yes** |
 | all 64 B zero (`local0/local1` absent) | `7DA6892F` | no |
 | last 64 B of `e3c1_x` (arrays adjacent) | `57A0EC09` | no |
 
