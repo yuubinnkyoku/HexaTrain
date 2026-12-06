@@ -5,11 +5,11 @@ Stamp `0x0D1A6006`, sentinel `0x0D1A6005` in `metadata[31]` (the sentinel is a
 layout constant, not the stamp).
 
 **Verdict: the physical prediction was confirmed; the pre-registration carried a
-defect that this run exposed.** Twelve of the thirteen filed rows were produced
-exactly. The thirteenth (`results[75..90]`) was mis-transcribed in the
-pre-registration — a byte-order error on its first two words — and is corrected
-in §3 and §7. Read literally, the filed table says FALSIFIED; read as intended,
-the payload matches it. That distinction is recorded rather than smoothed over,
+defect that this run exposed.** Of the nine rows the pre-registration required,
+eight were produced exactly as filed. The ninth (`results[75..90]`, the ahi head)
+was mis-transcribed — a byte-order error on its first two words — and matches
+only after the correction in §3a. Read literally, the filed table says
+FALSIFIED; read as intended, the payload matches it. That distinction is recorded rather than smoothed over,
 because a pre-registration is only worth what its literal text is worth.
 
 This closes the operand-FNV blocker; it is **not** a D8 observation and the D8
@@ -185,7 +185,7 @@ Two process findings, recorded because they matter more than the typos:
   not against the filed row. That is the failure mode a pre-registration exists
   to remove, and it is why the defect survived my own check.
 
-Unchanged: the payload, the binary, the digests, the twelve other rows, and the
-labels. One further limitation, noted by the reviewer: `run_utc.txt` is written
+Unchanged: the payload, the binary, the digests, the eight exactly-matching rows,
+and the labels. One further limitation, noted by the reviewer: `run_utc.txt` is written
 by the runner after the run, so it reads as a release time (9 s before the next
 holder acquired), not a start time. It always was that way in this series.
