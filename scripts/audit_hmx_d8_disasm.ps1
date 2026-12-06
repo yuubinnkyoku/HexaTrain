@@ -1241,5 +1241,13 @@ if ($DiagnosticBuild) {
 } else {
     Write-Host "d8_disasm_audit=PASS packs=64 guard=12 fills=$($fillStores.Count) mma=3 convert=1 store=1"
 }
-Write-Host "d8_disasm_audit_scope=text_rules_only_no_real_v81_binary"
+# The scope line must say what was actually audited. It used to print
+# "text_rules_only_no_real_v81_binary" unconditionally, which was true only for
+# the synthetic fixture and understated every real-object run - including the
+# diag5 object, where the symbol and VMA checks read the shipped ELF.
+if ($ObjectPath) {
+    Write-Host "d8_disasm_audit_scope=real_v81_object symbol=$Symbol object=$ObjectPath"
+} else {
+    Write-Host "d8_disasm_audit_scope=text_rules_only_no_object"
+}
 exit 0

@@ -23,7 +23,7 @@ online_endpoints=1
 could not read ok from ADB Server
 * failed to start daemon
 adb.exe: cannot connect to daemon
-endpoint=192.168.55.15:5555 serialno=324753221196 boot_serialno= qemu=
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno= qemu=
 D8_DIAG5_STOP stable identifier mismatch or empty
 ```
 

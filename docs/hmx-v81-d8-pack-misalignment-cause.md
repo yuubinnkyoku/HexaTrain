@@ -129,6 +129,31 @@ recorded only as "identical to session 3 and diag4" (§45.3, §61.1), which is w
 the table groups those three runs into one family rather than claiming three
 independent measurements.
 
+**The inferred surface is one window, not four values.** For `k ≥ 1` the window
+is `tile[k-1][2048-s:] ++ tile[k][:2048-s]`, which contains no prefix. So
+`alo/whi/wlo` are a function of `s` alone: three independently measured numbers
+pin `s = 64` for sessions 1 and 2, and only **window 1's prefix** had to be
+inferred. That is checked mechanically — `d8_window_model prefix_independence`
+computes every case's windows 1..3 with a second prefix (`prefix ^ 0xFF`) and
+requires identical digests — so the "inferred" row is one value resting on an
+assumption, not four.
+
+diag3 makes the same point from the other side, and its window-1 digest is a
+*positive* control on the arrangement. Its arrays sit at `0xA3C0`, **168 B past**
+the end of `e3c1_x` (`0xA318`), so the "x tail" prefix that produces `6EC2C551`
+is not available there. Three candidate arrangements at `s = 64` give three
+different digests, and only one is the measured value:
+
+| arrangement below `ahi_local` | window-1 digest | measured? |
+| --- | --- | --- |
+| `attr` tail 56 B (zeros) + `local0` + `local1` + 4 B pad | `E54264BF` | **yes** |
+| all 64 B zero (`local0/local1` absent) | `7DA6892F` | no |
+| last 64 B of `e3c1_x` (arrays adjacent) | `57A0EC09` | no |
+
+`57A0EC09` is also sessions 1/2's window-1 digest, which is not a coincidence:
+that layout has the arrays adjacent and `s = 64`. So the one number that looked
+least verifiable is the one that distinguishes the two `s = 64` arrangements.
+
 diag3 and sessions 1/2 are the `s = 64` family — they share `alo/whi/wlo`
 (`D0E0C444 / 9C9FE034 / 29A90A5C`), which is exactly what the model says: for
 `k ≥ 1` the window is `tile[k-1][2048-s:] ++ tile[k][:2048-s]`, so those three
@@ -222,7 +247,10 @@ untouched. Only where the generator's own scratch arrays live in `.bss` moved:
    against what the device printed — thirteen numbers over six runs — plus the
    aligned case, which must give the four registered constants. This is the guard
    that would have caught the misreading in §2: it is the computation that
-   separates "wrote nothing" from "wrote a floored copy".
+   separates "wrote nothing" from "wrote a floored copy". It also asserts the two
+   structural properties of §3.3 mechanically: `prefix_independence` (windows 1..3
+   hashed with `prefix ^ 0xFF` must be identical) and `diag3_prefix_is_unique`
+   (the three arrangements above must give the three stated digests).
 4. `probe_d8_pack_sim.c` now mirrors `aligned(128)`. Its first build had the
    arrays at `0x13180` — **already aligned** — so it reproduced the registered
    FNVs and passed while the device failed. That was a skip, not a pass.
@@ -252,27 +280,41 @@ changing**:
 
 | slot | expected |
 | --- | --- |
-| `results[16]` / `metadata[11]` (FNV ahi) | `0xC6231266` |
-| `results[17]` / `metadata[12]` (FNV alo) | `0x3B2D22D2` |
-| `results[18]` / `metadata[13]` (FNV whi) | `0x8B88609F` |
-| `results[19]` / `metadata[14]` (FNV wlo) | `0xA66AF695` |
+| `results[16]` / `metadata[19]` (FNV ahi) | `0xC6231266` |
+| `results[17]` / `metadata[20]` (FNV alo) | `0x3B2D22D2` |
+| `results[18]` / `metadata[21]` (FNV whi) | `0x8B88609F` |
+| `results[19]` / `metadata[22]` (FNV wlo) | `0xA66AF695` |
 | `results[28]` (gate verdict) | **1** |
 | `metadata[26]` (failure) | **0** |
 | `results[55..58]`, `[59..62]`, `[63..66]` (D1, three paths) | each equal to the four values above |
-| `results[75..90]` (ahi head, 16 u16) | `003C 00BC 1000 9000 0800 8800 0000 8000 0000 8000 0000 8000 0000 8000 0000 8000` |
+| `results[75..90]` (ahi head, 16 u16) | `3C00 BC00 1000 9000 0800 8800 0000 8000 0000 8000 0000 8000 0000 8000 0000 8000` |
 
 The head row is the sharpest discriminator: before the fix `results[75]` was
-`0xCB76` (`e3c1_x[1020]`'s low half); after the fix it must be `0x003C`
+`0xCB76` (`e3c1_x[1020]`'s low half); after the fix it must be `0x3C00`
 (`ahi_local[0]`). The expected words are not guesses — they are the
 `sim_pack_head ahi` line the ISS prints for this fixture, whose FNV is already
 the registered constant.
 
 Anything else falsifies this document.
 
-**Result: nothing falsified it.** `results[16..19]` = the four registered FNVs,
-`results[28]` = 1, `metadata[26]` = 0, all three read paths agree, and
-`results[75]` = `0x003C` — 13 of 13 values, zero mismatches. The operand-FNV
-blocker is closed.
+**Result: the physical prediction held; the declaration had a defect of its own.**
+`results[16..19]` = the four registered FNVs, `results[28]` = 1, `metadata[26]` =
+0, all three read paths agree, and `results[75..90]` = `3C00 BC00 1000 9000 …`,
+i.e. `ahi_local`'s own head where `0xCB76` (`e3c1_x`'s tail) stood before the fix.
+The operand-FNV blocker is closed.
+
+Two corrections, both found by the independent review of 2026-12-06 and both in
+my text rather than in the run:
+
+1. The pre-registration declared this row as `003C 00BC …` and the sentence as
+   `0x003C`. That transposed the first two words into byte order; `results[75+i]`
+   is `(int)a[i]` from a `uint16_t *`, so the values are `0x3C00`, `0xBC00`.
+   Under the filed table's literal terms the run is FALSIFIED; under its stated
+   intent it is confirmed. Recorded in `hmx-v81-d8-diag5-confirm-prereg.md` §4a.
+2. This table first said the FNV mirrors were `metadata[11..14]`. They are
+   `metadata[19..22]`: the diagnostic handler repurposes `[10..18]` for verdicts,
+   so `[11]` holds `base`, `[12]` the calibration, `[13]` `fnv_ahi`, `[14]/[15]`
+   `local0/local1`. Corrected here.
 
 Two preconditions for that run, both about being able to check it afterwards:
 
@@ -283,18 +325,22 @@ Two preconditions for that run, both about being able to check it afterwards:
    ran. `diag5align.so 939935af…` is a local build at the time of writing; it is
    not yet evidence.
 2. Read back the four window heads, not just their digests, so the
-   `0xCB76 → 0x003C` step is visible directly rather than inferred from an FNV.
+   `0xCB76 → 0x3C00` step is visible directly rather than inferred from an FNV.
 
 ## 7. What this does not establish
 
-- No D8 observation. The diagnostic build still has no `mxclracc` in it; the
-  audit re-verified `mxclracc=0` on the fixed object.
+- No D8 observation. The diagnostic build still has no `mxclracc` **in the D8
+  handler**; the audit re-verified `mxclracc=0` for that symbol on the fixed
+  object. The object does contain eight of the instruction in `run_mode43/44/45`
+  and `run_one`, none of which a mode-46 run dispatches.
 - **Sessions 1 and 2 (`0x4D8B1121` / `…23`) never had their binaries preserved.**
-  Their four values are reproduced by the model with `s = 64` and an `e3c1_x`
-  tail prefix, which implies the arrays were adjacent with `e3c1_x` at a `0x...40`
-  VMA. That layout is **inferred from the four numbers**, not read off an object.
-  It is the one entry in §3.3 that is not backed by a preserved binary, and it is
-  labelled as such in the test.
+  Their `s = 64` is *measured*, not inferred: `alo/whi/wlo` do not contain the
+  prefix, so those three numbers fix `s` on their own. What is inferred is
+  **window 1's prefix only** — an `e3c1_x` tail, i.e. the arrays adjacent with
+  `e3c1_x` at a `0x...40` VMA — because that is the only arrangement in this set
+  that also produces `57A0EC09`. So one value in the table rests on an
+  assumption; the other twelve rest on arithmetic from preserved objects or from
+  digits the device printed.
 - `base is genuine VTCM` is now the **simplest** reading, not a measured one.
   Nothing depends on it any more: the windows are explained by the pack's own
   output, so the alias question no longer has to be answered.

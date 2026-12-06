@@ -1,12 +1,5 @@
 # diag5 confirmation run — binding pre-registration
 
-**RESULT (2026-12-02 02:15): PASS.** Every reading in §4 was produced exactly.
-Evidence and the full table:
-[evidence/diag5-0x0D1A6006](evidence/diag5-0x0D1A6006/READINGS.md). The run
-consumed one session and produced no retry; the binary is
-`bfbd925f52445a3cfbed95787f4d6bff849765f46e28a36a32c3285d9023a713`, 39384 B,
-digest-checked on the device before the run.
-
 Status: **binding.** Written before the run, committed before the run. The
 prediction this run exists to test is fixed in
 [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) §6
@@ -20,9 +13,12 @@ from `src & ~127`, and that making the four source arrays 128 B aligned makes th
 gate pass **without any registered value changing**.
 
 It is **not** a D8 observation. `HMX_D8_DIAG` removes the critical interval from
-the translation unit; the audit on the exact binary to be deployed reports
-`mxclracc=0 mma=0 convert=0 store=0`. The interval is absent, not merely
-unreached.
+the D8 handler; the audit on the exact binary to be deployed reports
+`mxclracc=0 mma=0 convert=0 store=0` **for that symbol**. The interval is absent
+from the trial, not merely unreached. (The object still contains eight
+`mxclracc` instructions in modes 43/44/45 and `run_one`, which a mode-46 run
+never dispatches; an earlier revision of this paragraph said the build had none
+"at all", which was wrong about the object — corrected 2026-12-06.)
 
 ## 2. The binary
 
@@ -110,14 +106,34 @@ Pass requires **all** of the following. Every value is from the cause document
 | `metadata[26]` | `0` |
 | `results[55..58]` | equal to `results[16..19]` |
 | `results[59..62]`, `results[63..66]` | equal to `results[16..19]` |
-| `results[75..90]` | `003C 00BC 1000 9000 0800 8800 0000 8000 0000 8000 0000 8000 0000 8000 0000 8000` |
+| `results[75..90]` | `3C00 BC00 1000 9000 0800 8800 0000 8000 0000 8000 0000 8000 0000 8000 0000 8000` |
 
 `results[21] = base & 127` is expected to be `0`; it is recorded, not required
 (it has been 0 in every run so far).
 
 The sharpest single discriminator is `results[75]`: `0xCB76` before the fix,
-`0x003C` after. A run that reports the four registered FNVs but repeats `0xCB76`
+`0x3C00` after. A run that reports the four registered FNVs but repeats `0xCB76`
 would be internally inconsistent and is a fail, not a near-miss.
+
+### 4a. Post-run correction to this table (2026-12-06)
+
+As committed before the run (`b0407c3`, amended pre-run in `c181348`, `085b44a`,
+`8ed0cf0`, `3c8bf10`), the `results[75..90]` row read `003C 00BC ...`, and the
+sentence above said `0x003C`. **Both were wrong: a byte-order error on the first
+two words.** `results[75+i]` is assigned `(int)a[i]` from a `uint16_t *`, so it
+holds the u16 VALUE `0x3C00`, not its little-endian bytes `00 3C`. The file's own
+justification contradicted the table — §6 of the cause document quotes the ISS
+`sim_pack_head ahi` line as `3c00 bc00 1000 9000`, which is the same sequence in
+the correct order.
+
+The payload (`docs/evidence/diag5-0x0D1A6006/slots.csv`) reads
+`3C00 BC00 1000 9000 ...`, so **under this table's literal terms the run is
+FALSIFIED, and under its stated intent it is confirmed.** The defect is in the
+declaration, not the run: the declared sequence decodes to `0x3C00` when read as
+the little-endian bytes of the u16 words that `a[i]` produces, and no single
+endianness convention reproduces entries 3..16 of the declared row. Recorded
+rather than quietly fixed; see `evidence/diag5-0x0D1A6006/READINGS.md` §7 and
+worklog §67.
 
 ## 5. Verdicts
 

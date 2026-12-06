@@ -176,21 +176,58 @@ static const struct case_rec cases[] = {
     {"diag3 (s=64, attr tail+locals)", 64, "attr0+locals", 4,
      {0xE54264BFu, 0xD0E0C444u, 0x9C9FE034u, 0x29A90A5Cu}},
     /* Sessions 1 and 2 (0x4D8B1121 / 0x4D8B1123): binaries were not preserved.
-     * Their alo/whi/wlo are the s=64 family, and window 1 is reproduced by a
-     * 64 B prefix of e3c1_x, i.e. the arrays adjacent with e3c1_x at a
-     * 0x...40 VMA. Recorded here as reproduced-by-the-model, NOT as read off a
-     * binary - the layout on the left is inferred from the four values. */
-    {"1121+1123 (s=64, x adjacent; layout inferred)", 64, "x", 4,
+     *
+     * s = 64 is MEASURED, not inferred: for k >= 1 the window contains no
+     * prefix, so alo/whi/wlo are a function of s alone, and the device printed
+     * the s=64 trio. Only window 0 needed an assumed prefix - a 64 B tail of
+     * e3c1_x, i.e. the arrays adjacent with e3c1_x at a 0x...40 VMA - and that
+     * assumption is what makes w0 = 57A0EC09. Section 3 below proves the
+     * prefix-independence half of this argument rather than asserting it. */
+    {"1121+1123 (s=64 measured, w0 prefix assumed)", 64, "x", 4,
      {0x57A0EC09u, 0xD0E0C444u, 0x9C9FE034u, 0x29A90A5Cu}},
 };
 
+/* Build the s bytes that sit immediately below ahi_local. Every layout this
+ * program models is one of four arrangements, and the arrangement is a property
+ * of the link, not a free parameter. */
+static void make_prefix(const char *kind, int shift, uint8_t *out) {
+  memset(out, 0, 128);
+  if (strcmp(kind, "x") == 0) {
+    /* The arrays follow e3c1_x directly. */
+    memcpy(out, x_tail() + (128 - shift), (size_t)shift);
+  } else if (strcmp(kind, "x+locals") == 0) {
+    /* e3c1_x, then local0/local1/local_fnv, then the arrays. */
+    memcpy(out, x_tail() + (128 - 32), 32);
+    memcpy(out + 32, tiles[0], 2);          /* local0 = ahi_local[0] */
+    memcpy(out + 34, tiles[0] + 2, 2);      /* local1 = ahi_local[1] */
+    {                                        /* local_fnv = FNV(ahi) */
+      const uint32_t h = fnv1a(tiles[0], TILE_BYTES);
+      out[36] = (uint8_t)(h & 0xFFu);
+      out[37] = (uint8_t)((h >> 8) & 0xFFu);
+      out[38] = (uint8_t)((h >> 16) & 0xFFu);
+      out[39] = (uint8_t)((h >> 24) & 0xFFu);
+    }
+  } else if (strcmp(kind, "attr0+locals") == 0) {
+    /* A gap after e3c1_x: the tail of hmx_d8_diag_attr (still zero because that
+     * static is never written in a diagnostic build), then local0/local1, then
+     * the padding the linker inserted. */
+    memset(out, 0, 56);
+    memcpy(out + 56, tiles[0], 2);
+    memcpy(out + 58, tiles[0] + 2, 2);
+    memset(out + 60, 0, 4);
+  }
+  /* "zero" is the all-zero default, i.e. the locals absent. */
+}
+
 int main(void) {
   uint8_t prefix[128];
+  uint8_t alt[128];
   uint8_t win[4][TILE_BYTES];
+  uint8_t win_alt[4][TILE_BYTES];
   uint32_t reg[4];
   int fail = 0;
   size_t c;
-  int k;
+  int k, i;
 
   build_tiles();
   reg[0] = (uint32_t)HMX_MODE46_FNV_AHI;
@@ -225,28 +262,7 @@ int main(void) {
   /* 2. Every recorded build, from its own symbol layout. */
   for (c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
     const struct case_rec *r = &cases[c];
-    memset(prefix, 0, sizeof(prefix));
-    if (strcmp(r->prefix_kind, "x") == 0) {
-      memcpy(prefix, x_tail() + (128 - r->shift), (size_t)r->shift);
-    } else if (strcmp(r->prefix_kind, "x+locals") == 0) {
-      memcpy(prefix, x_tail() + (128 - 32), 32);
-      memcpy(prefix + 32, tiles[0], 2);          /* local0 = ahi_local[0] */
-      memcpy(prefix + 34, tiles[0] + 2, 2);      /* local1 = ahi_local[1] */
-      {                                           /* local_fnv = FNV(ahi) */
-        const uint32_t h = fnv1a(tiles[0], TILE_BYTES);
-        prefix[36] = (uint8_t)(h & 0xFFu);
-        prefix[37] = (uint8_t)((h >> 8) & 0xFFu);
-        prefix[38] = (uint8_t)((h >> 16) & 0xFFu);
-        prefix[39] = (uint8_t)((h >> 24) & 0xFFu);
-      }
-    } else {
-      /* hmx_d8_diag_attr is never written in this diagnostic, so its bytes are
-       * .bss zeros; the window only sees its last 56 B. */
-      memset(prefix, 0, 56);
-      memcpy(prefix + 56, tiles[0], 2);
-      memcpy(prefix + 58, tiles[0] + 2, 2);
-      memset(prefix + 60, 0, 4);
-    }
+    make_prefix(r->prefix_kind, r->shift, prefix);
 
     windows(r->shift, prefix, win);
     for (k = 0; k < r->measured; ++k) {
@@ -266,6 +282,63 @@ int main(void) {
         fail = 1;
       }
     }
+  }
+
+  /* 3. The prefix cannot reach windows 1..3.
+   *
+   * For k >= 1 the window is `tile[k-1][2048-s:] ++ tile[k][:2048-s]`, so
+   * alo/whi/wlo depend on s alone. Two different prefixes at the same s must
+   * therefore hash identically in those three windows. This is what lets
+   * sessions 1 and 2 be pinned by their own alo/whi/wlo even though their
+   * binaries are gone: s is fixed by three measured numbers, and only window 0
+   * needed an inferred prefix. */
+  for (c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+    const struct case_rec *r = &cases[c];
+    make_prefix(r->prefix_kind, r->shift, prefix);
+    for (i = 0; i < r->shift; ++i) alt[i] = (uint8_t)(prefix[i] ^ 0xFFu);
+    windows(r->shift, prefix, win);
+    windows(r->shift, alt, win_alt);
+    for (k = 1; k < 4; ++k) {
+      if (fnv1a(win[k], TILE_BYTES) != fnv1a(win_alt[k], TILE_BYTES)) {
+        printf("d8_window_model %s: window%d depends on the prefix\n", r->name,
+               k);
+        fail = 1;
+      }
+    }
+  }
+  printf("d8_window_model prefix_independence=OK (windows 1..3 depend on s only)\n");
+
+  /* 4. diag3's window 0 pins the .bss arrangement around its arrays.
+   *
+   * Its ahi_local sits at 0xA3C0, 168 B past the end of e3c1_x, so the 64 B
+   * below it are not e3c1_x at all. Three candidate arrangements give three
+   * different digests and only one of them is what the device printed, so this
+   * single value rules out both "the locals are absent" and "the arrays are
+   * adjacent to e3c1_x". It also shows the capture block ran before the gate:
+   * local0/local1 hold ahi_local[0]/[1] in the digest. */
+  {
+    static const struct {
+      const char *kind;
+      uint32_t want;
+      int is_observed;
+    } d3[] = {
+        {"attr0+locals", 0xE54264BFu, 1}, /* what the layout says */
+        {"zero", 0x7DA6892Fu, 0},         /* local0/local1 absent */
+        {"x", 0x57A0EC09u, 0},            /* arrays adjacent to e3c1_x */
+    };
+    for (i = 0; i < (int)(sizeof(d3) / sizeof(d3[0])); ++i) {
+      uint32_t f;
+      make_prefix(d3[i].kind, 64, prefix);
+      windows(64, prefix, win);
+      f = fnv1a(win[0], TILE_BYTES);
+      printf("d8_window_model diag3_prefix %-14s w0=%08x want=%08x %s\n",
+             d3[i].kind, (unsigned)f, (unsigned)d3[i].want,
+             f == d3[i].want ? "match" : "MISMATCH");
+      if (f != d3[i].want) fail = 1;
+      if (d3[i].is_observed && f != 0xE54264BFu) fail = 1;
+      if (!d3[i].is_observed && f == 0xE54264BFu) fail = 1;
+    }
+    printf("d8_window_model diag3_prefix_is_unique=OK\n");
   }
 
   if (fail) {

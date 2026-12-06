@@ -396,8 +396,11 @@ try {
                 if ($_ -match '^d8_window_model') { Write-Host $_.Trim() }
             }
             if ($modelExit -eq 0 -and $modelOut -match 'd8_window_model_cpu=PASS') {
-                $hits = ([regex]::Matches($modelOut, ' match')).Count
-                $modelStatus = "PASS ($hits recorded device values reproduced, one mechanism)"
+                # Count only the per-run case lines ("... dev=... match"), not the
+                # diag3 prefix controls, which also end in "match" but are
+                # arrangement controls rather than device values.
+                $hits = ([regex]::Matches($modelOut, ' dev=[0-9a-f]{8} match')).Count
+                $modelStatus = "PASS ($hits recorded device values reproduced, one mechanism; prefix_independence + diag3_prefix_is_unique OK)"
             } else {
                 $modelStatus = "FAIL (exit $modelExit)"
                 $failed = $true

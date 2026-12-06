@@ -34,7 +34,7 @@ every operand tile was copied from 32 B (diag4) or 40 B (diag2) before the array
 | diag4 | `0x0D1A6005` | in `docs/evidence/` | `0xB320` | 32 | `e3c1_x` tail | 4/4 |
 | diag2 | `0x0D1A6002` | in `docs/evidence/` | `0xA328` | 40 | x tail + `local0/1/fnv` | 1/1 (only window 1 recorded) |
 | diag3 | `0x0D1A6004` | in `docs/evidence/` | `0xA3C0` | 64 | `hmx_d8_diag_attr` tail (zeros) + `local0/1` + pad | 4/4 |
-| sessions 1, 2 | `0x4D8B1121` / `…23` | **not preserved** | *inferred* | 64 | `e3c1_x` tail, 64 B | 4/4 (identical between the two) |
+| sessions 1, 2 | `0x4D8B1121` / `…23` | **not preserved** | *measured* from `alo/whi/wlo` | 64 | `e3c1_x` tail, 64 B (assumed, for `w0` only) | 4/4 (identical between the two) |
 
 For `k >= 1` the window is `tile[k-1][2048-s:] ++ tile[k][:2048-s]`, so
 `alo/whi/wlo` depend on `s` alone: `s = 32` gives `03091750 / C1AE2CA5 / 6AB603FA`,
@@ -100,3 +100,19 @@ The floored slice at `0xB300` is 32 bytes of `e3c1_x[1020..1023]` followed by
 `ahi_local`. Its FNV over 2048 bytes is `0x6EC2C551`; the tile's own FNV is the
 registered `0xC6231266`. The window content is therefore the pack's output, not
 unwritten `.bss` and not a memory the VTCM pointer aliased.
+
+## Structural assertions added 2026-12-06
+
+Two properties that the model relies on are now checked, not asserted:
+
+```
+d8_window_model prefix_independence=OK (windows 1..3 depend on s only)
+d8_window_model diag3_prefix attr0+locals   w0=e54264bf want=e54264bf match
+d8_window_model diag3_prefix zero           w0=7da6892f want=7da6892f match
+d8_window_model diag3_prefix x              w0=57a0ec09 want=57a0ec09 match
+d8_window_model diag3_prefix_is_unique=OK
+```
+
+`prefix_independence` re-hashes every case's windows 1..3 with `prefix ^ 0xFF` and requires identical digests. That is why sessions 1/2's `s = 64` is *measured*: `alo/whi/wlo` contain no prefix, so three device numbers fix `s` without any layout assumption. Only window 1's prefix is inferred for those two runs.
+
+`diag3_prefix_is_unique` pins the arrangement around diag3's arrays from one measured digest: three candidate prefixes at `s = 64` give `E54264BF` (the measured value), `7DA6892F` (locals absent) and `57A0EC09` (arrays adjacent to `e3c1_x`).
