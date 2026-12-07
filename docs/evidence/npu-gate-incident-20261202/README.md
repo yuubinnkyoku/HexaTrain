@@ -124,3 +124,82 @@ inside the gate.
 | `gate_status_at_0123.txt` | `gate.sh status` at 01:23:21, showing the empty-project lock |
 | `gate_status_at_0125.txt` | `gate.sh status` at 01:25:05, after `haruvoice` reacquired at 01:23:47 |
 | `audit_tail.txt` | the last 30 lines of `/d/npu-gate/audit.log` |
+
+## 7. Repair applied — 2026-12-08 00:48
+
+Applied by the owner's delegate after the owner confirmed the ordering
+(gate repair before any D8 work). `gate.sh` is shared infrastructure, so the
+edit was made while `gate.sh status` reported `lock: free` and no other
+`gate.sh` process was mid-run.
+
+### 7.1 What changed
+
+`hb_age()` no longer treats a missing heartbeat as 999999 seconds:
+
+```sh
+hb_age() {
+  local t
+  if t="$(stat -c %Y "$LOCK/heartbeat" 2>/dev/null)"; then
+    echo "$(( $(now) - t ))"
+    return
+  fi
+  if t="$(stat -c %Y "$LOCK/since" 2>/dev/null)"; then
+    echo "$(( $(now) - t ))"
+  else
+    echo 999999
+  fi
+}
+```
+
+This is option 1 of §5. `status` now also reports which file the age came
+from (`age=2s src=heartbeat` / `src=since(heartbeat未作成)`), so a
+half-initialised lock is visible instead of looking like a very old one.
+
+Option 2 (atomic publish via `mv`) was **not** applied. It is a larger change
+to the acquisition path and option 1 already removes the defect; noted here so
+the choice is explicit rather than implied.
+
+### 7.2 The test that would have caught it
+
+`self-test.sh` passed 12/12 against the defective `gate.sh`, because no case
+constructed a lock without a heartbeat. Four cases were added **before** the
+fix and three of them failed against the old code:
+
+| case | asserts | old code | new code |
+| --- | --- | --- | --- |
+| [4b] | a lock with no heartbeat but a fresh `since` is not stolen | **FAIL** (stolen) | PASS |
+| [4c] | a genuinely old lock with no heartbeat is still reclaimed | PASS | PASS |
+| [4d] | a half-initialised lock older than `STALE_AUTO` is reclaimed (no deadlock) | PASS | PASS |
+| [4e] | a fresh heartbeat beats an old `since` | PASS | PASS |
+
+The failing-before/passing-after pair is the actual evidence; `ALL PASS` on its
+own would not have been.
+
+### 7.3 Verification
+
+`bash /d/npu-gate/self-test.sh` → `PASS=19 / FAIL=0`, `ALL PASS`, repeated
+across runs. The repair is a 14-line diff in `hb_age` plus the `status` display;
+`gate.sh.bak.20261208` and `self-test.sh.bak.20261208` hold the pre-repair files.
+
+### 7.4 Two pre-existing flakes in `self-test.sh`, not fixed here
+
+Both predate this repair and are independent of the lock-age logic. Recorded
+rather than silently widened, because a suite that occasionally reports a false
+failure trains people to ignore it:
+
+1. **[3] `打ち切りが遅すぎ`** — the waiter polls in `step=1` increments and can
+   overshoot its 2 s deadline by one tick under load, so `t1-t0` occasionally
+   reads 5 instead of ≤4. Observed 1 time in 9 full runs.
+2. **[4] `ハートビートが動き続けている(age=-1s)`** — the case kills the holder
+   then sleeps 2 s, but the killed subshell's `:` redirection can bump the
+   heartbeat's mtime one tick later, and `stat -c %Y` truncation can then yield
+   `age` of 1 or even -1. Observed 1 time in 4 runs.
+
+Neither can mask the defect this section repairs: [4b] is deterministic and
+failed 3/3 against the old code.
+
+### 7.5 Consequence for the D8 session
+
+The exclusion guarantee was restored before any device work, so the "the gate
+was not intact" objection no longer applies to a future D8 run. The D8 run
+itself is **not** authorised or consumed by this repair.
