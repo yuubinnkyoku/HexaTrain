@@ -1,6 +1,6 @@
 # HexaTrain 技術候補・優先順位
 
-> **研究内容の最終更新: 2026-11-30 JST**
+> **研究内容の最終更新: 2026-12-08 JST**
 >
 > この文書は研究上の現在地と優先順位を管理する。単なる docs / refactor commit では更新せず、baseline・研究結果・研究優先順位が変わったときに更新する。
 >
@@ -21,6 +21,8 @@
 > **2026-11-14 研究候補追記**: Hexagon HTP上の外部LLM実装（llama.cpp QNN-HTP / Hexagon backend、MobiInfer-Android、llm.npu、llama.cpp-npu、snapdragon-npu-llm）を調査し、VTCM獲得改善・persistent graph / multi-graph共存を評価engine高速化とthroughput laneの参照へ、HTP0+HTP1 dual-session分割とshared buffer同期をPhase 9 graph partition / persistent APP buffersの実測比較へ、同一実機のllama.cpp INT4+INT8 accumulation kernelをPhase 12低bit検証の外部parity対照へ、MobiInferのGated Delta Net HTP実装をPhase 14 GDN候補のfeasibility証拠へ、cDSP 32bit VA / single-session制約をD8/C2・graph共存の設計資料へ、それぞれ参照として統合。推論専用技術（DSpark・DSA・DiT）とMoE専門家ストリーミングは対象外とする。**NOW枠の追加、実装・実機測定、baseline/defaultの変更は行っていない**。
 >
 > **2026-11-30 研究候補追記**: [One Token, Many Lessons: Sliding-Window Attention within Gated Delta Networks（SWGDN、arXiv 2611.33257、2026-11-24公開）](https://arxiv.org/abs/2611.33257)を踏まえ、Delta-Rule線形attentionのShort Convをsliding-window attentionによる内容依存の局所集約へ置換するSWGDN改変（状態更新式・chunkwise並列アルゴリズムは不変で既存線形attentionカーネルをそのまま再利用可、GDN2とKDAの双方でbaseline超えと報告）をPhase 14 GDN候補の比較variantへ統合。340M・RULER 1K級の公開結果はHexaTrainのT32条件へ外挿せず、既存P1手順（CPU oracle・QNN/HVX/CPU別のgraphと費用測定）のままで評価する。**NOW枠の追加、実装・実機測定、baseline/defaultの変更は行っていない**。
+>
+> **2026-12-08 研究候補追記**: [Pixel（Summer110622/Pixel、tokenizer-free RGB言語モデリング研究フレームワーク）](https://github.com/Summer110622/Pixel)を踏まえ、UTF-8 byte列を3-byte RGBユニットへ固定束化して`pixel_values`から直接学習する表現を、Text Representation（byte-BPE vs raw byte / GBST / BLT / H-Net）の比較資料へ参照として統合。同一条件のmatched比較（118k級Transformer・3 seed・元UTF-8 byteあたりbits基準）ではRGB triplet予測は0.752 bits/byteと、next-byte 0.222・BPE 0.210に大きく劣後しており、3-byte固定束化がper-byte品質を損なう外部の負の結果として記録する。448模板文・118k paramsの玩具スケールでありHexaTrainのT32/V1024条件へは外挿しない。同repoのLean/Mathlib容量証明はカーディナリティ（24N bits）のみで意味圧縮・学習品質・スケーリングを含まない。**NOW枠の追加、実装・実機測定、baseline/defaultの変更は行っていない**。
 >
 > 開発基盤・コード構造の改善候補は [`engineering-backlog.md`](engineering-backlog.md) で別管理する。特定のHEADをこの文書全体の固定anchorにはせず、各研究結果は対応する実験文書・evidenceを参照する。
 >
