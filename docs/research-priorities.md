@@ -311,6 +311,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   - **残るのは D8 の問いそのもの。** 診断ビルドに `mxclracc` は無く、臨界区間は
     **依然として一度も実行されていない**。D8 本体のセッションには**新しい登録と
     予算**が要る（この 1 回は診断ビルドで消費しており、D8 の予算ではない）。
+  - **D8 本体の事前登録を起草した（2026-12-19、Phase A）。** 本体ビルドは
+    stamp `0x0D1A6007`（`skel.bin` sha256 `1820472b…`）、監査は 4 条件 PASS で
+    `mxclracc=1 mma=3 convert=1 store=1 guard=12 fills=48`、pack 源 4 配列は
+    128 B 整列。登録は [hmx-v81-d8-body-prereg.md](hmx-v81-d8-body-prereg.md)。
+    **§8 の Vibe 前置検証 PASS と §9 の所有者の予算承認まで装置には触れない。**
+    起草時点のラベルは不変。
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、

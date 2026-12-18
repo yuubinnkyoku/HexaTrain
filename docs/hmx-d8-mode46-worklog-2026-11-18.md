@@ -5988,3 +5988,106 @@ fail-fast で `return c` するため、後続の `_ok` は未評価のまま 0�
 | D8 | **`D8_CONTRACT_FAILED`** |
 
 **臨界区間は一度も実行されていない。** 本節は装置に触れていない。
+
+## §68 D8 本体 run の Phase A — 本体ビルド・監査・事前登録の起草（2026-12-19 02:50+09:00）
+
+所有者の一括指示（Phase A〜F）を受け、**装置に触れずに** Phase A を進めた。
+範囲は「D8 本体 run」（臨界区間を含む mode 46 の実行）の binding な事前登録の
+起草。**診断ビルドではない。**
+
+前提: 2026-12-08 に `D:\npu-gate\gate.sh` の盗難レースを修復した（記録は
+`3b5e7a6`、incident README §7。`hb_age` は heartbeat 不在で `since` に
+フォールバックする）。`self-test.sh` は PASS=19 FAIL=0。ただし flaky 2 件と
+案②（`mv` 公開）は未変更・不採用のまま。**本節では装置に触れていない。**
+
+### §68.1 本体ビルド
+
+| 項目 | 値 |
+| --- | --- |
+| stamp | `0x0D1A6007`（新規） |
+| ビルド | `scripts\build_hmx_d8_skel.ps1 -Stamp 0x0D1A6007 -Out d8-body.so`（**-Diag なし**） |
+| skel | `docs/evidence/d8-body-0x0D1A6007/skel.bin`、34712 B |
+| sha256 | `1820472bc62833e45515b6ffe0ed75fca1197c560f62b0a386657dcadb696fd2` |
+| host exe | 43528 B、`95fc9a967a95481f16e4ddc283c96bd448d863004c32f7203e58172ea6705869` |
+| stub | 8128 B、`045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1` |
+
+- `build/` が無くなっていたので `qaic -m dll …` で `build/d8gen` を作り直し、
+  stub と host exe（NDK r27c）も作り直した。**作った stub は diag5 の 7968 B
+  版とは別物（SHA が違う）。diag5 版は commit されていなかった。** IDL は同一。
+  host exe は最初パスでリンクして `DT_NEEDED` にパス文字列が入ったので、
+  `-L build\d8host -lhexatrain_hmx_acc_residual` でリンクし直した
+  （`DT_NEEDED=libhexatrain_hmx_acc_residual.so`）。
+- **ビルドは非再現**（§45.5）。`skel.bin` を object of record として commit。
+- **ビルドスクリプトに本体パスを追加**: 従来の「anchor `hmx_d8_diag_attr` を
+  読んで二度リンク」は診断ビルド専用。本体では anchor が無い（`HMX_D8_DIAG` で
+  消える）ので、`-Diag` なしでは単一リンクにした。
+
+### §68.2 本体監査 — 4 条件すべて PASS
+
+```
+d8_disasm_audit_counts mxclracc=1 mma=3 bias=2 convert=1 store=1 vector_stores=4
+d8_disasm_audit_pack_source ahi vma=0xA400 size=0x800 misalign=0
+d8_disasm_audit_pack_source alo vma=0xAC00 size=0x800 misalign=0
+d8_disasm_audit_pack_source whi vma=0xB400 size=0x800 misalign=0
+d8_disasm_audit_pack_source wlo vma=0xBC00 size=0x800 misalign=0
+d8_disasm_audit_pack_source_align=PASS
+d8_disasm_audit_window=SKIPPED no_diag_anchor_in_registered_build
+d8_disasm_audit_link=math_plt=0 math_und=0 und=17/26
+d8_disasm_audit=PASS packs=64 guard=12 fills=48 mma=3 convert=1 store=1
+d8_disasm_audit_scope=real_v81_object symbol=run_mode46_d8_one_trial object=build\d8skel\d8-body.so
+```
+
+- **臨界区間はこのオブジェクトに存在する**（`mxclracc=1 mma=3 convert=1 store=1`、
+  guard=12、fills=48、packs=64）。監査は診断モードではなく本体モード。
+- pack 源の 4 配列は全て 128 B 整列（`0xA400/0xAC00/0xB400/0xBC00`）。
+- `window=SKIPPED` は期待どおり（診断専用の anchor が無い）。scope 行は実体
+  どおり `real_v81_object`。
+- 登録値は不変: `hmx_mode46.h` / `hmx_d8_contract.h` は `d42667d` から無変更
+  （`git diff` 空）。`run_hmx_d8_sim.ps1` PASS（`d8_checks=79 fail=0`、
+  `d8_rev3_checks=104 fail=0`、参照 4 SHA 不変）。
+- `verify.ps1 -Profile Fast`: **PASS**（`total 870.0s PASS=1 FAIL=0 SKIP=0`、
+  内側 `PASS=10 FAIL=0 SKIP=21`）。`-Diag` 経路も再ビルドで動作確認
+  （一時 stamp のため利用しない）。
+
+### §68.3 事前登録と run script
+
+- `docs/hmx-v81-d8-body-prereg.md` — binding。**§8 の Vibe 前置検証 PASS と
+  §9 の所有者の予算承認まで装置接触禁止**を登録自体に明記。
+- `scripts/run_d8_body.sh` — diag5 の手順 + 4 条件（A→B→C→D）を 1 セッションで
+  回す。ロック所有権 assert、adb bootstrap、Tier 2 identity、1 GB pre-flight、
+  digest、identity run、条件ループ（rc / contract / label で停止）、evidence。
+- 宣言は型を明示: `metadata[i]` は u32 ビットパターン（signed decimal 印刷）、
+  `results[i]` は u16 **値**、参照ダイジェストは hex64（u16 LE 2,048 B の
+  SHA-256）。diag5 の `003C/00BC` 誤記の分類を §4.0 に明記。
+- 宣言表: 4 条件共通 25 語（build id `0x0D1A6007`、mxclracc=1、mma=3、…、
+  FNV 4 定数、guard `0xF5EBD5C5`、guard status `0x011FFF00`、readback
+  `0x00200004` …）、条件別 3 語（fill / address / selector echo）、参照 4 値と
+  分類表、`safe` 先頭 16 u16 値。
+- 判定: PASS / FALSIFIED / INVALID（diag5 形式）。INVALID は GATE_LOST・
+  identity・digest 不一致・build_id_status != MATCH・複数回実行。
+  `D8_VIOLATION_*_SUSPECT` は **PASS の結果**（枠組みの成功）であり
+  「安全」の証明ではない、を明記。
+- ラベル: `B3_R2_SYNC_UNPROVEN` と `C2 NOT_RUN` は何があっても動かない。
+  `D8_CONTRACT_FAILED` は PASS のときだけ §4.3 の terminal class に置換。
+- evidence: pre-run 分を `docs/evidence/d8-body-0x0D1A6007/` に commit
+  （`skel.bin`、sha、host/stub sha、audit-A..D、nm、disasm-handler、README）。
+  実行時に `identity.txt` / `{A..D}-stdout.txt` / `-slots.csv` / `-meta.csv` /
+  `run_utc.txt` / `gate_status.txt` / `device_dir.txt` / `session.txt` /
+  `READINGS.md`。
+
+### §68.4 まだやっていないこと（境界）
+
+- **Phase B（Vibe 前置検証）はこれから。PASS まで run 禁止。**
+- **Phase C（予算）は所有者。** この時点で要求はまだ出していない
+  （B の PASS が出たら「実行可能状態・セッション予算 1 を要求」と報告する）。
+- この Phase A では装置に触れていない（adb も gate も呼んでいない）。
+
+### §68.5 ラベル（不変）
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | **不変** |
+| `C2 NOT_RUN` | **不変** |
+| D8 | **`D8_CONTRACT_FAILED`** |
+
+**臨界区間は一度も実行されていない。** 本節は装置に触れていない。

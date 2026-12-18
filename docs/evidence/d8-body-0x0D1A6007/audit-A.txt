@@ -1,0 +1,14 @@
+d8_disasm_audit_input=build\d8disasm\body-0x0D1A6007.txt
+d8_disasm_audit_symbol=run_mode46_d8_one_trial
+d8_disasm_audit_condition=A
+d8_disasm_audit_segments=294
+d8_disasm_audit_counts mxclracc=1 mma=3 bias=2 convert=1 store=1 vector_stores=4
+d8_disasm_audit_pack_source ahi vma=0xA400 size=0x800 misalign=0
+d8_disasm_audit_pack_source alo vma=0xAC00 size=0x800 misalign=0
+d8_disasm_audit_pack_source whi vma=0xB400 size=0x800 misalign=0
+d8_disasm_audit_pack_source wlo vma=0xBC00 size=0x800 misalign=0
+d8_disasm_audit_pack_source_align=PASS
+d8_disasm_audit_window=SKIPPED no_diag_anchor_in_registered_build
+d8_disasm_audit_link=math_plt=0 math_und=0 und=17/26
+d8_disasm_audit=PASS packs=64 guard=12 fills=48 mma=3 convert=1 store=1
+d8_disasm_audit_scope=real_v81_object symbol=run_mode46_d8_one_trial object=build\d8skel\d8-body.so
