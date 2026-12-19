@@ -9,6 +9,10 @@ recorded.
 **Phase B pre-validation is PASS — 34 checks, 0 fail:** see
 [PREVALIDATION.md](PREVALIDATION.md). The §15 gate condition is recorded.
 
+**Run (2026-12-19): `C2_MINIMAL_SEQUENCE_SUPPORTED`** — see
+[READINGS.md](READINGS.md). Contract PASS, guards intact, echo
+`0x5A5A5A5A` both, cell 260 = in-set `0x27D6`, match 1,024/1,024.
+
 Revision 4 is a new registration after the rev3 run ended
 `C2_PREREG_CONTRACT_FAILED`. It adds only:
 

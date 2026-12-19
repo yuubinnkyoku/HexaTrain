@@ -381,6 +381,15 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     4×32 memw、② cell 260 許容集合 `{0x27D5,0x27D6}` を登録。Mode 47 のまま
     schema `0x0C2A5005` / stamp `0x0C2A6002`。**Phase A 完了、Phase B 待ち、
     装置未接触。** rev4 は rev3 の再実行ではない（rev3 は再実行禁止）。
+  - **C2 rev4 Phase B PASS（34 checks）→ Phase D 1 session run →
+    `C2_MINIMAL_SEQUENCE_SUPPORTED`（2026-12-19 17:59 JST）。**
+    contract PASS、`c2_guards vtcm=0x3 l2=0x3`、guard echo `0x5a5a5a5a` ×2、
+    `match=1024 unknown=0`、cell 260 は in-set `0x27D6`（digest p=0 は非ゲート）。
+    **初めて C2 の順序性の問いに実機で回答**（1 build・1 interleaving・
+    1 distance・1 run の支持。PROVEN ではない）。臨界区間はこの session で
+    1 回（C2 通算 2 回）、予算 1 build/1 session/1 identity/1 run/0 retry を
+    消費。raw evidence:
+    [c2-body-0x0C2A6002/READINGS.md](evidence/c2-body-0x0C2A6002/READINGS.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

@@ -6731,3 +6731,69 @@ Vibe の rev4 Phase B 前置検証：**PRE-VALIDATION PASS — 34 checks, 0 fail
 なった（都度承認不要）。ラベルは不変: `B3_R2_SYNC_UNPROVEN` / C2
 `C2_PREREG_CONTRACT_FAILED`（rev3 由来、rev4 run 後に更新） /
 D8 `D8_NO_VIOLATION_OBSERVED`。
+
+## §81 C2 rev 4 Phase D run — `C2_MINIMAL_SEQUENCE_SUPPORTED`（2026-12-19 17:59 JST）
+
+Phase B PASS 記録（§80）後、恒久事前承認内で唯一の rev4 本体 run を実行。
+**1 gate 取得・1 session・identity 1 回・body 1 回・retry 0、gate wrapper
+exit 0、STOP_STATUS=0。**
+
+### §81.1 実行
+
+| 項目 | 値 |
+| --- | --- |
+| gate | `hexatrain-c2-body`、ACQUIRE 17:58:45 JST → RELEASE 17:59:10 JST（audit.log） |
+| gate wrapper exit | 0（スクリプト停止なし） |
+| endpoints | `online_endpoints=3`、selected via `NPU_ADB_SERIAL`（endpoint は伏字） |
+| identity | `serialno=324753221196 boot_serialno=324753221196 qemu=`、`build_id=0x0c2a6002 dsp_build_id=0x0c2a6002 build_id_status=MATCH`、`IDENTITY_OK=PASS` |
+| digest | skel `bf456532…386759`、host `008495c1…b0dba`、stub `04539410…25706b1` 一致、`C2_BODY_DIGEST_OK` |
+| mem | `mem_available_kb=2723008`、`C2_BODY_MEM_OK` |
+| body | q=6, mode=47, host exit_code=0, `c2_rpc_status=0`, capture=1, cleanup=0, results_ok=1 |
+| run_utc | start 08:58:48Z / end 08:59:09Z, stop_status=0 |
+| gate_status（session 内） | `lock: HELD project=hexatrain-c2-body pid=1579 since=2026-12-19 17:58:43`; `token: ... pid=1579`; `mem: MemAvailable=2 GB (2685360 kB)` |
+
+### §81.2 結果（生 evidence）
+
+- `c2_contract=PASS first_bad=ok`
+- `c2_guards vtcm=0x3 l2=0x3 untouched=1`
+- `c2_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a`
+  `c2_guard_echo_match vtcm=1 l2=1`
+- `c2_observation deadic=0 c1=0 c2_nonzero=0 c2_zero=0 ambiguous=0
+  zero_loss=0 match=1024 unknown=0 x_mismatch=0`
+- `c2_failure=0 name=NONE`、`c2_first_bad region=0 word=0x0000`
+- `c2_counts mxclracc=1 mma=1 convert=2 store=2 copy_loops=1 copy_vectors=16
+  bias_sets=2 readbacks=2 bias_loads=2`
+- `c2_rs=0x0001,0x1000`、`c2_bias_sets=0,1`、`c2_store_addresses=6144,6144`
+- `c2_weight_tail pre=a141c3c9 post=a141c3c9 fnv_act=c6231266 fnv_wgt=8b88609f`
+- `c2_schema=0x0c2a5005`、`c2_address_gate=0x1f`、`c2_cleanup=0`、`c2_results_ok=1`
+- `c2_digest_match p=0 x=1`
+  - observed P `8bf9e9616e904d3eff13e00361ec04eb37f966553313e525b9d5a7646c3e513c`
+  - observed X `3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309`
+  - expected P `f0d5969d…b8ee7e`、expected X は observed X と同一
+- `c2_cell260 observed=0x27d6 allowed=0x27d5,0x27d6 in_set=1 digest_value=0x27d5`
+- **`c2_label=C2_MINIMAL_SEQUENCE_SUPPORTED`**
+
+digest p=0 は gate ではない。exact 期待に対し P は 1,023/1,024 一致で、唯一の
+相違は cell 260 の登録許容値 `0x27D6`。§9 の per-cell 分類で `match=1024`、
+unknown 0、C2 signature/C1 signature いずれも 0。echo は R4-1 の
+`0x5A5A5A5A` 分岐（rev3 vmem fill は着地）で、scalar refill 後の最終ガードも
+PASS。
+
+**C2 の問い（Store #1 → HVX read → Store #2）は初めて実機で問われ、
+`C2_MINIMAL_SEQUENCE_SUPPORTED` となった。** HMX Store #2 が HVX read を
+追い越した C2 signature は観測されず、登録順序が支持された。1 build・
+1 interleaving・1 distance・1 run の範囲の支持であり、`PROVEN` ではない。
+
+### §81.3 臨界区間・予算・ラベル
+
+- **臨界区間はこのセッションで 1 回実行（C2 通算 2 回: rev3 1 + rev4 1）。**
+  `mxclracc=1 mma=1 convert=2 store=2`、copy loop 1 / 16 vectors、
+  Store 2 回とも +6144。
+- 予算消費: **1 build（Phase A）/ gate 1 / session 1 / identity 1 / run 1 /
+  retry 0 — rev4 上限を全消費。** 追加セッション・再実行なし。
+- ラベル: `B3_R2_SYNC_UNPROVEN` 不変 / **C2:
+  `C2_PREREG_CONTRACT_FAILED` → `C2_MINIMAL_SEQUENCE_SUPPORTED`**（Phase E
+  確認待ち）/ D8 `D8_NO_VIOLATION_OBSERVED` 不変。
+- evidence: `docs/evidence/c2-body-0x0C2A6002/READINGS.md` と run 一式。
+- session.txt は endpoint/worktree を伏字化。`gate_audit_excerpt.txt` は
+  17:58:45 ACQUIRE / 17:59:10 RELEASE を保存。
