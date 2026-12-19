@@ -6367,3 +6367,22 @@ Tier 2 identity 条件（1 endpoint）とゲートの mem チェックの両方�
 | D8 | **`D8_CONTROL_ANOMALY`** |
 
 **臨界区間は 1 回実行済み（条件 A のみ）。** 本節は run を実行していない。
+
+## §74 2 endpoint 環境を -s 選択で解消し Phase D へ（2026-12-19 13:31+09:00）
+
+所有者の応答「自分で判断して -sで指定すればいいのでは」。**登録の宣言値・
+build・budget は変えず、endpoint の選び方だけを明示する pre-run amendment
+（§3a）を r2 事前登録に追記した。**
+
+- gate は文書化済みの環境変数 `NPU_ADB_SERIAL=192.168.55.12:5555` を付けて
+  起動する（`gate.sh` の adb 呼び出しが `-s` になる。mem チェックも通る）。
+- `run_d8_body_r2.sh` は同じ変数を読む。設定時は「その endpoint が online
+  `device` であること」＋ `ro.serialno == ro.boot.serialno`・非空・
+  `ro.kernel.qemu` 空、を要求し、**総 endpoint 数 == 1 は要求しない**。
+  未設定なら従来の exactly-one-endpoint（fail closed）。
+- adb の呼び出しは全て既存の `-s "$EP"` 経由のまま。宣言値 §4・stamp・
+  skel hash・監査・予算（1 gate / 1 session / 1 identity / ≤4 run / 0 retry /
+  同一端末）は不変。Phase B の対象 §4 も不変。
+
+註: この改変は「対象端末の選び方」だけであり、測定の読みは一切変えない。
+

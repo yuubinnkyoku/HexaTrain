@@ -170,6 +170,28 @@ repair in place (incident README §7); the standing approval (§9) in force.
    0 retries. No extra diagnostic run, no re-run of a condition.
 5. Immediate report: raw stdout and evidence first, verdict afterwards.
 
+### 3a. Pre-run amendment — endpoint selection by serial (2026-12-19, before the run)
+
+At the pre-run check two online endpoints were attached (the NX741J at
+`192.168.55.12:5555` and an unrelated Xperia Z3 Tablet `CB5A22PW8X`). That
+violated the "exactly one endpoint" wording of §3.2 and also made `gate.sh`'s
+`mem_kb` fail (its `adb` without `-s` sees two devices). The owner answered
+"-s で指定すればいいのでは". Recorded answer:
+
+**Amendment (no declared reading, build or budget changes):**
+
+- the gate is invoked with the documented `NPU_ADB_SERIAL=192.168.55.12:5555`
+  environment variable (`gate.sh` uses `-s` for its own adb calls, including
+  the memory check);
+- the run script reads the same variable. When it is set, the Tier 2 identity
+  step requires that this exact endpoint is one of the online `device`
+  entries, and that for that endpoint `ro.serialno == ro.boot.serialno`,
+  non-empty, and `ro.kernel.qemu` empty. In this branch the "total online
+  endpoints == 1" count is not required. Unset → the original
+  exactly-one-endpoint rule (fail closed).
+- every other check is unchanged; every adb call in the script already uses
+  `-s "$EP"`.
+
 ## 4. Declared readings
 
 The same type conventions as c117515 §4.0: **u32** = unsigned 32-bit bit pattern

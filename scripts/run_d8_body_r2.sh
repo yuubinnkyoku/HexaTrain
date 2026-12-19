@@ -49,6 +49,11 @@ DEVDIR="/data/local/tmp/d8"
 DEV_EVID="$DEVDIR/evidence/d8-body-$STAMP"
 PROJECT="hexatrain-d8-body"
 ADB="adb"
+# 2026-12-19 pre-run amendment §3a (owner: "-s で指定すればいいのでは").
+# If more than one online endpoint is attached, NPU_ADB_SERIAL selects the one
+# NX741J endpoint unambiguously (the gate reads the same variable for its own
+# adb calls). Unset = the old exactly-one-endpoint rule, fail closed.
+TARGET_SERIAL="${NPU_ADB_SERIAL:-}"
 
 mkdir -p "$EVID"
 {
@@ -86,11 +91,22 @@ fi
 echo "=== 1. Tier 2 identity ==="
 DEVCOUNT=$(adb devices | sed -n '2,$p' | grep -c "device$")
 echo "online_endpoints=$DEVCOUNT"
-if [ "$DEVCOUNT" -ne 1 ]; then
-    echo "D8_BODY_STOP expected exactly one online endpoint, got $DEVCOUNT"
-    exit 10
+if [ -n "$TARGET_SERIAL" ]; then
+    # §3a amendment: explicit serial selection (multi-endpoint environment).
+    # The selected endpoint must be one of the online "device" endpoints.
+    EP="$TARGET_SERIAL"
+    if ! adb devices | sed -n '2,$p' | awk '{print $1}' | grep -Fxq "$EP"; then
+        echo "D8_BODY_STOP selected endpoint $EP is not an online device"
+        exit 10
+    fi
+    echo "selected_endpoint=$EP via NPU_ADB_SERIAL (online endpoints total=$DEVCOUNT)"
+else
+    if [ "$DEVCOUNT" -ne 1 ]; then
+        echo "D8_BODY_STOP expected exactly one online endpoint, got $DEVCOUNT"
+        exit 10
+    fi
+    EP=$(adb devices | sed -n '2,$p' | grep "device$" | awk '{print $1}')
 fi
-EP=$(adb devices | sed -n '2,$p' | grep "device$" | awk '{print $1}')
 SER=$(adb -s "$EP" shell getprop ro.serialno | tr -d '\r')
 BOOT=$(adb -s "$EP" shell getprop ro.boot.serialno | tr -d '\r')
 QEMU=$(adb -s "$EP" shell getprop ro.kernel.qemu | tr -d '\r')
