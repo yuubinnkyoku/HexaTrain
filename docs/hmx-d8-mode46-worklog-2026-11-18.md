@@ -6947,3 +6947,41 @@ local と一致させた。
 これで §15 条件を満たし、恒久事前承認内で唯一の N1 run が実行可能に
 なった。ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2
 `C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED`。
+
+## §85 N1 Phase D run — `N1_CONTRACT_FAILED`（wrong-mode invocation、再実行なし）（2026-12-19 21:47 JST）
+
+Phase B PASS 記録（§84）後、恒久事前承認内で唯一の N1 session を実行した。
+**結果は `N1_CONTRACT_FAILED`。数値解釈なし、再実行なし、予算消費。**
+
+**原因は DSH のランナースクリプトのミス**: `scripts/run_n1_body.sh` が C2
+からのコピー時に mode 引数を `6 47` のまま残しており、実際に呼ばれたのは
+**Mode 47（C2）** だった。N1 の Mode 48 は実行されていない。
+
+- 生 evidence: `body-stdout.txt` は `q=6 mode=47` で、
+  `c2_contract=PASS first_bad=ok` / `c2_label=C2_MINIMAL_SEQUENCE_SUPPORTED`
+  を含むが `n1_*` 行は1つもない。`n1_label` は存在しない。
+- runner: `N1_BODY_RUN rc=0 file=.../body-stdout.txt` →
+  `N1_BODY_STOP contract gate did not pass; no numeric interpretation` →
+  `N1_BODY_SESSION_COMPLETE STOP_STATUS=2`。gate wrapper exit **4**
+  （STOP_STATUS=2 による停止。GATE_LOST ではない）。
+- gate: ACQUIRE 21:47:31 JST → RELEASE 21:47:55 JST、pid 434。
+  snapshot: `lock HELD project=hexatrain-n1-acc-probe pid=434` /
+  `token ... pid=434` / `mem MemAvailable=8 GB (8523924 kB)`。
+  run_utc start 12:47:33Z / end 12:47:54Z。
+- identity `build_id=0x0c2a6003` MATCH、IDENTITY_OK=PASS。deploy 3 digest は
+  skel `3ad460d7…53e1c8`、host `24be3bdb…b035e6`、stub `04539410…25706b1`
+  で一致。**装置・RPC・gate・build の障害ではない。**
+- **N1 バッテリ実行: 7 条件中 0 条件。** N1 の mxclracc/MMA/convert/store・
+  模型比較は一度も実行されていない。誤って呼ばれた Mode 47 経路だけが C2
+  シーケンスを 1 回実行したが、これは登録外の誤実行であり、C2 の再実行
+  でもない。C2 ラベルは rev4 の確定値から変えない。この C2 出力は使用しない。
+- 予算: **build 1 / gate 1 / session 1 / identity 1 / body invocation 1 /
+  retry 0 — 全消費。** 環境 INVALID ではない（DSH の runner 設定ミス）ため
+  追加 session の例外なし。再実行しない。
+- 誤った mode 引数 `6 47` は事後に `6 48` へ修正した（今後のため。ただし
+  この登録の run は再実行しない）。誤った session の生 evidence は修正せず
+  保存し、`READINGS.md` に誤実行であることを明記した。
+- ラベル: `B3_R2_SYNC_UNPROVEN` 不変 / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED`
+  不変 / D8 `D8_NO_VIOLATION_OBSERVED` 不変 / **N1: `N1_CONTRACT_FAILED`**。
+
+記録: `docs/evidence/n1-body-0x0C2A6003/READINGS.md` と run 一式。

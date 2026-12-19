@@ -1,15 +1,18 @@
 # n1-body-0x0C2A6003 — N1 HMX accumulator-probe build and pre-run evidence
 
-Status (2026-12-19): **Phase A pre-run evidence only — no device has been
-contacted for this object.** Binding registration:
+Status (2026-12-19): pre-run evidence **plus the single run record**. The one
+session ended **`N1_CONTRACT_FAILED`** (wrong-mode invocation); no N1
+condition ran and no retry is allowed. Binding registration:
 [docs/hmx-v81-n1-acc-probe-device-prereg.md](../../hmx-v81-n1-acc-probe-device-prereg.md)
 (revision 1), contract:
 [docs/hmx-v81-n1-acc-probe-device-evidence-contract.md](../../hmx-v81-n1-acc-probe-device-evidence-contract.md).
-The single run is forbidden until §15 Phase B PASS is recorded.
+The single run was forbidden until §15 Phase B PASS was recorded (it was).
 
 **Phase B pre-validation is PASS — 24/24 checks:** see
 [PREVALIDATION.md](PREVALIDATION.md). The §15 gate condition is recorded.
 
+**Run (2026-12-19): `N1_CONTRACT_FAILED`** — the runner invoked Mode 47
+instead of Mode 48, so no N1 condition ran; see [READINGS.md](READINGS.md).
 Mode 48, q=6, schema `0x0C2A5006`, stamp `0x0C2A6003`. One invocation runs
 seven battery conditions (B1..B7), each 1024 cells × two sign halves;
 14,336 result slots total.
@@ -48,9 +51,9 @@ Generated source headers in `host_tests/hmx_acc_residual_rpc/`:
   echo metadata writes 2, scalar refill loops 4.
 - `scripts/verify.ps1 -Profile Fast`: PASS.
 
-## Next
+## Stop
 
-§15 independent Phase B pre-validation by the second reader. **No device
-contact until PASS is recorded in the repository.** After PASS, the standing
-approval of 2026-12-19 (worklog §72) covers the one N1 session: 1 build /
-1 session / 1 attempt / 0 retry.
+§15 Phase B PASS was recorded (24/24 checks). The one N1 session was then
+executed and ended `N1_CONTRACT_FAILED` because the runner invoked Mode 47
+instead of Mode 48. The budget is consumed; no retry. See
+[READINGS.md](READINGS.md).

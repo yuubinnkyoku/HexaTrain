@@ -143,9 +143,9 @@ if ! grep -q "build_id_status=MATCH" "$EVID/identity.txt"; then
 fi
 echo "N1_BODY_IDENTITY_OK"
 
-echo "=== 5. N1 body (q=6, mode=47), one run, no retry ==="
+echo "=== 5. N1 body (q=6, mode=48), one run, no retry ==="
 F="$EVID/body-stdout.txt"
-adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 47" > "$F" 2>&1
+adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 48" > "$F" 2>&1
 RC=$?
 echo "N1_BODY_RUN rc=$RC file=$F"
 grep -E "^(n1_rpc_status|n1_capture|n1_contract|n1_selector|n1_schema|n1_counts|n1_rs|n1_bias_sets|n1_store_addresses|n1_guards|n1_guard_echo|n1_guard_echo_match|n1_failure|n1_address_gate|n1_cleanup|n1_build_id|n1_results_ok|n1_fnv_act|n1_fnv_wgt|n1_wtail|n1_label)=" "$F" | sed 's/^/N1_BODY_/' || true

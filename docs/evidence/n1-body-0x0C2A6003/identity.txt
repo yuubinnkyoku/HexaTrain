@@ -1,0 +1,16 @@
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6003 dsp_build_id=0x0c2a6003 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args

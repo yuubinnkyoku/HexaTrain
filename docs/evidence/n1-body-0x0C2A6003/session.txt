@@ -1,0 +1,70 @@
+[gate] MemAvailable=7GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-n1-acc-probe expected=hexatrain-n1-acc-probe
+N1_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=2
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=2)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+N1_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=7945068
+N1_BODY_MEM_OK
+=== 2. deploy ===
+<worktree>/build/d8skel/n1-body.so: 1 file pushed, 0 skipped. 12.4 MB/s (67736 bytes in 0.005s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 5.9 MB/s (8128 bytes in 0.001s)
+<worktree>/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 61.5 MB/s (184304 bytes in 0.003s)
+=== 3. digest ===
+device_sha256=3ad460d7ec82b29ba20a61a26450c6efafc85ffcfbe2d476562ebc12e553e1c8
+expected_sha256=3ad460d7ec82b29ba20a61a26450c6efafc85ffcfbe2d476562ebc12e553e1c8
+device_host_sha256=24be3bdba5f1ef4774669cce1eb476d12ac10ca81edcb675fc23c1da55b035e6 expected=24be3bdba5f1ef4774669cce1eb476d12ac10ca81edcb675fc23c1da55b035e6
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+N1_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6003 dsp_build_id=0x0c2a6003 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+N1_BODY_IDENTITY_OK
+=== 5. N1 body (q=6, mode=47), one run, no retry ===
+N1_BODY_RUN rc=0 file=<worktree>/docs/evidence/n1-body-0x0C2A6003/body-stdout.txt
+N1_BODY_STOP contract gate did not pass; no numeric interpretation
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 137
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 21:47 .
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 18:36 ..
+-rw-r--r-- 1 yuubi yuubi  2401 Dec 19 21:47 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi  2950 Dec 19 21:47 README.md
+-rw-r--r-- 1 yuubi yuubi   403 Dec 19 18:49 audit.txt
+-rw-r--r-- 1 yuubi yuubi   601 Dec 19 18:49 battery-design.csv
+-rw-r--r-- 1 yuubi yuubi     0 Dec 19 21:47 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi     0 Dec 19 21:47 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi 11191 Dec 19 21:47 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi   110 Dec 19 21:47 device_dir.txt
+-rw-r--r-- 1 yuubi yuubi 18458 Dec 19 18:49 disasm-handler.txt
+-rw-r--r-- 1 yuubi yuubi  6293 Dec 19 18:49 expected-digests.csv
+-rw-r--r-- 1 yuubi yuubi   242 Dec 19 21:47 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi   113 Dec 19 18:49 host.sha256
+-rw-r--r-- 1 yuubi yuubi   773 Dec 19 21:47 identity.txt
+-rw-r--r-- 1 yuubi yuubi  4470 Dec 19 18:49 nm.txt
+-rw-r--r-- 1 yuubi yuubi    91 Dec 19 21:47 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi  2689 Dec 19 21:47 session.txt
+-rw-r--r-- 1 yuubi yuubi 67736 Dec 19 21:47 skel.bin
+-rw-r--r-- 1 yuubi yuubi    89 Dec 19 21:47 skel.sha256
+-rw-r--r-- 1 yuubi yuubi   112 Dec 19 18:49 stub.sha256
+N1_BODY_SESSION_COMPLETE STOP_STATUS=2

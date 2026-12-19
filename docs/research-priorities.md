@@ -403,6 +403,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     Phase A の CPU gate・disasm audit は PASS、**Phase B 待ち・装置未接触**。
     [hmx-v81-n1-acc-probe-device-prereg.md](hmx-v81-n1-acc-probe-device-prereg.md)
     / [hmx-v81-n1-acc-probe-device-evidence-contract.md](hmx-v81-n1-acc-probe-device-evidence-contract.md)。
+  - **N1 Phase B PASS（24/24）→ Phase D 1 session → `N1_CONTRACT_FAILED`。**
+    DSH ランナーが mode 引数を C2 の `47` のまま呼んだため Mode 48 が一度も
+    実行されず、`n1_*` 出力なし（生 stdout は `q=6 mode=47` の C2 出力）。
+    N1 バッテリ条件 0 実行・予算全消費・retry 0。数値解釈なし。
+    runner の `6 47`→`6 48` は事後修正（再実行禁止）。
+    [n1-body-0x0C2A6003/READINGS.md](evidence/n1-body-0x0C2A6003/READINGS.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /
