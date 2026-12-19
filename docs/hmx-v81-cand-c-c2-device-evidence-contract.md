@@ -72,7 +72,10 @@ has been corrected to say so.
 Revision 3 adds one named digest: the exact-double P (`c2_exact_plain_pos_bits`,
 `f0d5969d…`), making the current inventory **9 named / 8 distinct** values.
 The old f32 P digest remains row 7 as CPU-model history, not as a device
-expectation.
+expectation. Revision 4 keeps the exact digest unchanged and registers the
+per-cell P[260] allowed set `{0x27D5, 0x27D6}` (prereg §4.0.2); a `0x27D6`
+observation has a different digest and is classified by per-cell comparison,
+not by digest equality.
 
 | # | Report key | Target array | Bytes | Serialisation | SHA-256 | First registered | Changed 2026-10-30 | Independent verification |
 | --: | --- | --- | ---: | --- | --- | --- | --- | --- |
@@ -376,13 +379,16 @@ the shared `run()` wrapper; C2 owns 9..31. Word 30 (cleanup) is written by
 
 ## 6. Disassembly audit (implemented for Mode 47)
 
-The stamped Mode 47 object (`docs/evidence/c2-body-0x0C2A6001/skel.bin`,
-stamp `0x0C2A6001`) was audited before the (not yet run) attempt with
-`scripts/audit_hmx_c2_disasm.ps1`; the result is `c2_disasm_audit=PASS`
-(68 checks): counts `mxclracc=1 mma=1 convert=2 store=2 vector_stores=94`
-(78 pre-critical + the 16-vector copy), vector-store loops
-`16,16,15,26,16`; the untouched zero-fill is 42 × 128 B = 5,376 B. The
-checklist the object was audited against is:
+The rev3 object (`docs/evidence/c2-body-0x0C2A6001/skel.bin`, stamp
+`0x0C2A6001`) was audited before its run (68 checks). The rev4 object
+(`docs/evidence/c2-body-0x0C2A6002/skel.bin`, stamp `0x0C2A6002`) was audited
+before its not-yet-run attempt with `scripts/audit_hmx_c2_disasm.ps1`; the
+result is `c2_disasm_audit=PASS` (85 checks): counts
+`mxclracc=1 mma=1 convert=2 store=2 vector_stores=94` (78 pre-critical + the
+16-vector copy), vector-store loops `16,16,15,26,16`; the untouched zero-fill
+is 42 × 128 B = 5,376 B. Revision 4 also has `echo_reads=4`,
+`echo_meta_writes=2`, `scalar_refill_loops=4` `scalar_refill_memw=128`.
+The checklist the object was audited against is:
 
 1. exactly one MMA construct and no unexpected MMA packet anywhere in the
    mode's path;
@@ -407,6 +413,10 @@ checklist the object was audited against is:
 10. the prologue zero-fill of the 5,376 bytes owned by no declared region is
     present **before** the MMA, and no other construct writes into those bytes
     (prereg §8; CPU fault 28 models its absence).
+11. (rev 4) after the pre-echo `syncht`, four scalar guard word0 reads and
+    the two metadata writes to w29/w31 exist; four 32-iteration `memw` loops
+    (one 128 B guard region each) sit after the echo and before the final
+    `syncht`/`mxclracc`; pre-critical vmem stores stay at 78.
 
 Two honesty rules bound the audit itself:
 
