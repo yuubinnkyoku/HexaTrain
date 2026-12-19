@@ -5,8 +5,8 @@ Input: build/hmx_b3_r2_registered_arrays.txt (produced by the CPU simulator).
 Outputs:
   host_tests/hmx_acc_residual_rpc/hmx_n1_cases.h
   host_tests/hmx_acc_residual_rpc/hmx_n1_expected.h
-  docs/evidence/n1-body-0x0C2A6003/expected-digests.csv
-  docs/evidence/n1-body-0x0C2A6003/battery-design.csv
+  docs/evidence/n1-body-0x0C2A6004/expected-digests.csv
+  docs/evidence/n1-body-0x0C2A6004/battery-design.csv
 
 The generator is a pre-run CPU design tool.  The registered expectations are
 the committed generated header plus the digest constants; no device value is
@@ -487,7 +487,7 @@ def main():
     expected_path = RPC / "hmx_n1_expected.h"
     write_header(expected_path, expected_lines)
 
-    ev = ROOT / "docs" / "evidence" / "n1-body-0x0C2A6003"
+    ev = ROOT / "docs" / "evidence" / "n1-body-0x0C2A6004"
     ev.mkdir(parents=True, exist_ok=True)
     with open(ev / "expected-digests.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["condition", "model", "half", "sha256"])

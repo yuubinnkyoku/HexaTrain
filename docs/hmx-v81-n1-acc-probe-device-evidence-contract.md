@@ -4,6 +4,12 @@ Companion to [hmx-v81-n1-acc-probe-device-prereg.md](hmx-v81-n1-acc-probe-device
 Status: **AUDIT RECORD, CPU-only**; no device has been touched for this
 registration. Mode 48, q=6, schema `0x0C2A5006`, stamp `0x0C2A6003`.
 
+**Revision 2 supersession note:** the operative rev2 values are schema
+`0x0C2A5007`, stamp `0x0C2A6004`, evidence directory
+`docs/evidence/n1-body-0x0C2A6004/`, and branch
+`codex/hmx-n1-rev2-20261219`. All scientific fields and the expected-digest
+contents are unchanged from rev1. See §8.
+
 ## 1. Where the registered values live
 
 - `host_tests/hmx_acc_residual_rpc/hmx_n1_cases.h` — frozen A/W inputs for
@@ -161,3 +167,25 @@ The audit output is stored as `audit.txt`.
 
 No device output is referenced by any expected value here. No C2 value or
 evidence file was changed for N1.
+
+## 8. Revision 2 supersession (2026-12-19)
+
+Revision 1 is closed with `N1_CONTRACT_FAILED` (wrong-mode invocation; no
+N1 condition ran). Rev2 is a new registration of the same battery after
+Phase B PASS; it is not a retry. The operative changes are:
+
+- schema `0x0C2A5007` (metadata w23) and stamp `0x0C2A6004` (metadata
+  w9/w24 and `-DHMX_PROBE_BUILD_ID`);
+- branch `codex/hmx-n1-rev2-20261219` and evidence directory
+  `docs/evidence/n1-body-0x0C2A6004/` (rev1 evidence preserved);
+- the runner pre-gate argument self-check described in prereg §16.2:
+  exact `./hexatrain_hmx_acc_residual_test 6 48` line, old C2 mode argument
+  absent; FAIL exits 90 before `gate.sh`, PASS execs the gate and re-runs
+  the script with `N1_BODY_INSIDE_GATE=1`.
+
+The 32-word layout in §5.2 is unchanged except w9/w24 = `0x0C2A6004` and
+w23 = `0x0C2A5007`; w29/w31 remain non-gate `0x5A5A5A5A` echoes. The
+scientific contract (cases, expectations, 56 digests, boundary mask, FNV,
+classification) is bit-identical to rev1. The host test constants and the
+disasm audit were updated only for the new schema/stamp. `scripts/run_n1_body.sh`
+now self-gates after its preflight; do not wrap it in another gate call.

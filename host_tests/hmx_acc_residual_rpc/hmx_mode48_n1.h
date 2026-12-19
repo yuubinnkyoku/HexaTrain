@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// Mode 48 — N1 HMX single-MMA accumulator probe (rev 1, 2026-12-19).
+// Mode 48 — N1 HMX single-MMA accumulator probe (rev 2, 2026-12-19).
 //
 // Included by probe_dsp.c after the C2 Mode 47 handler.  N1 reuses the C2
 // VTCM layout, bias construction, guard fills, echo and scalar refill.  The

@@ -4,6 +4,12 @@ Status: **binding; executable after §15 (Phase B) pre-validation PASS is
 recorded.** Revision 1, 2026-12-19. **No device has been touched for this
 registration.**
 
+**Revision 2 (2026-12-19) is the current operative registration — see §16.**
+It keeps the scientific content of §§1–15 unchanged, changes only the
+schema/stamp/branch/evidence directory, and adds the pre-gate runner argument
+self-check. Revision 1 is closed with `N1_CONTRACT_FAILED`; the text through
+§15 below is retained as the rev1 record.
+
 This is a new experiment in the Candidate C dependency area. The owner's
 standing delegation of 2026-12-19 ("あなたが判断して これからも"; worklog
 §83) was exercised by Vibe to select N1. The previous C2 experiment is closed
@@ -324,3 +330,82 @@ No `--timeout` (wait until acquired). Phase D reports raw evidence first:
 `body-stdout.txt`, slots/meta CSV, identity, gate status, then the model
 per-cell table, the terminal N1 label, the critical execution counts and
 budget. Phase E uses the §78 transcription-free verification method.
+
+## 16. Revision 2 — new registration after `N1_CONTRACT_FAILED` (2026-12-19)
+
+### 16.1 What happened in revision 1
+
+- Revision 1's Phase B was PASS (24/24) and recorded at `09e7445`.
+- Its single session (2026-12-19 21:47 JST) ended **`N1_CONTRACT_FAILED`**.
+  DSH's `scripts/run_n1_body.sh` had been copied from the C2 runner and still
+  invoked `./hexatrain_hmx_acc_residual_test 6 47` (Mode 47, C2) instead of
+  `6 48`. The N1 battery ran **0/7 conditions**; the raw stdout has
+  `q=6 mode=47` and only `c2_*` fields, no `n1_label`.
+- Device/RPC/gate/build/identity were all healthy (identity MATCH, all
+  deployed digests equal, gate wrapper exit 4 from the script stop, no
+  GATE_LOST). This was an implementation/runner mistake, not an environment
+  INVALID. Rev1 budget is fully consumed; it is not retried and its
+  `N1_CONTRACT_FAILED` label is final.
+- The wrong-mode C2 output is not a registered C2 rerun and is not used to
+  change any C2 label. Rev1 evidence is preserved in
+  `docs/evidence/n1-body-0x0C2A6003/`.
+
+### 16.2 What changes in revision 2
+
+This is a **new registration of the same scientific question and the same
+battery**, with a fresh budget. It is **not** a retry of rev1.
+
+| item | revision 2 |
+| --- | --- |
+| branch | new `codex/hmx-n1-rev2-20261219`, from rev1 head `608511a` |
+| schema / stamp | new **`0x0C2A5007` / `0x0C2A6004`** (rev1: 5006/6003) |
+| evidence directory | `docs/evidence/n1-body-0x0C2A6004/` |
+| build | one clean stamp-6004 DSP build (Phase A) |
+| budget | 1 build / 1 session / 1 attempt / 0 retry (standing approval §72) |
+| scientific content | **unchanged**: §1–§15, all B1–B7 inputs, M0–M3, 56 digests, combined digests, boundary mask and counts, FNV constants, classification order, per-cell rule |
+
+The generated `hmx_n1_cases.h` and `hmx_n1_expected.h` (and all 56 digest
+values) are byte-identical to rev1; only schema/stamp constants, branch,
+evidence path and the runner check differ. The rev1 Phase B audit (24/24)
+remains valid for those unchanged values.
+
+**New mandatory pre-gate runner self-check.** Before any gate acquisition
+the runner must mechanically verify that its own execution line is exactly
+
+```text
+./hexatrain_hmx_acc_residual_test 6 48
+```
+
+and that the old C2 mode argument is absent. The check prints PASS or FAIL
+and the checked source line to the session log. Any failure exits **90
+before** calling `gate.sh` (no NPU gate acquired, no budget spent). On PASS
+it calls `gate.sh with --project hexatrain-n1-acc-probe --min-mem 1 -- bash
+scripts/run_n1_body.sh` with an environment marker, so the operator command
+is only:
+
+```bash
+bash scripts/run_n1_body.sh > docs/evidence/n1-body-0x0C2A6004/session.txt 2>&1
+```
+
+Do not wrap it in another `gate.sh` call; the script itself performs the
+preflight first and acquires the gate once. This check is implemented in
+`scripts/run_n1_body.sh` and is a Phase B audit item.
+
+### 16.3 Phase B gate for rev2
+
+In addition to the unchanged rev1 scientific checks, Phase B must verify:
+
+1. GitHub branch head/push state, parent `608511a`, rev1 and C2 evidence
+   unchanged;
+2. `hmx_n1_cases.h` / `hmx_n1_expected.h`, 56 digests, combined digests,
+   boundary mask and FNV constants identical to rev1;
+3. the runner preflight exists and rejects a temporary copy carrying the
+   old C2 argument before gate acquisition (or equivalent static check);
+4. the new skel/host/stub hashes in the rev2 evidence match the build
+   artifacts.
+
+After Phase B PASS is recorded, exactly one rev2 session is permitted.
+Phase D/Phase E discipline and all labels except the not-yet-run rev2 N1
+outcome remain as in §§9–15. `B3_R2_SYNC_UNPROVEN`, C2
+`C2_MINIMAL_SEQUENCE_SUPPORTED`, D8 `D8_NO_VIOLATION_OBSERVED`, and rev1's
+N1 `N1_CONTRACT_FAILED` are unchanged.

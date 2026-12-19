@@ -6985,3 +6985,60 @@ Phase B PASS 記録（§84）後、恒久事前承認内で唯一の N1 session 
   不変 / D8 `D8_NO_VIOLATION_OBSERVED` 不変 / **N1: `N1_CONTRACT_FAILED`**。
 
 記録: `docs/evidence/n1-body-0x0C2A6003/READINGS.md` と run 一式。
+
+## §86 次実験 N1 rev 2 の新規登録と Phase A（2026-12-19 22:10 JST）
+
+### §86.1 決定と位置づけ
+
+所有者の継続委任（§83）に基づき、Vibe が **N1 rev 2** を選択した。rev 1
+は Phase B PASS 後に唯一の session を使い `N1_CONTRACT_FAILED`（DSH runner
+が Mode 47 を呼び、N1 条件 0/7）で終了（§85）。**rev 2 は同一の科学的問い・
+同一バッテリの新規登録**であり、rev1 の再実行ではない。rev1 の
+`N1_CONTRACT_FAILED` は確定のまま、その予算も消費済みのまま。rev2 は新予算
+1 build / 1 session / 1 attempt / 0 retry。
+
+### §86.2 Phase A — 何が変わったか
+
+- branch 新規 `codex/hmx-n1-rev2-20261219`（rev1 head `608511a` から）。
+- **schema `0x0C2A5007` / stamp `0x0C2A6004`**、evidence パス
+  `docs/evidence/n1-body-0x0C2A6004/`。Mode 48 / q=6 不変。
+- 科学的内容は rev1 と完全同一: B1–B7 入力、M0–M3、56 digest、combined
+  digest 7 値、boundary mask（`423,576,640,1024,0,535,512`）、FNV 定数、
+  分類順・per-cell 原則は不変。`hmx_n1_cases.h` hash
+  `946026db…fdb2f444`、`hmx_n1_expected.h` hash
+  `170cd6f0…91da5c01` は byte-identical。rev1 の登録値・evidence は不変。
+- **必須プロテクト: runner 引数の pre-gate 自己検査**
+  `scripts/run_n1_body.sh` に追加。外側の起動ではゲート取得前に、
+  (a) 実行行が `adb ... ./hexatrain_hmx_acc_residual_test 6 48"` に
+  ちょうど1回一致、(b) 旧 C2 mode 引数（6と47の組）が存在しない、を
+  `grep` で機械確認。PASS は検査行を表示して `N1_BODY_INSIDE_GATE=1` で
+  `gate.sh with --project hexatrain-n1-acc-probe --min-mem 1 -- bash ...`
+  を実行。FAIL は **gate を取得せず exit 90**。
+  - 事前テスト: `N1_BODY_PREFLIGHT_ONLY=1` の PASS 実験で
+    `n1_runner_preflight=PASS`、`checked_line=183:adb ... 6 48...`。
+  - 負のテスト: 一時コピーの実実行行だけを旧 47 に変えたものは
+    `n1_runner_preflight=FAIL`（match_count=0）、`checked_line` 空、
+    `old_mode_line=183:...6 47...`、exit 90 / gate 未取得を確認。
+    記録 `preflight-pass.txt` / `preflight-bad.txt`。
+- 登録文書: prereg に §16 Revision 2 を追記（rev1本文は保存）、
+  evidence contract に §8 supersession note を追記。host selftest /
+  audit の schema・stamp 定数、generator 出力先も rev2 に更新。
+- build: **skel** `build/d8skel/n1-body-r2.so` = evidence `skel.bin`、
+  67,800 B、sha256
+  `6f4fee9d98be3e3110ddbcecac0b8e69c354ff979b614bc6064bd0c26e5c66d3`。
+  host exe 184,304 B sha256
+  `8e10ac16e949a8fa9ce4109d2a734da92935f79a04c9db6d45ec09c8960aba05`。
+  stub 不変 `04539410…25706b1`。
+- CPU gates: `n1_independent_test` 164 checks 0 fail、
+  `n1_host_selftest` 35 checks 0 fail、`n1_disasm_audit` 35 checks 0 fail
+  （static template ×7 / echo reads4 / meta writes2 / refill loops4）。
+  `scripts/verify.ps1 -Profile Fast` **PASS**（total 377.9s、PASS=10 FAIL=0
+  SKIP=21、host-fast-contract 301.9s）。
+
+### §86.3 境界・ラベル
+
+**Phase B（Vibe の rev2 前置検証）待ち。PASS を repo に記録するまで装置
+接触禁止。** 本ターンは gate を一度も取得していない（preflight-only 実験
+のみ）。ラベル不変: `B3_R2_SYNC_UNPROVEN` /
+C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED` /
+rev1 N1 `N1_CONTRACT_FAILED`。rev2 N1 の結果は未取得。

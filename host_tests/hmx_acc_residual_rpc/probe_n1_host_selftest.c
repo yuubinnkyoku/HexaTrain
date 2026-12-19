@@ -80,7 +80,7 @@ static const char *classify_slots(void) {
 }
 
 int main(void) {
-  const unsigned build_id = 0x0C2A6003u;
+  const unsigned build_id = 0x0C2A6004u;
   int m[HMX_N1_METADATA_LEN];
   int t[HMX_N1_METADATA_LEN];
   hmx_n1_contract_t c;
@@ -93,7 +93,7 @@ int main(void) {
   check(strcmp(c.first_bad, "ok") == 0, "nominal_first_bad_ok");
   check(HMX_N1_RESULT_SLOTS == 7 * 2048, "result_slots_14336");
   check(HMX_N1_CONDITIONS == 7, "condition_count_7");
-  check(HMX_N1_SCHEMA == 0x0C2A5006u, "schema_0x0c2a5006");
+  check(HMX_N1_SCHEMA == 0x0C2A5007u, "schema_0x0c2a5007");
 
   /* w29/w31 are non-gate echoes. */
   memcpy(t, m, sizeof(t));

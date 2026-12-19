@@ -65,8 +65,8 @@ def main():
     htext = "\n".join(t for _a, t in h)
     nmtext = open(args.nm, errors="replace").read()
     check("run_mode48_n1_batch" in nmtext, "handler_symbol_in_nm")
-    check("0xc2a6003" in htext, "build_id_0x0c2a6003_echo")
-    check("0xc2a5006" in htext, "schema_0x0c2a5006_echo")
+    check("0xc2a6004" in htext, "build_id_0x0c2a6004_echo")
+    check("0xc2a5007" in htext, "schema_0x0c2a5007_echo")
 
     mx = [i for i, (_a, t) in enumerate(h) if "mxclracc.hf" in t]
     act = [i for i, (_a, t) in enumerate(h) if "activation.hf = mxmem(" in t]
@@ -140,7 +140,7 @@ def main():
                   "guard_echo_before_scalar_refill")
             check(max(r["end"] for r in refill) < s_ref,
                   "scalar_refill_before_syncht")
-        print("n1_disasm_audit_rev1 echo_reads=%d echo_meta_writes=%d "
+        print("n1_disasm_audit_rev2 echo_reads=%d echo_meta_writes=%d "
               "scalar_refill_loops=%d" %
               (len(echo_loads), len(meta_writes), len(refill)))
 

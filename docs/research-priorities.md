@@ -409,6 +409,15 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     N1 バッテリ条件 0 実行・予算全消費・retry 0。数値解釈なし。
     runner の `6 47`→`6 48` は事後修正（再実行禁止）。
     [n1-body-0x0C2A6003/READINGS.md](evidence/n1-body-0x0C2A6003/READINGS.md)。
+  - **N1 rev 2 を新規登録（2026-12-19、owner継続委任・§83）。**
+    rev1 の `N1_CONTRACT_FAILED`（runner が Mode47 を呼んだ）を受け、
+    同一の問い・同一バッテリ・同一模型で新予算。branch
+    `codex/hmx-n1-rev2-20261219`、schema `0x0C2A5007` / stamp `0x0C2A6004`。
+    **必須の pre-gate runner 引数検査**（`6 48` 完全一致１回、旧C2引数
+    不存在、FAIL exit90・gate未取得）を追加し、PASS/FAIL 両方向を
+    preflight-only で検証。Phase A build/host/audit PASS、**Phase B 待ち・
+    装置未接触**。
+    [n1-body-0x0C2A6004/README.md](evidence/n1-body-0x0C2A6004/README.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// N1 HMX accumulator probe — revision 1 machine-readable contract.
+// N1 HMX accumulator probe — revision 2 machine-readable contract.
 // Registration: docs/hmx-v81-n1-acc-probe-device-prereg.md.
 //
 // Mode 48, q=6.  Seven battery conditions run inside one N1 invocation: one
@@ -17,7 +17,7 @@
 #define HMX_N1_Q 6
 #define HMX_N1_Q_FIRST 6
 #define HMX_N1_Q_LAST 6
-#define HMX_N1_SCHEMA 0x0C2A5006u
+#define HMX_N1_SCHEMA 0x0C2A5007u
 #define HMX_N1_TRIALS 1
 
 #define HMX_N1_CONDITIONS 7
