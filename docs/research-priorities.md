@@ -317,6 +317,10 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     128 B 整列。登録は [hmx-v81-d8-body-prereg.md](hmx-v81-d8-body-prereg.md)。
     **§8 の Vibe 前置検証 PASS と §9 の所有者の予算承認まで装置には触れない。**
     起草時点のラベルは不変。
+  - **Phase B 前置検証は PASS（2026-12-19、29 check・0 fail）。** §8 は満たした。
+    実行可能状態にあり、**セッション予算 1（1 ゲート取得・identity 1 回・
+    条件 run 4・retry 0）を要求中で、所有者の明示的な run 承認待ち。**
+    装置には触れていない。
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、
