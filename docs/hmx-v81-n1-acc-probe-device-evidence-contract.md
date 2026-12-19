@@ -21,7 +21,8 @@ registration. Mode 48, q=6, schema `0x0C2A5006`, stamp `0x0C2A6003`.
 
 All digests are SHA-256 over u16 little-endian decoded cell order for one
 1024-value sign half (positive or negative). The digest is a report key and
-not the classifier gate.
+not the classifier gate. The prereg's "combined" digest is
+`SHA-256( raw-SHA-256(pos half) || raw-SHA-256(neg half) )`.
 
 ## 2. Result layout (exact)
 

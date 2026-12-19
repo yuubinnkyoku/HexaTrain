@@ -6916,3 +6916,34 @@ M2/M3 の M0 に対する不一致 slot 数は 61/56。
 禁止。** 本ターンは adb / gate を一度も呼んでいない。
 ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` /
 D8 `D8_NO_VIOLATION_OBSERVED`。N1 の結果は未取得。
+
+## §84 N1 Phase B 前置検証 PASS を記録（2026-12-19 21:46 JST）
+
+Vibe の N1 Phase B 前置検証：**PASS — 24/24 項目一致**。検証対象は branch
+`codex/hmx-n1-20261219` の `4fd0e2c`（parent `59c0d3b`）。本ターンも装置
+接触なし。Vibe は D ドライブの一時マウント切断のため GitHub ピン留め
+`4fd0e2c` で検証し、19 ファイルの blob SHA 照合（CRLF→LF 正規化のみ）で
+local と一致させた。
+
+- 56 digest 全件・期待配列 57,344 値（4模型×7条件×2half×1024）を凍結
+  `hmx_n1_cases.h` から独立再構築し、cell 単位で完全一致。
+- B1 fixture を seed `0xE3C0117E5EEDF00D` と anchors から再生成して 0 差分。
+  B1 M0 pos/neg = C2 exact P/X digest。B1 M3 pos = C2 観測 P、B1 M3 neg は
+  X と cell267 のみ差（prereg の記載どおり）。
+- 境界 mask と counts `[423,576,640,1024,0,535,512]`、B2–B7 構成すべて
+  厳密検証。
+- FNV 契約は `Math.imul` 修正後、act `0xB750A99E` / wgt `0x4003881F` /
+  B7 W-tail-128 `0xA7B537C5` が一致（当初の不一致は validator の JS 53-bit
+  乗算精度バグであり登録側の問題ではない）。
+- combined M0 digest は
+  `SHA-256( raw-SHA-256(pos half) || raw-SHA-256(neg half) )` の二重
+  digest（配列連結の hash ではない）と確定し 7/7 一致。prereg/evidence
+  contract に規約を明記した。
+- 軽微な文言修正（contract 影響なし）: B6 の選択基準は f32 accumulator の
+  比較 `s_acc != t_acc`。最終 RN16 で正の出力ビットも異なるのは 32 対角中
+  26。prereg と generator comment を修正。
+
+記録: `docs/evidence/n1-body-0x0C2A6003/PREVALIDATION.md`。
+これで §15 条件を満たし、恒久事前承認内で唯一の N1 run が実行可能に
+なった。ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2
+`C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED`。

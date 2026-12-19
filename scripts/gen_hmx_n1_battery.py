@@ -181,7 +181,8 @@ def make_conditions(a_plain, w_plain):
     # same permutation of the C2 cell260 A row and W row, so the diagonal
     # cell (s,s) is exactly the same 32-product multiset in a different order.
     # The permutations are chosen only from CPU-side permutations where the
-    # sequential f32 and the pairwise f32 tree produce different output bits.
+    # sequential f32 accumulator and the pairwise f32 tree accumulator differ
+    # (after the final RN16, 26 of the 32 diagonal cells also differ in bits).
     # Off-diagonal cells are auxiliary (two permutations mix) and are still
     # compared to every model.
     av = [f16v(x) for x in a_plain[8 * 32:9 * 32]]

@@ -75,7 +75,7 @@ PRM VTCM layout as C2 rev4 before the MMA. Inputs are frozen in
 | **B3** | magnitude sweep | A=2^-10; four bands, eight offsets each: anchors `0x03FF` (subnormal boundary), `0x1000` (small), `0x3C00` (~1), `0x5400` (~64); offsets k∈{−7,−3,−1,0,1,3,7,11}/16 ULP from each anchor's RN16 midpoint. |
 | **B4** | RN16 ties | 32 actual half-ULP midpoints, both lower-parity classes, anchors: `0x0000,0x0001,0x0002,0x0011,0x03FE,0x03FF,0x0400,0x0401,0x07FF,0x0800,0x1000,0x1001,0x1800,0x2000,0x27D4,0x27D5,0x27D6,0x3000,0x3BFF,0x3C00,0x3C01,0x4000,0x4800,0x4BFF,0x5400,0x5401,0x5BFF,0x6400,0x0003,0x0004,0x0005,0x0006`; each weight vector exactly produces `(fp16[a]+fp16[a+1])/2` after scale 64. |
 | **B5** | single-product baseline | A[s,0]=1.0 and other A entries 0; W[o,0] is entry o of the C2 W row 4 (32 values), other entries 0 → exactly one product per cell (i=0). |
-| **B6** | order / tree sensitivity | 32 same-multiset order permutations. Row s and column s use the **same** permutation of C2 row8 A and row4 W; therefore the 32 diagonal cells `(s,s)` are permutations of exactly the same multiset of 32 products as cell260. Permutations are selected only from CPU-side permutations where M2 (f32 chain) and M3 (f32 tree) output bits differ. Off-diagonal cells are auxiliary and are compared to all models too. |
+| **B6** | order / tree sensitivity | 32 same-multiset order permutations. Row s and column s use the **same** permutation of C2 row8 A and row4 W; therefore the 32 diagonal cells `(s,s)` are permutations of exactly the same multiset of 32 products as cell260. Permutations are selected by a CPU-side f32 **accumulator** comparison (sequentially accumulated f32 vs adjacent-pair f32 tree differ, `s_acc != t_acc`). After the final RN16 convert, 26 of the 32 diagonal cells also have different positive output bits. Off-diagonal cells are auxiliary and are compared to all models too. |
 | **B7** | cancellation | A=2^-10; mixed-sign cancellation with `+1.0` and `-1.0` weights plus a tiny tuner; 16 signed targets around the 0/`0x0001` boundary (offset k∈{−7,−5,−3,−1,1,3,5,7,9,11,13,15,17,19,21,23}/16 ULP), in two tuner orders (cancel-first, tuner-first), 32 columns. |
 
 B1 and B4 use all 1024 cells; B2/B3/B4/B5/B7 columns repeat over the 32
@@ -120,7 +120,10 @@ generated before the run from the case header and frozen in:
 The digests are SHA-256 over **u16 little-endian decoded cell order** of the
 1024-value half-array. Only a report key; classification is per cell, not
 digest equality. For orientation, the combined (positive||negative) M0
-digests and boundary-mask counts are:
+digests below are defined as
+`SHA-256( SHA-256(pos-half) || SHA-256(neg-half) )` using the two raw
+32-byte digests (a double digest, **not** SHA-256 of the concatenated
+value arrays). The boundary-mask counts are:
 
 | condition | M0 combined SHA-256 | boundary-mask cells /1024 |
 | --- | --- | ---: |

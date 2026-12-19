@@ -7,6 +7,9 @@ contacted for this object.** Binding registration:
 [docs/hmx-v81-n1-acc-probe-device-evidence-contract.md](../../hmx-v81-n1-acc-probe-device-evidence-contract.md).
 The single run is forbidden until §15 Phase B PASS is recorded.
 
+**Phase B pre-validation is PASS — 24/24 checks:** see
+[PREVALIDATION.md](PREVALIDATION.md). The §15 gate condition is recorded.
+
 Mode 48, q=6, schema `0x0C2A5006`, stamp `0x0C2A6003`. One invocation runs
 seven battery conditions (B1..B7), each 1024 cells × two sign halves;
 14,336 result slots total.
