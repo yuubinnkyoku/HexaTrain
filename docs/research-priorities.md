@@ -327,6 +327,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     実行された。** D8 ラベルは `D8_CONTRACT_FAILED` → `D8_CONTROL_ANOMALY`。
     `B3_R2_SYNC_UNPROVEN` / `C2 NOT_RUN` は不変。リトライはせず、再解析を登録する。
     evidence: [d8-body-0x0D1A6007](evidence/d8-body-0x0D1A6007/READINGS.md)
+  - **Phase E 事後検証: FALSIFIED 確定。新発見はダイジェスト列順の不整合。**
+    参照 4 digest は decoded 順 `s*32+o` の SHA-256、ホスト `d8_observed_sha` は
+    返却スロットの raw (crouton) 順をハッシュ。device が `safe` を完全再現しても
+    ホストは `13e5e336…` を印字し 4 参照に一致しない（実装のままでは PASS 不能）。
+    decoded では 1023/1024 = safe、唯一の差 index 260 は 0x26BA→0x26BC で、
+    exact-double 累積が device 値と一致（float32 モデルの丸め）。再解析登録:
+    [hmx-v81-d8-reanalysis-registration.md](hmx-v81-d8-reanalysis-registration.md)
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、

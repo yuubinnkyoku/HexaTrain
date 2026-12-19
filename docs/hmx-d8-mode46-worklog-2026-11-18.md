@@ -6198,3 +6198,66 @@ guard pre=post、contract PASS）。
 再解析の手がかりとして記録する。
 
 **判定は FALSIFIED、次の一手は登録どおり再解析（リトライではない）。**
+
+## §71 Phase E 事後検証の受領と再解析登録 — ダイジェストの列順不整合が判明（2026-12-19 12:16+09:00）
+
+Vibe の Phase E（登録 `c117515` の字面どおりの事後検証）を受領。**判定
+FALSIFIED は確定。** §4.1 25 語・§4.2 3 語・stdout 要約行はすべて宣言どおり、
+`A-slots.csv` からの digest 再計算が印字値と一致、INVALID 条件はすべて不在。
+彼の全数探索で §70.5 の「decoded 260 唯一」が確認された。本節は装置に触れていない。
+
+### §71.1 新事実 — 参照とホストが別の列順をハッシュしていた
+
+| array | SHA-256 |
+| --- | --- |
+| 返された 1,024 スロット（印字値） | `9c3f35bb960e88a8d36f27bedb5945ac5426ed279fe29b1e8e3efbb427ecb96a` |
+| それを `cc_decode_tile` したもの | `06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d` |
+| `safe` 参照（decoded 順、登録値） | `c9abf30e3b440ddaa2e21bf0b0d327195c7eb8d3f23c5960abaa7debea20203d` |
+| `safe` を raw (crouton) 順に書いたもの | `13e5e336e14057a4a79ded020fb7bafd6a648d2440c258ed1bc2bc96ff54172e` |
+
+- evidence contract rev3 §1: references は "u16 LE, cell order `s*32+o`"。
+  §2 item 9: out_pos は "returned ... in decoded cell order"。
+- handler の readback は `results[i] = (int)out[i]`（raw VTCM = crouton 順）、
+  `d8_observed_sha` はそのままハッシュする。
+- **device が `safe` を完全再現しても host は `13e5e336…` を印字し、4 参照の
+  どれとも一致しない。この登録は実装のままでは PASS に到達不能。**
+- 独立の構造チェック: 観測は raw-order safe と 1 セル差、wlo/ahi/both とは
+  543/777/853 セル差。単一セル置換で届くのは raw-order safe のみ（その
+  digest は `13e5…` で not allowed）なので、登録 digest に届く単一セル置換は無い。
+
+### §71.2 1 セル差の原因 — 累積精度
+
+- float32 sequential accumulation（モデル）: 1024/1024 で `safe` を再現。
+- exact-double accumulation: 1024/1024 で **decoded 観測配列**と一致
+  （`safe` とは index 260 だけ差: 0x26BA → 0x26BC）。
+- 値: float32 0.026275917887687683 / exact 0.026303572114557028 / midpoint
+  0x26BB = 0.0262908935546875。PRM の ACC は 37-bit float。
+- よって 1 セル差は **モデルの float32 累積による丸め**（device の方が精確）。
+  sync の信号ではない。FALSIFIED の原因は §71.1 の列順。
+
+### §71.3 Phase B がこの欠陥クラスを拾えなかった理由
+
+Phase B は宣言値（§4）とモデルを突き合わせた。4 参照 digest も宣言語も全部
+一致した。欠陥は宣言値ではなく**比較値を計算するホスト側コード**
+（`d8_observed_sha` が返却順をそのままハッシュする）にあり、宣言表のどの行も
+ホストの列順を書いていない。宣言 vs モデルの比較では見えない。CPU で拾える
+クラスだが、「比較経路の end-to-end identity check（ホスト digest
+self-test）」が必要で、Phase B の範囲に入っていなかった。
+→ 次登録で (a) 列順を一義化、(b) ホスト digest self-test を工程に追加、
+(c) 37-bit ACC に合う累積モデルを採用し参照 digest を新登録、(d) 新 stamp・再監査。
+
+### §71.4 提出
+
+[hmx-v81-d8-reanalysis-registration.md](hmx-v81-d8-reanalysis-registration.md)
+に、再解析の結果・宣言値（§5 の表）・次登録の必須事項を登録した。
+**再解析登録であり、装置予算は要求していない。**
+
+### §71.5 ラベル
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | **不変** |
+| `C2 NOT_RUN` | **不変** |
+| D8 | **`D8_CONTROL_ANOMALY`**（§70 から不変） |
+
+**臨界区間は 1 回実行済み（条件 A のみ）。** 本節は装置に触れていない。

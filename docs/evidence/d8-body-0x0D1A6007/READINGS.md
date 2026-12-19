@@ -118,3 +118,76 @@ references. **This observation does not change the verdict**: the registered
 comparison is on the returned slot order and it is FALSIFIED by §5. It is
 recorded as a lead for the FALSIFIED-branch re-analysis, not as a
 reinterpretation.
+
+## 7. Post-run addition — Phase E (2026-12-19, after the verdict)
+
+The second reader's Phase E literal check confirmed the FALSIFIED verdict:
+every §4.1/§4.2 word matched, the slot digest recomputed to the printed
+`9c3f35bb…c96a`, no INVALID condition was present, and an exhaustive single-cell
+search confirmed §6: the only one-cell change that makes the decoded array equal
+`safe` is decoded index 260, 0x26bc -> 0x26ba (then digest = `c9abf30e…`).
+This section is a post-run addition; it changes no §4 value and no verdict.
+
+### 7.1 The comparison hashed two different cell orders
+
+- The evidence contract (rev3) defines the reference arrays as "u16 LE, cell
+  order `s*32+o`" (§1 rows 6–9), and item 9 requires the 2,048 B of `out_pos`
+  returned "in decoded cell order".
+- The handler returns `results[i] = (int)out[i]` (hmx_mode46_d8.h readback) —
+  i.e. the raw VTCM word order, which is the PRM crouton order
+  `store(s,o) = (s>>1)*64 + o*2 + (s&1)` (`hmx_b3_r2_store_u16`).
+- `d8_observed_sha` (hmx_mode46_host.h) hashes the slots in exactly that
+  returned order.
+
+Values (u16 LE serialisation, SHA-256):
+
+| array | digest |
+| --- | --- |
+| the 1,024 returned slots (as printed) | `9c3f35bb960e88a8d36f27bedb5945ac5426ed279fe29b1e8e3efbb427ecb96a` |
+| the same slots after `cc_decode_tile` | `06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d` |
+| `safe` reference (decoded order, registered) | `c9abf30e3b440ddaa2e21bf0b0d327195c7eb8d3f23c5960abaa7debea20203d` |
+| `safe` reference written in raw (crouton) order | `13e5e336e14057a4a79ded020fb7bafd6a648d2440c258ed1bc2bc96ff54172e` |
+
+The last row is what the host would print for a perfect reproduction of `safe`:
+`13e5e336…`, which is **not** any of the four registered digests. So this
+registration, as implemented, could not PASS: the host hashes the returned slot
+order while the registered references are hashes of the decoded order.
+(For reference, the raw-order hashes of the other three references are
+`429f0f2231f2c440d60f783f76f08ce1805b0b5b2d5bd593679411ffcb55955b`,
+`28dbf6eed05a1294b781b918c5233a9caa2875faa24a353b90b15aeab2ccc185`,
+`6fd73175234b2d2b951932950a33832f4a258d85c4d365938ada56591f1d281c` — none is
+a registered digest either.)
+
+An independent structural check of the single-cell claim: the returned slots
+differ from the raw-order `safe` array in 1 cell, from raw-order wlo/ahi/both in
+543 / 777 / 853 cells. A one-cell substitution can therefore only reach
+raw-order `safe`, whose digest is `13e5e336…` — not allowed. So no single-cell
+substitution reaches a registered digest.
+
+### 7.2 The one-cell difference is an accumulation-precision effect
+
+Recomputing the arithmetic for decoded (s=8, o=4) from the operand fixture:
+
+| accumulation | value (×64) | FP16 bits |
+| --- | --- | --- |
+| CPU model: float32 sequential (per-MMA dot, then the three sums), 1024/1024 reproduce `safe` | 0.026275917887687683 | `0x26BA` |
+| exact-double accumulation of the same products | 0.026303572114557028 | `0x26BC` |
+
+The midpoint between the two FP16 values is `0x26BB` = 0.0262908935546875.
+Applied to all 1,024 cells, the exact-double accumulation equals the decoded
+observed array (i.e. `safe` except cell 260, where it gives the device's
+`0x26BC`). The repo's own PRM notes record the HMX accumulator as 37-bit
+floating point (hmx-v81-prm-layout-e3c-diagnosis.md), wider than a float32
+chain. So the device value is the better-rounded one; this is a model-precision
+artifact, not a synchronization signal.
+
+### 7.3 Why the Phase B pre-validation could not see the order defect
+
+Phase B compared the declaration values (§4) with the model: the reference
+digests and all declared words matched exactly. The defect is not in a declared
+value but in the host code that computes the compared value
+(`d8_observed_sha` over the returned order). No row of the declaration says
+which order the host hashes; a declaration-vs-model comparison cannot see the
+host's choice. It is a CPU-checkable class of defect, but only by an end-to-end
+identity check on the comparison path (a host digest self-test), which the
+Phase B scope did not include.
