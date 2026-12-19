@@ -64,6 +64,8 @@ REG_SHA = {
 SENTINEL_X = 0xA5A5
 SENTINEL_P = 0xDEAD
 SENTINEL_G = 0x5A5A
+CELL260_INDEX = 260
+CELL260_ALLOWED = (0x27D5, 0x27D6)
 
 CHECKS = {"n": 0, "fail": 0}
 
@@ -226,6 +228,15 @@ def pack_u16_le(arr):
 
 
 # ------------------------------------------------------------- classifier
+def expected_p_accepts(i, pv, exp_pos):
+    """Revision 4: cell 260 has the pre-registered allowed set {0x27D5,0x27D6}
+    for the registered exact expectation 0x27D5. No other cell is widened."""
+    if i == CELL260_INDEX and exp_pos[i] == CELL260_ALLOWED[0] \
+            and pv == CELL260_ALLOWED[1]:
+        return True
+    return pv == exp_pos[i]
+
+
 def observe_cells(p, x, exp_pos, exp_neg):
     dead = c1 = c2_nonzero = c2_zero = ambig = zero_loss = match = unknown = 0
     x_mismatch = 0
@@ -238,7 +249,7 @@ def observe_cells(p, x, exp_pos, exp_neg):
             dead += 1
         elif pv == SENTINEL_X:
             c1 += 1
-        elif pv == exp_pos[i]:
+        elif expected_p_accepts(i, pv, exp_pos):
             match += 1
         elif pv == 0 and exp_pos[i] != 0:
             if exp_neg[i] == 0:
@@ -426,6 +437,30 @@ def main():
     c, _ = run_case("nominal", nominal_p, nominal_x)
     check(c == "C2_MINIMAL_SEQUENCE_SUPPORTED", "case_nominal_supported")
     check(cpu_label(c) == "C2_CPU_NOMINAL_MATCH", "case_nominal_cpu_label")
+
+    # C2 revision 4: cell 260 allowed set. The alternative 0x27D6 is a
+    # registered allowed value; neighbours 0x27D4 and 0x27D7 stay unexplained.
+    p_cell260_alt = list(exp_pos)
+    p_cell260_alt[CELL260_INDEX] = CELL260_ALLOWED[1]
+    c, obs_alt = run_case("cell260_allowed_alt", p_cell260_alt, nominal_x)
+    check(c == "C2_MINIMAL_SEQUENCE_SUPPORTED",
+          "case_cell260_allowed_alt_supported")
+    check(obs_alt["match"] == CELLS and obs_alt["unknown"] == 0,
+          "case_cell260_allowed_alt_is_match")
+    for bad, name in ((CELL260_ALLOWED[0] - 1, "low"),
+                      (CELL260_ALLOWED[1] + 1, "high")):
+        p_cell260_bad = list(exp_pos)
+        p_cell260_bad[CELL260_INDEX] = bad
+        c, obs_bad = run_case("cell260_out_" + name, p_cell260_bad, nominal_x)
+        check(c == "C2_CAUSE_INCONCLUSIVE",
+              "case_cell260_out_%s_inconclusive" % name)
+        check(obs_bad["unknown"] == 1,
+              "case_cell260_out_%s_unexplained" % name)
+    p_other_slot = list(exp_pos)
+    p_other_slot[CELL260_INDEX - 1] = CELL260_ALLOWED[1]
+    c, obs_other = run_case("cell259_alt_must_fail", p_other_slot, nominal_x)
+    check(c == "C2_CAUSE_INCONCLUSIVE" and obs_other["unknown"] == 1,
+          "case_cell260_allowed_set_is_cell_specific")
 
     full_store2 = list(exp_neg)
     c, _ = run_case("full_store2", full_store2, nominal_x)

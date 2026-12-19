@@ -68,6 +68,17 @@ static void hmx_c2_fill_vectors(uint8_t *dst, int vectors, uint16_t word) {
   }
 }
 
+/* Revision 4: scalar 32-word (128 B) guard re-fill. The four calls are the
+ * registered 4 x 32 memw operations. This is the same scalar-store mechanism
+ * as the bias initialisation that rev3 proved landed; it is inserted after
+ * the diagnostic echo and before the critical interval. */
+static void hmx_c2_scalar_refill_guard(uint8_t *guard) {
+  volatile uint32_t *w = (volatile uint32_t *)(void *)guard;
+  int j;
+#pragma clang loop unroll(disable)
+  for (j = 0; j < HMX_C2_GUARD_BYTES / 4; ++j) w[j] = 0x5A5A5A5Au;
+}
+
 /* Rebuild the frozen G8 fixture statements verbatim in the DSP. a_plain is
  * ahi and w_plain is whi (the CPU model sets a_plain=ahi, w_plain=whi from the
  * same generator). The full-tile 4-tile D8 builder is not usable here because
@@ -208,8 +219,8 @@ static int run_mode47_c2_one_trial(uint8_t *base, int *results, int *metadata) {
   metadata[HMX_C2_META_ADDRESS_GATE] = 0;
   metadata[HMX_C2_META_FNV_ACT] = 0;
   metadata[HMX_C2_META_FNV_WGT] = 0;
-  metadata[HMX_C2_META_RESERVED_29] = 0;
-  metadata[HMX_C2_META_RESERVED_31] = 0;
+  metadata[HMX_C2_META_GUARD_ECHO_VTCM] = 0;
+  metadata[HMX_C2_META_GUARD_ECHO_L2] = 0;
   metadata[HMX_C2_META_WTAIL_PRE] = 0;
   metadata[HMX_C2_META_WTAIL_POST] = 0;
   metadata[HMX_C2_META_COUNTS_A] = 0;
@@ -286,6 +297,32 @@ static int run_mode47_c2_one_trial(uint8_t *base, int *results, int *metadata) {
   hmx_c2_fill_vectors(base + HMX_C2_WGT_OFFSET + HMX_C2_TILE_BYTES, 15, 0);
   hmx_c2_fill_vectors(base + HMX_C2_GUARD_HI_OFFSET + HMX_C2_GUARD_BYTES, 1, 0);
   hmx_c2_fill_vectors(base + HMX_C2_BIAS1_OFFSET + 256, 26, 0);
+  qurt_mem_syncht();
+
+  /* ======= revision 4: guard fill landing echo and scalar re-fill =======
+   * Echo is diagnostic only (w29/w31 are NOT a contract gate). It records
+   * the word0 of each of the four guard regions after the unchanged rev3
+   * vmem fills and an explicit sync. Then the scalar memw re-fill guarantees
+   * the sentinel exists at the critical-interval entrance even if the vmem
+   * fill did not land. */
+  {
+    const uint16_t echo_vtcm_lo =
+        *(const volatile uint16_t *)(const void *)guard_lo;
+    const uint16_t echo_vtcm_hi =
+        *(const volatile uint16_t *)(const void *)guard_hi;
+    const uint16_t echo_l2_lo =
+        *(const volatile uint16_t *)(const void *)p_guard_lo;
+    const uint16_t echo_l2_hi =
+        *(const volatile uint16_t *)(const void *)p_guard_hi;
+    metadata[HMX_C2_META_GUARD_ECHO_VTCM] =
+        (int)hmx_c2_pack_pair16(echo_vtcm_lo, echo_vtcm_hi);
+    metadata[HMX_C2_META_GUARD_ECHO_L2] =
+        (int)hmx_c2_pack_pair16(echo_l2_lo, echo_l2_hi);
+  }
+  hmx_c2_scalar_refill_guard(guard_lo);
+  hmx_c2_scalar_refill_guard(guard_hi);
+  hmx_c2_scalar_refill_guard(p_guard_lo);
+  hmx_c2_scalar_refill_guard(p_guard_hi);
   qurt_mem_syncht();
 
   /* ===================== critical interval begins ===================== */

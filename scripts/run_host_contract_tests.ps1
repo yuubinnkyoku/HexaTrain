@@ -129,10 +129,10 @@ Write-Host "probe_r2_mode45_selftest=PASS"
 # B3+R2 integrated full-tile precision simulator contract (1024 cells, PRM packing, 12k VTCM, 13 fault injections).
 Invoke-PhoneLmHostPwshScript -Label "HMX B3+R2 full-tile simulator contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_b3_r2_sim.ps1")
-# C2 revision 3 CPU gate: exact-double expected P, digest order self-test and
+# C2 revision 4 CPU gate: exact-double expected P, digest order self-test and
 # the Mode 47 host contract/classifier (runs after the B3+R2 dump exists).
 Invoke-PhoneLmHostPwshScript -Label "HMX C2 revision 3 CPU contract" `
-    -ScriptPath (Join-Path $Root "scripts\run_hmx_c2_rev3_cpu.ps1")
+    -ScriptPath (Join-Path $Root "scripts\run_hmx_c2_rev4_cpu.ps1")
 # D8 minimal experiment CPU contract (Candidate B operand-reuse ordering).
 Invoke-PhoneLmHostPwshScript -Label "HMX D8 minimal experiment CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_d8_sim.ps1")

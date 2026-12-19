@@ -6620,3 +6620,82 @@ exact expected `0x27D5`（+1 ULP）。
   `body-stdout.txt` / `body-slots.csv` / `body-meta.csv` / `identity.txt` /
   `run_utc.txt` / `gate_status.txt` / `gate_audit_excerpt.txt` /
   `device_dir.txt` / `session.txt`。
+
+## §79 C2 rev 4（再登録）— 所有者委任による選定と Phase A（2026-12-19 17:20 JST）
+
+### §79.1 決定
+
+所有者の委任「あなたが選択して」（2026-12-19）に基づき、Vibe が次実験に
+**C2 rev 4（再登録）** を決定した。**問いは rev 3 と同一**。
+
+> HMX Store #1 → HVX vector read（同一 VTCM バッファ）→ HMX Store #2 の順序で、
+> HVX 読み出しは Store #1 のバイトを観測するか。Store #2 が追い越せるか。
+
+rev 3 の run は `C2_PREREG_CONTRACT_FAILED`（vtcm_guard）で終わり、**この問いは
+一度も実機に問われていない**。Phase E の再解析で (a) 4 ガードの sentinel fill が
+着地したかクリアされたか evidence から切り分け不能、(b) observed P は exact
+期待と 1,023/1,024 一致だが cell 260 が `0x27D6`（exact `0x27D5`、f32
+`0x27D4`）——の 2 点が残課題と確定。**両方に対策を入れた rev 4 を 1 回の
+run で実施する**（rev3 の再実行ではなく、新予算の新規登録）。
+
+### §79.2 Phase A — 何を変えたか
+
+- **R4-1 ガード fill 着地 echo + スカラー再 fill**（prologue のみ、臨界区間は
+  不変）。rev3 の vmem fill 群の後と `syncht` の後に、4 ガードの word0 を
+  スカラー読みし `metadata[29] = guard_lo[0] | guard_hi[0]<<16`、
+  `metadata[31] = p_guard_lo[0] | p_guard_hi[0]<<16` に格納。期待値は
+  両方 `0x5A5A5A5A`。**w29/w31 は診断専用・非ゲート。** 続いて 4 領域を
+  `memw` ループ（4 × 32 = 128 memw、各 128 B）で `0x5A5A5A5A` に再 fill、
+  `syncht` 後に従来の `mxclracc`。
+  - 解釈（readings で報告）: echo=`0x5A5A5A5A`→vmem fill 着地（最終ガード
+    fail なら臨界区間がクリア）、`0x00000000`→vmem fill 未着地、その他→
+    vsplat 意味論等。READINGS の 3 分岐表を登録。
+  - vmem fill 群（rev3 と同一）: pre-critical vmem stores 78 本を不変で維持。
+  - disasm audit: echo 4 scalar reads + 2 metadata writes、4 ×32 memw の
+    scalar refill loops が 2 つの syncht の間にあり、`mxclracc` 前に終わること
+    を実オブジェクトで確認。
+- **R4-2 cell 260 許容集合**: decoded P 260 (s=8,o=4) を「模型不確定セル」と
+  し、登録許容集合 `{0x27D5,0x27D6}`（expected exact=`0x27D5` のときのみ）。
+  in-set は §6 row3 の match（unknown 行に進まない）、out-of-set
+  （`0x27D4`, `0x27D7` 等）は row8 → `C2_CAUSE_INCONCLUSIVE`。X[260]=0 不変、
+  他の 1,023 セルは不変、expected P digest は `f0d5969d…` のまま、
+  `c2_digest_match p=0` は報告のみでゲートにしない。
+  `C2_MINIMAL_SEQUENCE_SUPPORTED` は「全セルが registered expectation 内
+  （cell260 は allowed set 内）」に定義。
+- **R4-3 新 identity**: Mode 47 / q=6 不変、schema `0x0C2A5005`、stamp
+  `0x0C2A6002`。words 29/31 は reserved から named non-gate echo へ。
+- **R4-4 Authorization**: 恒久事前承認（worklog §72）、1 build / 1 session /
+  1 attempt / 0 retry は上限内。rev4 は新規登録で、rev3 は再実行禁止のまま。
+- 登録文書: rev4 に更新（変更記録 R4-1〜R4-4、§2.1、§4.0.2、§6、§8、§9、
+  §11〜§15）。evidence contract も rev4 に更新（v29/31 layout、cell260、
+  counts）。
+
+### §79.3 CPU validation・build・audit
+
+- C2 model: `b3_r2_checks=12844 fail=0`（`c2_cell260_*` 7 checks 追加）。
+  Python independent **103 checks, 0 fail**（fixed battery 22 cases）、
+  differential 5,460/5,460、mutation 2/2。
+- host selftest **62 checks**（echo 非ゲート、cell260 in-set/out-of-set を含む）。
+  `c2_exact_refs=PASS`(8)、`c2_digest_selftest=PASS`(11)、
+  `c2_rev4_cpu=PASS`。
+- build: stamp **`0x0C2A6002`**、skel `build/d8skel/c2-body-r4.so` =
+  `docs/evidence/c2-body-0x0C2A6002/skel.bin`、34,936 B、sha256
+  `bf4565324d3e93ac8a1babe74dcd9d7c6de5f7e074d836dd0c399f2c4a386759`。
+  host exe 56,680 B sha256
+  `008495c1585f91d571f7ad7896005559414191a2db1a311197dc4bb5b6bf0dba`、
+  stub 不変 `04539410…25706b1`。
+- disassembly audit: `c2_disasm_audit_rev4 echo_reads=4 echo_meta_writes=2
+  scalar_refill_loops=4 scalar_refill_memw=128`、vector stores 94
+  （pre-critical 78）、loop counts `16,16,15,26,16`、untouched zero-fill 42、
+  `c2_disasm_audit_checks=85 fail=0 c2_disasm_audit=PASS`。
+- `.\scripts\verify.ps1 -Profile Fast`: **PASS**（total 1,037.3s、
+  PASS=10 FAIL=0 SKIP=21、host-fast-contract 944.8s）。
+- evidence: `docs/evidence/c2-body-0x0C2A6002/`（skel/audit/disasm/nm/hash/README）。
+- branch: `codex/hmx-c2-rev4-20261219`。rev3 の文書・evidence・数値は触れていない。
+
+### §79.4 境界
+
+**Phase B（Vibe の rev4 前置検証）待ち。PASS が repo に記録されるまで装置接触
+禁止。** 本節の作業では adb / gate を一度も呼んでいない。
+ラベル: `B3_R2_SYNC_UNPROVEN` 不変 / C2 は rev3 の
+`C2_PREREG_CONTRACT_FAILED` のまま / D8 `D8_NO_VIOLATION_OBSERVED` 不変。

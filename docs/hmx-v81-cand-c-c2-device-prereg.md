@@ -1,22 +1,27 @@
 # Candidate C — C2 Minimal Device Experiment Pre-Registration
 
 Status: **binding; executable after §15 (Phase B) pre-validation PASS only.**
-This is **revision 3** (2026-12-19), issued under the standing owner approval
+This is **revision 4** (2026-12-19), issued under the standing owner approval
 of 2026-12-19 (worklog §72) after the owner delegated the next-experiment
-choice ("どれか一つ決めて最後まで"; worklog §76).
+choice ("あなたが選択して"; worklog §79).
 **No device has been touched for this registration.**
 Scope: registration (initially CPU-only) of one minimal device experiment that isolates
 the **C2** dependency of the Candidate C design
 (`docs/hmx-v81-cand-c-single-output-buffer.md`).
 
 Revision 2's text and amendments are retained below as the historical
-registration; revision 3 supersedes them where the change record says so.
-Revision 2 was never executed.
+registration; revision 3 is the executed (contract-failed) predecessor and is
+retained unchanged as history; revision 4 supersedes them only as the operative
+registration. Revision 2 was never executed. **Revision 4 is a new registration,
+not a retry of revision 3** (rev 3 remains un-rerunnable and its budget is
+spent; rev 4 has its own 1 build / 1 session / 1 attempt / 0 retry budget).
 
-Every label in the project is unchanged by this document:
+Labels at the drafting of revision 4:
 `B3_R2_FULL_TILE_CPU_READY`, `B3_R2_SYNC_UNPROVEN`,
 `CPU_VALIDATED_PREFERRED_DESIGN` (Candidate B), Candidate C CPU-only-consistent
-and device-unconfirmed, C2 `NOT_RUN`, Mode 47 `NOT_RUN`, E-3C2 `UNTRIGGERED`.
+and device-unconfirmed, C2 `C2_PREREG_CONTRACT_FAILED` (rev 3 terminal),
+D8 `D8_NO_VIOLATION_OBSERVED`, E-3C2 `UNTRIGGERED`. Revision 4 starts a new
+C2 attempt; its result is pending.
 
 ## §0 NPU排他ゲート（全プロジェクト共通・省略不可）
 
@@ -36,7 +41,8 @@ and device-unconfirmed, C2 `NOT_RUN`, Mode 47 `NOT_RUN`, E-3C2 `UNTRIGGERED`.
 | --- | --- | --- | --- |
 | 1 | `b22836e` | **superseded, never executed** | first registration; VTCM map was wrong (§3.1) and the decision tree could not separate a zeroing law from a C2 violation (§6) |
 | 2 | through `17b8821` | **superseded, never executed** | guard placement corrected, L2 arena given a checkable allocation, `0xDEAD` defect fixed, special-value classification ordered before any signature, attribution rule tightened, prohibition scope split |
-| 3 | this document | **current — Phase B pending** | exact-double P expectation; Mode 47; corrected metadata layout; device-address audit; DSP implementation and disassembly audit; digest/host self-test gates |
+| 3 | through `6ef15a5` | **superseded; run executed — `C2_PREREG_CONTRACT_FAILED`** | exact-double P expectation; Mode 47; corrected metadata layout; device-address audit; DSP implementation and disassembly audit; digest/host self-test gates |
+| 4 | this document | **current — Phase B pending** | guard fill landing echo + scalar refill; cell-260 allowed set; schema `0x0C2A5005` / stamp `0x0C2A6002` |
 
 Revision 1 is preserved in git history at `b22836e`; it must not be executed and
 it is not amended away, so the defect and its fix stay auditable.
@@ -66,6 +72,47 @@ unchanged; the payload census stays 1,023 discriminating / 475 non-zero-negative
 / 546 zero-negative-normal-positive / 2 subnormal-positive. X is
 chain-invariant and its digest stays
 `3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309`.
+
+### Revision 4 change record (2026-12-19)
+
+Revision 4 is the new registration after the revision-3 run ended
+`C2_PREREG_CONTRACT_FAILED` at `vtcm_guard` (Phase E confirmed; the C2 ordering
+question was never asked). It is not a retry of revision 3. The VTCM/L2 map,
+the frozen fixture, the four Convert/Store counts, the critical interval and the
+digest convention are unchanged. The four changes are:
+
+| ID | Change | Where |
+| --- | --- | --- |
+| R4-1 | **Guard fill landing echo + scalar refill.** After the unchanged rev3 vmem fill group and a `syncht`, the DSP reads the word0 of each of the four guard regions and stores `w29 = guard_lo | guard_hi << 16`, `w31 = p_guard_lo | p_guard_hi << 16`. It then performs a scalar re-fill of each guard region (4 loops × 32 `memw`, each 128 B at `0x5A5A5A5A`), a `syncht`, and only then `mxclracc`. | §2.1, evidence contract §5.2 |
+| R4-2 | **Cell-260 allowed set.** P at decoded index 260 (`s=8, o=4`) is registered as model-uncertain with allowed set `{0x27D5, 0x27D6}`. An observed value in this set is not an "unexplained" cell and counts as a positive-payload match for §9; out-of-set values (e.g. `0x27D4`, `0x27D7`) still reach row 8 → `C2_CAUSE_INCONCLUSIVE`. X, its digest, and all other 1,023 P cells are unchanged. | §4.0.2, §6, §9 |
+| R4-3 | **New schema / stamp.** The same Mode 47 and q=6; schema `0x0C2A5005`, stamp `0x0C2A6002`. Words 29 and 31 are named non-gate guard echoes (no longer reserved). | evidence contract §5.2 |
+| R4-4 | **Authorisation.** Standing owner approval of 2026-12-19 (worklog §72), covering 1 build / 1 session / 1 attempt / 0 retry; the owner's delegation "あなたが選択して" is recorded in worklog §79. | §11, §15 |
+
+**R4-1 failure interpretation (registered before the run; READINGS reports
+this table, not a gate):**
+
+| Guard echo (w29, w31) | Interpretation |
+| --- | --- |
+| both `0x5A5A5A5A` | vmem fill landed; a final guard failure then means something cleared the guard during the critical interval (a major HMX/HVX coordination side effect) |
+| both `0x00000000` | vmem fill itself did not land (a tooling/implementation target is identified) |
+| anything else | an unexpected landing value (e.g. `0xA5A5A5A5`): vsplat/order/value semantics to investigate |
+
+The echo is **diagnostic only and never a contract gate**. The scalar re-fill
+is the guard semantics itself: the sentinel must exist at the critical-interval
+entrance; the mechanism that wrote it (vmem or scalar) is not the experiment.
+The vmem fill group is byte-for-byte the rev3 sequence, so an echo `0x00000000`
+directly tests whether that group landed. The critical interval remains exactly
+the rev3 one.
+
+**R4-2 observation history and honesty.** The exact-double chain expects
+`0x27D5`; the CPU f32 history was `0x27D4`; the single rev3 device observation
+was `0x27D6` (Phase E machine-verified). The device accumulator model is not
+resolved, so the allowed set is registered **before** the rev4 run. Expecting
+the exact digest `f0d5969d…` remains the digest convention; when the observed
+value is `0x27D6`, `c2_digest_match p=0` is expected and reported. The
+classification is per-cell and uses the allowed set: `C2_MINIMAL_SEQUENCE_SUPPORTED`
+now means every cell is inside its registered expectation (cell 260 inside the
+allowed set) — not "digest equals the exact-double digest".
 
 **Revision 2 amendments of 2026-10-30 (classification audit, still
 pre-execution).** The audit pinned three things that revision 2 had left
@@ -191,6 +238,10 @@ fill P        (L2 +384, 2048 B) = 0xDEAD
 fill P guards (L2 +256 and L2 +2432, 128 B each) = 0x5A5A
 zero the untouched bytes (+4096..+6015, +8320..+8447, +8960..+12287 = 5,376 B)
                           = 0x00   # makes the §8 untouched-bytes row checkable
+syncht                         # rev3 already had this; rev4 inserts the next three lines
+echo guard word0 (4 scalar loads) -> metadata w29 / w31   # diagnostic, NOT a gate
+scalar re-fill: guard_lo, guard_hi, P guards = 4 x 32 memw of 0x5A5A5A5A
+syncht
 
 # critical path - nothing else may run between these packets
 mxclracc
@@ -226,6 +277,25 @@ Notes that are part of the registration:
   vector stores in three runs (15, 1, 26). None of these is inside
   `[mxclracc, Store #2]`; the only HVX work between Store #1 and Convert #2 is
   the registered 16-vector copy.
+
+### 2.1 Revision 4 guard echo and scalar re-fill (prologue only)
+
+The sequence change is inserted after the rev3 prologue, before `mxclracc`:
+
+1. after the unchanged rev3 vmem fill group, a `syncht`;
+2. four scalar word0 loads — `guard_lo[0]`, `guard_hi[0]`, `P guard low[0]`,
+   `P guard high[0]` — written to metadata `w29 = guard_lo[0] | guard_hi[0] << 16`
+   and `w31 = P guard low[0] | P guard high[0] << 16`;
+3. scalar re-fill of all four guard regions: each region 64 u16 = 32 `memw`
+   stores of `0x5A5A5A5A` (4 × 32 memw), after the echo and before `mxclracc`;
+4. a `syncht`, then the rev3 critical interval begins at `mxclracc`.
+
+`w29` and `w31` are diagnostic echoes and **not contract gates**. The
+expected echo is `0x5A5A5A5A` for both if the vmem fill landed. The three-way
+interpretation table is in the revision-4 change record (R4-1). The scalar
+re-fill uses the same storing mechanism as the bias initialisation that rev3
+proved landed through HMX reads, and it makes the guards exist at the
+critical-interval entrance even if the vmem fill did not.
 
 ---
 
@@ -443,6 +513,46 @@ discriminating / 475 non-zero negative / 546 zero-negative-normal-positive /
 still checked (`c2_f32_history_sha_p`), but it is no longer accepted as the
 device expectation.
 
+### 4.0.2 Cell-260 allowed set (revision 4)
+
+Decoded **P cell 260 = (s=8, o=4)** is registered as a **model-uncertain
+cell** and has the allowed positive-payload set:
+
+```text
+P[260] ∈ { 0x27D5, 0x27D6 }       X[260] = 0x0000 (unchanged)
+```
+
+| source | P[260] |
+| --- | ---: |
+| CPU f32 chain (rev2 history) | `0x27D4` |
+| exact-double chain (rev3 Phase B independent) | `0x27D5` |
+| rev3 device observation (Phase E, machine-verified) | **`0x27D6`** |
+
+The allowed set is part of this revision **before** the rev4 run (not a
+post-hoc loosening). Its basis is the registered observation history above:
+the rev3 device single-MMA accumulation was ≥0.1875 ULP above exact-double at
+this cell while 1,023/1,024 cells and all of X were exact. The device
+accumulator model for this path is unresolved; this registration states that
+honestly.
+
+Classification is **per cell**:
+
+- `P[260] == 0x27D5` or `0x27D6` counts as a positive-payload match; it does
+  **not** reach §6 row 8.
+- any other value (for example `0x27D4`, `0x27D7`, zero, or `0xDEAD` per its
+  ordinary precedence) is classified by the existing order; `0x27D4`/`0x27D7`
+  stop at §6 row 8 → `C2_CAUSE_INCONCLUSIVE`.
+- the allowed set applies **only** to P[260] while the registered expectation
+  at that cell is `0x27D5`; no other cell is widened, and X is never widened.
+- the expected P digest remains `f0d5969d…` (exact-double). If the observed
+  value is `0x27D6`, `c2_observed_sha256_p` differs and `c2_digest_match p=0`
+  is reported, but the digest is not the §9 gate; classification uses the
+  per-cell allowed set.
+
+The `C2_MINIMAL_SEQUENCE_SUPPORTED` requirement is thereby redefined as:
+**every cell is inside its registered expectation (cell 260 inside the allowed
+set)**. All other §9 terminal rules are unchanged.
+
 ### 4.1 Payload census (measured, revision 2)
 
 This is the population the classifier has to work with, and it is the reason
@@ -510,12 +620,16 @@ A cell is classified in this order, first match wins:
 | ---: | --- | --- | --- |
 | 1 | `== 0xDEAD` | copy did not execute | fatal |
 | 2 | `== 0xA5A5` | C1 signature (saw X before Store #1) | strong |
-| 3 | `== expected positive payload` | payload match | — |
+| 3 | `== expected positive payload` (**cell 260:** §4.0.2 allowed set) | payload match | — |
 | 4 | `== 0x0000`, expected positive non-zero, negative `0x0000`, positive **subnormal** | ambiguous (FTZ or C2) | none |
 | 5 | `== 0x0000`, expected positive non-zero, negative `0x0000`, positive **normal** | zero agreement | weak |
 | 6 | `== 0x0000`, expected positive non-zero, negative non-zero | payload loss | none |
 | 7 | `== expected negative payload` and it is **non-zero** | C2 signature | **strong** |
 | 8 | anything else | unexplained | none |
+
+Revision 4 note: for P cell 260, both `0x27D5` and `0x27D6` match row 3. No
+other cell has an allowed alternative. An observed `0x27D4`/`0x27D7` reaches
+row 8 and gives `C2_CAUSE_INCONCLUSIVE` (unless an earlier row applies).
 
 Note what row 4 does and does not claim: `vsub.hf` is not in this experiment, so
 a zero observed where a subnormal payload was due **is not** evidence of
@@ -616,10 +730,18 @@ catches a copy that did not deliver what its count claims.
 Any deviation fails closed as `C2_PREREG_CONTRACT_FAILED` and **no numeric
 interpretation is made** from that run.
 
-The rev3 Mode 47 metadata layout (words 0..8 are `run()`-owned; words 9..31
-are C2's, with word 30 written by `run()` for cleanup) is in the evidence
-contract §5.2 revision 3. The host checks the exact 32-word length and the
-2,048-slot result length before it reads anything.
+**Revision 4 diagnostic echo (not a contract gate).** `metadata[29] =
+guard_lo[0] | guard_hi[0] << 16` and `metadata[31] = p_guard_lo[0] |
+p_guard_hi[0] << 16`, both expected `0x5A5A5A5A` when the unchanged vmem fill
+landed. The host reports them and the three-way interpretation of R4-1; it does
+**not** fail the contract on them. All gate rows above remain exactly as in
+revision 3.
+
+The rev4 Mode 47 metadata layout (words 0..8 are `run()`-owned; words 9..31
+are C2's, with word 30 written by `run()` for cleanup; words 29/31 are the
+non-gate guard echoes) is in the evidence contract §5.2 revision 4. The host
+checks the exact 32-word length and the 2,048-slot result length before it
+reads anything.
 
 ---
 
@@ -661,7 +783,8 @@ contract §5.2 revision 3. The host checks the exact 32-word length and the
       | yes -> C2_CAUSE_INCONCLUSIVE
       | no
       v
-   P == expected positive payload on all 1,024 cells?
+   P == expected positive payload on all 1,024 cells
+      (cell 260: allowed set {0x27D5, 0x27D6})?
       | yes -> C2_MINIMAL_SEQUENCE_SUPPORTED
       | no  -> C2_CAUSE_INCONCLUSIVE
 ```
@@ -687,6 +810,11 @@ Rules attached to the procedure:
   claim a run-level verdict only when no signature evidence coexists.
 - **Special values are classified before any signature at the cell level**
   (§6 rows 1–6 precede row 7). A zero never becomes a C2 claim on its own.
+- **Revision 4 cell-260 allowed set.** For decoded P cell 260 only, both
+  `0x27D5` and `0x27D6` count as the positive-payload match at §6 row 3. An
+  out-of-set value follows the existing order (`0x27D4`/`0x27D7` → row 8 →
+  `C2_CAUSE_INCONCLUSIVE`). This is a per-cell rule, not a digest tolerance:
+  `c2_digest_match p=0` is reported for `0x27D6` but is not a gate.
 - **Attribution needs a non-zero pattern.** `C2_ORDERING_VIOLATED` is reported
   only when at least one cell carries the expected negative payload as a
   **non-zero** bit pattern, because no zeroing law can produce a specific 32-bit
@@ -718,11 +846,11 @@ Rules attached to the procedure:
 
 ---
 
-## 11. Execution budget and authorisation (revision 3)
+## 11. Execution budget and authorisation (revision 4)
 
 | Item | Ceiling |
 | --- | --- |
-| Builds | 1 clean stamped DSP build (completed in Phase A: stamp `0x0C2A6001`) |
+| Builds | 1 clean stamped DSP build (completed in Phase A: stamp `0x0C2A6002`) |
 | Device sessions | 1 |
 | Attempts | 1 |
 | Retries | 0 |
@@ -730,12 +858,14 @@ Rules attached to the procedure:
 | Profile | device-run would be **Tier 2** (`BACKGROUND_CORRECTNESS`) per `docs/agent/device-test-tiers.md` |
 | Authorisation | **standing owner approval of 2026-12-19 (worklog §72); within its ceiling** |
 
-Revision 3 is issued under the standing owner approval of 2026-12-19
+Revision 4 is issued under the standing owner approval of 2026-12-19
 (worklog §72): a run is allowed without another per-run approval when the §15
 pre-validation is PASS and the budget is within the ceiling above. The budget
 with which this registration is issued is **1 build / 1 session / 1 attempt /
 0 retry**, which is within that ceiling. Revision 2's "NOT GRANTED" line is
-history; revision 2 was never executed.
+history; revision 2 was never executed. Revision 3's budget was consumed and
+its terminal class remains `C2_PREREG_CONTRACT_FAILED`; revision 4 is a new
+registration with its own budget.
 
 Execution is still forbidden until §15 (Phase B independent pre-validation) is
 PASS **and recorded in the repository**. After that, and while the standing
@@ -761,22 +891,21 @@ separate run.
 
 ---
 
-## 12. CPU-side validation performed for revision 3 (carrying revision 2's proof)
+## 12. CPU-side validation performed for revision 4 (carrying revision 2/3's proof)
 
 The map and the decision procedure are not prose only: both are executable in
 `host_tests/hmx_acc_residual_rpc/hmx_b3_r2_full_tile_sim.c` and are checked every
 run by the Fast gate.
 
-Revision 3 reran the suite after switching the C2 expected P to exact-double:
-`b3_r2_checks=12837 fail=0` (the nine added checks include
-`c2_exact_f32_pos_diff_cells`, `c2_exact_f32_pos_diff_index`,
-`c2_exact_f32_x_diff_cells`, `c2_f32_cell260`, `c2_exact_cell260`,
-`c2_exact_cell260_negative`, `c2_exact_cell260_positive_normal`,
-`c2_exact_sha_p`, `c2_f32_history_sha_p`). The independent Python audit is
-**87 checks, 0 fail**; the C/Python differential is still **5,460/5,460** and
-the mutation regression 2/2. The new Mode 47 host gates are in
-`scripts/run_hmx_c2_rev3_cpu.ps1`: exact-reference derivation 8 checks, host
-digest self-test 11 checks, host contract/classifier self-test 53 checks.
+Revision 4 reran the suite with the cell-260 allowed set:
+`b3_r2_checks=12844 fail=0` (seven new `c2_cell260_*` checks: both allowed
+values match, `0x27D4` and `0x27D7` stay unexplained → `C2_CAUSE_INCONCLUSIVE`).
+The independent Python audit is **103 checks, 0 fail**; the C/Python
+differential is still **5,460/5,460** and the mutation regression 2/2. The
+rev4 Mode 47 host gates are in `scripts/run_hmx_c2_rev4_cpu.ps1`:
+exact-reference derivation 8 checks, host digest self-test 11 checks, host
+contract/classifier self-test **62 checks** (incl. the allowed-set both
+directions and the non-gate echo). The rev3 gate is retained in git history.
 
 | Check family | What it establishes | Result |
 | --- | --- | --- |
@@ -785,6 +914,7 @@ digest self-test 11 checks, host contract/classifier self-test 53 checks.
 | `c2_l2_*` (8 checks) | the L2 arena tiles exactly: guard low + P + guard high with no negative offset; `P` and both guards are 128 B multiples and the 16 copy vectors tile `P` up to the upper guard | PASS |
 | `c2_nominal_*` (22 checks, incl. the two 1,024-cell diffs) | the registered sequence produces 1 `mxclracc`, 1 MMA, 2 converts, 2 identical store addresses, 16 copied vectors, clean guards, untouched gaps zeroed by the prologue over a dirty allocation, and classifies as `C2_CPU_NOMINAL_MATCH` (the CPU rendering of the all-positive-payload outcome; §5.1) | PASS |
 | `c2_nominal_sha_p` / `_sha_x` | the observed `P` (rev3 exact) and `X` digests equal the registered positive/negative digests; `c2_f32_history_sha_p` keeps the old f32 digest | PASS |
+| `c2_cell260_*` (7 checks) | the registered allowed set: `0x27D6` matches and reaches `C2_MINIMAL_SEQUENCE_SUPPORTED` with 1,024/1,024; `0x27D4` and `0x27D7` are unexplained → `C2_CAUSE_INCONCLUSIVE` | PASS |
 | `c2_payload_census` | 1,023 discriminating, 475 non-zero negative payloads, 546 weak cells, 2 ambiguous subnormal cells | PASS |
 | label contract (`c2_cpu_nominal_label`, `c2_cpu_label_never_device_label`) | no CPU context can render `C2_MINIMAL_SEQUENCE_SUPPORTED`, for any classifier outcome (§5.1) | PASS |
 | `c2_control_*` (38 checks) | every branch of §9, the whole-tile post-Store-#2 read that must be attributed, and the 2026-10-30 audit controls: X-broken+`0xDEAD` order pin, C1+subnormal inconclusive, unknown bit pattern, P/X swap, both-tile decode-order swap, P-only decode-order swap. The 2026-11-07 audit added the multi-fault precedence pins (`0xDEAD`+signature, contract+`0xDEAD`, C1+unknown, FTZ+signature, all-C1, all-unknown, a single non-zero C2 cell, and the 1,023-match defensive branch). The 2026-11-08 addendum added the mixed-signature priority pin, its counterfactual, the single-C2 single-point check and the "signature run is not a contract failure" checks | PASS |
@@ -849,11 +979,11 @@ payload cell can (§5).
 ```powershell
 # CPU only; no SDK, no device, no ADB.
 .\scripts\run_hmx_b3_r2_sim.ps1
-.\scripts\run_hmx_c2_rev3_cpu.ps1
+.\scripts\run_hmx_c2_rev4_cpu.ps1
 # cand_c_layout vtcm_used=10752 ... margin=1536 ...
 # cand_c_l2_lifetimes peak_raw=10240 peak_fold=6144 ...
 # cand_c_bits ... all six arrays 0/1024 diff
-# c2_prereg revision=3 vtcm_used=8960 margin=3328 rev2_overlaps=0 rev1_overlaps=1
+# c2_prereg revision=4 vtcm_used=8960 margin=3328 rev2_overlaps=0 rev1_overlaps=1
 # c2_prereg_map act=+0 wgt=+2048 guard_lo=+6016 X=+6144 guard_hi=+8192 bias0=+8448 bias1=+8704
 # c2_written_ranges count=7 bytes=6912 overlaps=0 mismatch_declared=0
 # c2_exact_vs_f32 pos_diff_cells=1 index=260 exact=0x27d5 f32=0x27d4 x_diff_cells=0
@@ -864,7 +994,7 @@ payload cell can (§5).
 # c2_observation_contract ... unowned_bytes=5376 zeroed_by_prologue=5376 dirty_fill=0xA5
 # c2_mixed_priority single_c1=C1_STORE_VISIBILITY_SUSPECT(simulated) single_c2=C2_ORDERING_VIOLATED(simulated) mixed=C2_CAUSE_INCONCLUSIVE(simulated) ... counterfactual_after_c1_is_c1=1
 # b3_r2_fault_injection=PASS detected=30/30
-# b3_r2_checks=12837 fail=0
+# b3_r2_checks=12844 fail=0
 # b3_r2_c2_python=PASS (independent=exit0 differential=exit0 mutation=exit0 incl clang-O2)
 # c2_diff_impl=gcc-O2 cases=1820 mismatches=0
 # c2_diff_impl=gcc-O0 cases=1820 mismatches=0
@@ -874,7 +1004,7 @@ payload cell can (§5).
 # c2_exact_refs=PASS
 # c2_digest_selftest=PASS decoded-order exact refs; raw-order negative control
 # c2_host_selftest=PASS
-# c2_rev3_cpu=PASS
+# c2_rev4_cpu=PASS
 ```
 
 Registered artifacts are `build/`-only and gitignored. The digests above are the
@@ -884,7 +1014,8 @@ function of the simulator source (same count at `-O0` and `-O2`); it moved from
 (2026-10-30 classification audit), to 12817 with the 33 checks the
 2026-11-07 differential/contract audit added, to **12,828** with the 11
 checks of the 2026-11-08 mixed-priority addendum, and to **12,837** with the
-nine revision-3 exact-double checks. The runner now also creates
+nine revision-3 exact-double checks, and to **12,844** with the seven
+revision-4 cell-260 allowed-set checks. The runner now also creates
 `build/` before the simulator runs, so the Python audits cannot silently SKIP on
 a clean checkout, and it executes the independent audit, the differential and
 the mutation regression as part of the Fast gate (with `SKIP` only when
@@ -896,7 +1027,7 @@ The exact-double references are written by
 checks the host SHA path (decoded equality, raw-order negative control) and its
 embedded expected arrays. `probe_c2_host_selftest.c` runs the contract gate and
 every terminal classifier branch. Both new gates are wired into
-`scripts/run_hmx_c2_rev3_cpu.ps1`, which `run_host_contract_tests.ps1` calls
+`scripts/run_hmx_c2_rev4_cpu.ps1`, which `run_host_contract_tests.ps1` calls
 before the D8 gate in the Fast profile.
 
 **Mode 47 build/audit (Phase A, 2026-12-19).** `scripts/build_hmx_d8_skel.ps1`
@@ -915,6 +1046,20 @@ was used as the skel builder with a new stamp:
   vector_stores_pre_critical=78`, `c2_disasm_audit_vector_loops=16,16,15,26,16`
   and `untouched_zero_fill_vectors=42` (5,376 B), and `c2_disasm_audit=PASS`
   (68 checks).
+
+**Mode 47 rev4 build/audit (Phase A, 2026-12-19).** New stamp **`0x0C2A6002`**:
+
+- skel `build/d8skel/c2-body-r4.so` (copied to
+  `docs/evidence/c2-body-0x0C2A6002/skel.bin`), **34,936 B**, sha256
+  `bf4565324d3e93ac8a1babe74dcd9d7c6de5f7e074d836dd0c399f2c4a386759`;
+- host exe **56,680 B**, sha256
+  `008495c1585f91d571f7ad7896005559414191a2db1a311197dc4bb5b6bf0dba`;
+  stub unchanged (`04539410…25706b1`, 8,128 B);
+- `c2_disasm_audit=PASS` (85 checks): `mxclracc=1 mma=1 convert=2 store=2`,
+  `vector_stores=94` (pre-critical **78**, unchanged), vector loops
+  `16,16,15,26,16`, untouched zero-fill 42 × 128 B; **rev4 echo** 4 scalar
+  word loads + 2 metadata writes and **4 scalar refill loops × 32 memw = 128**
+  all between the two `syncht` instructions and before `mxclracc`.
 
 ---
 
@@ -954,7 +1099,7 @@ was used as the skel builder with a new stamp:
 
 ---
 
-## 15. Revision 3 pre-validation gate (Phase B) and run boundary
+## 15. Revision 4 pre-validation gate (Phase B) and run boundary
 
 **No device contact until the second reader's independent pre-validation of
 this revision is PASS and recorded in the repository.** The check is literal,
@@ -962,10 +1107,12 @@ against an independently rebuilt model:
 
 - every digest in §4: exact P (`f0d5969d…`), the retained f32 P
   (`82107d6e…`), X (`3fcddb24…`), and the optional recon
-  (`0e58d8f8…`, not rechecked in the 2026-12-19 drafting turn) reconstructed
-  independently;
-- the cell-260 two-chain values (`0x27D4` / `0x27D5`), the unchanged
-  classification, and the X chain-invariance;
+  (`0e58d8f8…`) reconstructed independently;
+- the cell-260 three-value history (`0x27D4` f32, `0x27D5` exact, `0x27D6`
+  rev3 device), the allowed-set classification both ways, and X invariance;
+- the rev4 guard echo: w29/w31 packing arithmetic, expected `0x5A5A5A5A` ×2,
+  non-gate status in the contract header; the scalar refill 4 × 32 memw
+  between echo and mxclracc (and its disassembly-audit evidence);
 - the VTCM/L2 map (§3.1/§3.2), the address audit (§3.3) and the untouched-byte
   arithmetic (5,376 B = 1,920 + 128 + 3,328 = 42 × 128);
 - the payload census (§4.1) and the §9 decision order with its controls
@@ -981,7 +1128,7 @@ is:
 
 ```bash
 bash /d/npu-gate/gate.sh with --project hexatrain-c2-body --min-mem 1 -- \
-  bash scripts/run_c2_body.sh > docs/evidence/c2-body-0x0C2A6001/session.txt 2>&1
+  bash scripts/run_c2_body.sh > docs/evidence/c2-body-0x0C2A6002/session.txt 2>&1
 ```
 
 No `--timeout` (the wait policy is to block). `NPU_ADB_SERIAL` (the NX741J

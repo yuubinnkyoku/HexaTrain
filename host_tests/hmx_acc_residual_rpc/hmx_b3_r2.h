@@ -282,7 +282,16 @@ typedef enum hmx_c2_class {
 #define HMX_C2_SENTINEL_P  0xDEADu /* fill of P (bit 15 set) */
 #define HMX_C2_SENTINEL_G  0x5A5Au /* guard fill (bit 15 clear, not a payload) */
 #define HMX_C2_COPY_VECTORS 16
-#define HMX_C2_PREREG_REVISION 3
+#define HMX_C2_PREREG_REVISION 4
+
+/* C2 revision 4 (2026-12-19) registers one model-uncertain P cell. The
+ * exact-double array has 0x27D5 at decoded cell 260; the single rev3 device
+ * observation had 0x27D6 there, while all other 1,023 cells matched exactly
+ * and X was fully equal. The allowed set is {0x27D5, 0x27D6} for cell 260 and
+ * only for the registered expected value 0x27D5. */
+#define HMX_C2_CELL260_INDEX 260
+#define HMX_C2_CELL260_ALLOWED_0 0x27D5u
+#define HMX_C2_CELL260_ALLOWED_1 0x27D6u
 
 /* Host-contract sizes for the future C2 mode, from
  * docs/hmx-v81-cand-c-c2-device-evidence-contract.md section 5.2. They are

@@ -375,6 +375,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     （`mxclracc=1 mma=1 convert=2 store=2`）。予算は 1 build / 1 gate /
     1 session / 1 identity / 1 run / 0 retry を消費。raw evidence:
     [c2-body-0x0C2A6001/READINGS.md](evidence/c2-body-0x0C2A6001/READINGS.md)。
+  - **次実験は C2 rev 4（再登録）に決定（2026-12-19、所有者委任
+    「あなたが選択して」、worklog §79）。** rev3 の `C2_PREREG_CONTRACT_FAILED`
+    を受け、① ガード fill 着地 echo（w29/w31、非ゲート）+ スカラー再 fill
+    4×32 memw、② cell 260 許容集合 `{0x27D5,0x27D6}` を登録。Mode 47 のまま
+    schema `0x0C2A5005` / stamp `0x0C2A6002`。**Phase A 完了、Phase B 待ち、
+    装置未接触。** rev4 は rev3 の再実行ではない（rev3 は再実行禁止）。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

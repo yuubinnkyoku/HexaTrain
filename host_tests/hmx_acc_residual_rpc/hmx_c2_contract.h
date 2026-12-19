@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// C2 minimal device experiment — revision 3 machine-readable contract.
+// C2 minimal device experiment — revision 4 machine-readable contract.
 //
-// docs/hmx-v81-cand-c-c2-device-prereg.md (revision 3) and its evidence
+// docs/hmx-v81-cand-c-c2-device-prereg.md (revision 4) and its evidence
 // contract. Mode 47; q is fixed to 6. The shared run() wrapper owns
 // metadata[0..8]; this experiment writes metadata[9..31]. Word 30 (cleanup)
 // is written by run() after the handler, as in Mode 46.
@@ -20,7 +20,7 @@
 
 #define HMX_C2_MODE 47
 #define HMX_C2_Q 6
-#define HMX_C2_SCHEMA 0x0C2A5004u
+#define HMX_C2_SCHEMA 0x0C2A5005u
 
 /* The shared run() gate accepts q=6..10. This experiment has one fixed
  * fixture and accepts only q=6 (the mode-45/46 convention for fixed fixtures).
@@ -68,6 +68,12 @@
 #define HMX_C2_SENTINEL_P 0xDEADu
 #define HMX_C2_SENTINEL_G 0x5A5Au
 
+/* Revision 4 guard-fill landing echo. w29 and w31 are diagnostic only: they
+ * are never contract gates. They hold the word0 value of the two VTCM guards
+ * and of the two L2 guards, read after the rev3 vmem fills and before the
+ * scalar re-fill. Expected for an intact vmem fill: 0x5A5A5A5A in both. */
+#define HMX_C2_GUARD_ECHO_EXPECTED 0x5A5A5A5Au
+
 /* FNV-1a 32 of the packed operand tiles (PRM layout) and of the last 128 B of
  * the packed W tile. The two operand values equal the D8-mode FNVs because
  * a_plain == ahi and w_plain == whi for this frozen fixture. */
@@ -98,9 +104,9 @@ enum hmx_c2_meta_index {
   HMX_C2_META_ADDRESS_GATE = 26,  /* bit0 base, bit1 offsets, bit2 extents */
   HMX_C2_META_FNV_ACT = 27,
   HMX_C2_META_FNV_WGT = 28,
-  HMX_C2_META_RESERVED_29 = 29,
+  HMX_C2_META_GUARD_ECHO_VTCM = 29, /* non-gate echo: guard_lo|guard_hi word0 */
   HMX_C2_META_CLEANUP = 30,       /* run() writes this after the handler */
-  HMX_C2_META_RESERVED_31 = 31
+  HMX_C2_META_GUARD_ECHO_L2 = 31    /* non-gate echo: p_guard_lo|p_guard_hi word0 */
 };
 
 /* Shared run()-owned generic words (read by the contract gate, never written
@@ -395,9 +401,10 @@ static inline hmx_c2_contract_t hmx_c2_contract_check(
   c.cleanup_ok = meta[HMX_C2_META_CLEANUP] == 0;
   if (!c.cleanup_ok) { c.first_bad = "cleanup"; return c; }
 
-  c.reserved_ok = meta[HMX_C2_META_RESERVED_29] == 0 &&
-                  meta[HMX_C2_META_RESERVED_31] == 0;
-  if (!c.reserved_ok) { c.first_bad = "reserved"; return c; }
+  /* Revision 4 has no reserved words: w29/w31 are named diagnostic echoes.
+   * They are deliberately NOT a contract gate; only READINGS interprets them
+   * (the three-way failure taxonomy of revision 4). */
+  c.reserved_ok = 1;
 
   c.all_ok = 1;
   c.first_bad = "ok";

@@ -1,0 +1,5 @@
+c2_disasm_audit_rev4 echo_reads=4 echo_meta_writes=2 scalar_refill_loops=4 scalar_refill_memw=128
+c2_disasm_audit_counts mxclracc=1 mma=1 convert=2 store=2 vector_stores=94 vector_stores_pre_critical=78
+c2_disasm_audit_vector_loops=16,16,15,26,16 direct_stores=5 untouched_zero_fill_vectors=42
+c2_disasm_audit_checks=85 fail=0
+c2_disasm_audit=PASS

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// CPU-only self-test for the C2 revision 3 host contract and classifier.
+// CPU-only self-test for the C2 revision 4 host contract and classifier.
 // It drives the exact functions probe_host.c calls (contract check, host
 // observation census, host classifier) with synthetic metadata/slots, so a
 // defect is found before the single registered device session is spent.
@@ -71,7 +71,7 @@ static int classify_slots(const int *slots) {
 }
 
 int main(void) {
-  const unsigned build_id = 0x0C2A6001u;
+  const unsigned build_id = 0x0C2A6002u;
   int m[HMX_C2_METADATA_LEN];
   int t[HMX_C2_METADATA_LEN];
   int slots[HMX_C2_RESULT_SLOTS];
@@ -89,6 +89,24 @@ int main(void) {
   check(HMX_C2_USED_BYTES == 8960, "vtcm_used_8960");
   check(HMX_C2_UNOWNED_BYTES == 5376, "untouched_bytes_5376");
   check(HMX_C2_ADDRESS_GATE_PASS == 0x1F, "address_gate_expected_0x1F");
+  check(HMX_C2_GUARD_ECHO_EXPECTED == 0x5A5A5A5Au,
+        "guard_echo_expected_0x5a5a5a5a");
+  check(HMX_C2_CELL260_INDEX == 260 &&
+            HMX_C2_CELL260_ALLOWED_0 == 0x27D5u &&
+            HMX_C2_CELL260_ALLOWED_1 == 0x27D6u,
+        "cell260_allowed_set");
+
+  /* w29/w31 are non-gate echoes: even wrong/zero echo values must not fail
+   * the contract. */
+  memcpy(t, m, sizeof(t));
+  t[HMX_C2_META_GUARD_ECHO_VTCM] = 0;
+  t[HMX_C2_META_GUARD_ECHO_L2] = 0;
+  c = hmx_c2_contract_check(t, HMX_C2_METADATA_LEN, HMX_C2_Q, build_id);
+  check(c.all_ok, "guard_echo_zero_is_not_a_contract_gate");
+  t[HMX_C2_META_GUARD_ECHO_VTCM] = 0x12345678;
+  t[HMX_C2_META_GUARD_ECHO_L2] = 0x7FFFFFFF;
+  c = hmx_c2_contract_check(t, HMX_C2_METADATA_LEN, HMX_C2_Q, build_id);
+  check(c.all_ok, "guard_echo_odd_values_are_not_a_contract_gate");
 
   /* One-field mutations must all fail closed. */
 #define MUTATE(idx, val, tag) do { \
@@ -128,7 +146,6 @@ int main(void) {
   MUTATE(HMX_C2_META_CLEANUP, 14008, "reject_cleanup");
   MUTATE(HMX_C2_META_FNV_ACT, 0x12345678, "reject_fnv_act");
   MUTATE(HMX_C2_META_FNV_WGT, 0x12345678, "reject_fnv_wgt");
-  MUTATE(HMX_C2_META_RESERVED_31, 1, "reject_reserved");
   MUTATE(0, 0x12345678, "reject_generic_magic");
   MUTATE(4, 1, "reject_power");
   MUTATE(6, 1, "reject_lockb");
@@ -149,6 +166,26 @@ int main(void) {
         "classifier_nominal_supported");
   check(hmx_c2_classify_host(&o, 0) == HMX_C2_HOST_CLASS_CONTRACT_FAILED,
         "classifier_contract_failed_first");
+
+  /* Revision 4 allowed set for decoded cell 260. In-set alternative is a
+   * match; out-of-set neighbors stay unexplained. */
+  nominal_slots(slots);
+  slots[HMX_C2_CELL260_INDEX] = (int)HMX_C2_CELL260_ALLOWED_1;
+  hmx_c2_observe_host(slots, &o);
+  check(o.payload_match_cells == 1024 && o.unknown_cells == 0,
+        "cell260_allowed_alternative_counts_as_match");
+  check(classify_slots(slots) == HMX_C2_HOST_CLASS_SUPPORTED,
+        "cell260_allowed_alternative_supported");
+  slots[HMX_C2_CELL260_INDEX] = (int)(HMX_C2_CELL260_ALLOWED_0 - 1);
+  hmx_c2_observe_host(slots, &o);
+  check(o.unknown_cells == 1, "cell260_0x27d4_is_unexplained");
+  check(classify_slots(slots) == HMX_C2_HOST_CLASS_CAUSE_INCONCLUSIVE,
+        "cell260_0x27d4_is_inconclusive");
+  slots[HMX_C2_CELL260_INDEX] = (int)(HMX_C2_CELL260_ALLOWED_1 + 1);
+  hmx_c2_observe_host(slots, &o);
+  check(o.unknown_cells == 1, "cell260_0x27d7_is_unexplained");
+  check(classify_slots(slots) == HMX_C2_HOST_CLASS_CAUSE_INCONCLUSIVE,
+        "cell260_0x27d7_is_inconclusive");
 
   for (i = 0; i < HMX_B3_R2_CELLS; ++i) {
     if (strong < 0 && hmx_c2_expected_p[i] != hmx_c2_expected_x[i] &&

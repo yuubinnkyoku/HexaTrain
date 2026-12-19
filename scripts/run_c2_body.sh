@@ -1,7 +1,7 @@
 #!/bin/bash
-# C2 minimal device experiment (Mode 47, revision 3) — stamp 0x0C2A6001.
+# C2 minimal device experiment (Mode 47, revision 4) — stamp 0x0C2A6002.
 #
-# Binding pre-registration: docs/hmx-v81-cand-c-c2-device-prereg.md (rev3).
+# Binding pre-registration: docs/hmx-v81-cand-c-c2-device-prereg.md (rev4).
 # One gate acquisition, one session, one identity call, ONE body run, retry 0.
 # All adb calls use -s "$EP". The gate is started with NPU_ADB_SERIAL (the
 # §3a endpoint-selection convention); no adb call is made outside the gate.
@@ -9,7 +9,7 @@
 # Invocation (after Phase B PASS and with standing approval in force):
 #
 #   bash /d/npu-gate/gate.sh with --project hexatrain-c2-body --min-mem 1 -- \
-#     bash scripts/run_c2_body.sh > docs/evidence/c2-body-0x0C2A6001/session.txt 2>&1
+#     bash scripts/run_c2_body.sh > docs/evidence/c2-body-0x0C2A6002/session.txt 2>&1
 #
 # No --timeout: the wait policy is to block until acquired.
 # This script always writes section-6 evidence, also when a stop rule ends the
@@ -19,15 +19,15 @@ export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WT="$(cd "$SCRIPT_DIR/.." && pwd -W 2>/dev/null || pwd)"
-STAMP="0x0C2A6001"
-SKEL="$WT/build/d8skel/c2-body.so"
+STAMP="0x0C2A6002"
+SKEL="$WT/build/d8skel/c2-body-r4.so"
 HOSTEXE="$WT/build/c2host/hexatrain_hmx_acc_residual_test"
 STUB="$WT/build/c2host/libhexatrain_hmx_acc_residual.so"
-EXPECT_SHA="a2458f601f3a7eebf5bc85269444f7e24826dab3e6a62505844623e6446e555f"
-EXPECT_HOST_SHA="36dd6e097ba4f093b6d7b76268db26e26311aed1c0e4c114c83971e8d9364e50"
+EXPECT_SHA="bf4565324d3e93ac8a1babe74dcd9d7c6de5f7e074d836dd0c399f2c4a386759"
+EXPECT_HOST_SHA="008495c1585f91d571f7ad7896005559414191a2db1a311197dc4bb5b6bf0dba"
 EXPECT_STUB_SHA="045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1"
 EVID="$WT/docs/evidence/c2-body-$STAMP"
-DEVDIR="/data/local/tmp/c2"
+DEVDIR="/data/local/tmp/c2r4"
 DEV_EVID="$DEVDIR/evidence/c2-body-$STAMP"
 PROJECT="hexatrain-c2-body"
 TARGET_SERIAL="${NPU_ADB_SERIAL:-}"

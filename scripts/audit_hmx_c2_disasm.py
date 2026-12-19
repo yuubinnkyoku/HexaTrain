@@ -3,7 +3,7 @@
 
 Reads the hexagon-llvm-objdump text for run_mode47_c2_one_trial,
 hmx_c2_build_operands, hmx_c2_pack_tile (and a hexagon-nm -S file) and applies
-the rev3 section-6 audit to the actual object. CPU only.
+the rev4 section-6 audit to the actual object. CPU only.
 """
 
 import argparse
@@ -50,6 +50,53 @@ def is_cvt(text):
 
 def is_mxstore(text):
     return re.search(r"mxmem\([^)]*\)\s*=\s*cvt", text) is not None
+
+
+def is_memw_store(text):
+    return re.search(r"memw\([^)]*\)\s*=", text) is not None
+
+
+def all_immediate_loops(ins):
+    """All loop0 constructs with an immediate count, incl. memw-only loops."""
+    out = []
+    addr_to_i = {a: i for i, (a, _t) in enumerate(ins)}
+    for i, (addr, text) in enumerate(ins):
+        m = re.search(r"loop0\(0x([0-9a-fA-F]+),#0x([0-9a-fA-F]+)\)", text)
+        if not m:
+            continue
+        target = int(m.group(1), 16)
+        count = int(m.group(2), 16)
+        end = None
+        for j in range(i + 1, len(ins)):
+            if ":endloop0" in ins[j][1]:
+                end = j
+                break
+        if end is None:
+            check(False, "unterminated_loop_0x%x" % addr)
+            continue
+        body_start = addr_to_i.get(target, i + 1)
+        out.append(dict(start=i, target=target, count=count, end=end,
+                        body_start=body_start,
+                        vstores=[k for k in range(body_start, end + 1)
+                                 if is_vstore(ins[k][1])],
+                        vloads=[k for k in range(body_start, end + 1)
+                                if is_vload(ins[k][1])],
+                        memw=[k for k in range(body_start, end + 1)
+                              if is_memw_store(ins[k][1])]))
+    return out
+
+
+def pc_relative_targets(ins):
+    out = set()
+    for i, (addr, text) in enumerate(ins):
+        m = re.search(r"add\(pc,##(0x[0-9a-fA-F]+)\)", text)
+        if not m:
+            continue
+        base = addr
+        if i > 0 and "immext(" in ins[i - 1][1]:
+            base = ins[i - 1][0]
+        out.add(base + int(m.group(1), 16))
+    return out
 
 
 def loops_with_vstores(ins):
@@ -139,26 +186,41 @@ def main():
     check(rs_vals == [1, 0x1000], "rs_history_0001_1000")
 
     dst_regs = []
+    store_rt_vals = []
     for i in st:
         m = re.search(r"mxmem\((r\d+),(r\d+)\) = cvt", h[i][1])
         dst_regs.append(m.group(1) if m else None)
+        store_rt_vals.append(preceding_assign(i, m.group(2)) if m else None)
     check(len(dst_regs) == 2 and dst_regs[0] == dst_regs[1] and
           dst_regs[0] is not None, "same_store_destination_register")
     check(re.search(r"%s = add\(r17,#0x1800\)" % re.escape(dst_regs[0] or ""),
                     htext) is not None,
           "store_destination_is_vtcm_plus_6144")
-    check(htext.count("r8 = #0x700") == 2, "write_rt_0x700_both_stores")
-    check("r8 = #0x77c" in htext and "r9 = #0x7ff" in htext,
-          "mma_rt_encodings")
-    check(re.search(r"r25 = add\(r17,#0x800\)", htext) is not None and
-          "weight.hf = mxmem(r25,r9)" in htext,
-          "weight_operand_is_vtcm_plus_2048")
-    check("activation.hf = mxmem(r17,r8)" in htext,
-          "activation_operand_is_vtcm_plus_0")
+    check(store_rt_vals == [0x700, 0x700], "write_rt_0x700_both_stores")
+    act_parts = None
+    wgt_parts = None
+    if act:
+        act_parts = re.search(r"activation\.hf = mxmem\((r\d+),(r\d+)\)",
+                              h[act[0]][1])
+    if wgt:
+        wgt_parts = re.search(r"weight\.hf = mxmem\((r\d+),(r\d+)\)",
+                              h[wgt[0]][1])
+    check(act_parts is not None and wgt_parts is not None,
+          "mma_operand_fields_parse")
+    if act_parts is not None and wgt_parts is not None:
+        check(act_parts.group(1) == "r17",
+              "activation_operand_is_vtcm_plus_0")
+        check(re.search(r"%s = add\(r17,#0x800\)" %
+                        re.escape(wgt_parts.group(1)), htext) is not None,
+              "weight_operand_is_vtcm_plus_2048")
+        check(preceding_assign(act[0], act_parts.group(2)) == 0x77c,
+              "activation_rt_0x77c")
+        check(preceding_assign(wgt[0], wgt_parts.group(2)) == 0x7ff,
+              "weight_rt_0x7ff")
     check(h and "r17:16 = combine(r0,r2)" in h[0][1],
           "base_register_is_first_argument")
     call_build = [i for i, (_a, t) in enumerate(h)
-                  if "call 0x4700 <hmx_c2_build_operands>" in t]
+                  if re.search(r"call 0x[0-9a-f]+ <hmx_c2_build_operands>", t)]
     bias_loads = [i for i, (_a, t) in enumerate(h)
                   if "bias = mxmem2(" in t]
     check(len(call_build) == 1 and call_build[0] < mx[0],
@@ -224,17 +286,69 @@ def main():
     check(zero_fill == 42 and zero_fill * 128 == 5376,
           "untouched_zero_fill_42_vectors_5376_bytes")
     # The three zero-fill starts must be the actual base+constants.
-    for pat in ("r8 = add(r17,#0x1000)", "r8 = add(r17,#0x2080)",
-                "r8 = add(r17,#0x2300)"):
-        check(pat in htext, "zero_fill_start_%s" % pat.split("#")[-1].rstrip(")"))
-    for pat in ("r7 = add(r17,#0x1780)", "r6 = add(r17,#0x2000)",
-                "r5 = add(r4,#0x100)", "r3 = add(r4,#0x980)",
-                "r3 = add(r4,#0x180)", "r4 = add(pc,##0x9928)"):
-        check(pat in htext, "fill_address_%s" % pat)
-    check("r5 = ##0xdead" in htext, "P_fill_0xdead")
+    for off in ("0x1000", "0x2080", "0x2300"):
+        check(re.search(r"r\d+ = add\(r17,#%s\)" % off, htext) is not None,
+              "zero_fill_start_%s" % off)
+    for off in ("0x1780", "0x2000"):
+        check(re.search(r"r\d+ = add\(r17,#%s\)" % off, htext) is not None,
+              "fill_address_%s" % off)
+    l2_setup = re.search(r"(r\d+) = add\(pc,##0x9928\)", htext)
+    check(l2_setup is not None, "l2_arena_pc_relative_setup")
+    if l2_setup is not None:
+        l2reg = l2_setup.group(1)
+        for off in ("0x100", "0x980", "0x180"):
+            check(re.search(r"r\d+ = add\(%s,#%s\)" % (l2reg, off),
+                            htext) is not None,
+                  "fill_address_l2_%s" % off)
+    check("##0xdead" in htext, "P_fill_0xdead")
     check("r2 = #0x5a5a" in htext and "add(r2,#0x4b4b)" in htext,
           "X_fill_0xa5a5")
     check("r3 = #0x5a5a" in htext, "guard_fill_0x5a5a")
+
+    # ---- revision 4: guard fill landing echo + scalar re-fill -----------
+    all_loops = all_immediate_loops(h)
+    syncs_before_mx = [i for i, (_a, t) in enumerate(h)
+                       if "syncht" in t and i < mx[0]]
+    check(len(syncs_before_mx) == 3, "three_synchts_before_mxclracc")
+    if len(syncs_before_mx) >= 2:
+        echo_sync = syncs_before_mx[-2]
+        refill_sync = syncs_before_mx[-1]
+        check(refill_sync < mx[0], "refill_sync_before_mxclracc")
+        seg = list(range(echo_sync + 1, refill_sync))
+        memuh = [k for k in seg if "memuh(" in h[k][1]]
+        meta_writes = [k for k in seg if
+                       re.search(r"memw\(r16\+#0x(74|7c)\)", h[k][1])]
+        check(len(memuh) == 4, "echo_four_scalar_word_loads")
+        check(len(meta_writes) == 2, "echo_two_metadata_writes")
+        scalar_loops = [r for r in all_loops
+                        if echo_sync < r["start"] < refill_sync and
+                        r["count"] == 32 and r["memw"]]
+        check(len(scalar_loops) == 4,
+              "four_scalar_refill_loops_32_memw")
+        check(len([r for r in all_loops
+                   if echo_sync < r["start"] < refill_sync and r["memw"]]) == 4,
+              "only_scalar_refill_memw_loops_in_echo_segment")
+        if len(scalar_loops) == 4:
+            check(all(len(r["memw"]) == 1 for r in scalar_loops),
+                  "one_memw_store_per_scalar_loop")
+            check(sum(r["count"] for r in scalar_loops) == 128,
+                  "scalar_refill_128_memw")
+            first_store = min(min(r["memw"]) for r in scalar_loops)
+            check(meta_writes and first_store > max(meta_writes),
+                  "echo_before_scalar_refill")
+            check(all(r["end"] < refill_sync for r in scalar_loops),
+                  "scalar_refill_ends_before_syncht")
+        pre_vmem_before_echo = sum(
+            r["count"] for r in vloops
+            if r["vstores"] and r["start"] < echo_sync) + \
+            sum(1 for i in range(echo_sync) if is_vstore(h[i][1]) and
+                i not in covered)
+        check(pre_vmem_before_echo == 78,
+              "pre_critical_vmem_stores_still_78_before_echo")
+        print("c2_disasm_audit_rev4 echo_reads=%d echo_meta_writes=%d "
+              "scalar_refill_loops=%d scalar_refill_memw=%d"
+              % (len(memuh), len(meta_writes), len(scalar_loops),
+                 sum(r["count"] for r in scalar_loops)))
 
     # ---- prologue operand packs (two separate pack loops) --------------
     bl = loops_with_vstores(b)
@@ -246,12 +360,12 @@ def main():
     check(len(plv) == 1 and plv[0]["count"] == 16 and
           len(plv[0]["vstores"]) == 1, "second_pack_16_vectors")
     check("r0 = add(r3,#0x800)" in btext, "tail_call_destination_wgt_2048")
-    check("jump 0x4b80 <hmx_c2_pack_tile>" in btext,
+    check(re.search(r"jump 0x[0-9a-f]+ <hmx_c2_pack_tile>", btext)
+          is not None,
           "tail_call_reaches_pack_tile")
     check("v0 = vmem(r1++#0x1)" in ptext and
           "vmem(r0+#0x0) = v0" in ptext, "pack_tile_load_store_form")
-    check(("r16 = add(r17,#0x0)" in btext or
-           "r17 = add(pc,##0x1c50)" in btext), "fixture_source_setup_present")
+    check(bool(pc_relative_targets(b)), "fixture_source_setup_present")
 
     # ---- object symbol data (pack source + L2 arena alignment) --------
     syms = {}
@@ -272,6 +386,16 @@ def main():
           "wgt_local_size_2048")
     check(syms.get("hmx_c2_l2_arena", (0, 0))[1] == 0xa00,
           "l2_arena_size_2560")
+    if syms and h and b:
+        check(syms.get("hmx_c2_l2_arena", (0, 0))[0]
+              in pc_relative_targets(h), "l2_target_matches_symbol")
+        btargs = pc_relative_targets(b)
+        check(syms.get("e3c1_x", (0, 0))[0] in btargs,
+              "fixture_input_e3c1_x_target")
+        check(syms.get("hmx_c2_act_local", (0, 0))[0] in btargs,
+              "act_local_target")
+        check(syms.get("hmx_c2_wgt_local", (0, 0))[0] in btargs,
+              "wgt_local_target")
 
     return finish(dict(total=total, pre=pre, direct=direct,
                        loops=",".join(str(x) for x in loop_counts),

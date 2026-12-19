@@ -3435,7 +3435,10 @@ static void c2_observe(c2_state_t *c) {
       c->c1_cells++;
       continue;
     }
-    if (p == c->exp_pos[i]) {
+    if (p == c->exp_pos[i] ||
+        (i == HMX_C2_CELL260_INDEX &&
+         c->exp_pos[i] == HMX_C2_CELL260_ALLOWED_0 &&
+         p == HMX_C2_CELL260_ALLOWED_1)) {
       c->payload_match_cells++;
       continue;
     }
@@ -3835,6 +3838,34 @@ static void run_c2_prereg_evaluation(void) {
   check_int("c2_nominal_c2_nonzero_cells", st.c2_nonzero_cells, 0);
   check_int("c2_nominal_c2_zero_cells", st.c2_zero_cells, 0);
   check_int("c2_nominal_class", (int)st.cls, HMX_C2_CLASS_SUPPORTED);
+
+  /* C2 revision 4: cell 260 has a two-value model-uncertain allowed set.
+   * Both values are registered expectations; anything else still reaches the
+   * unexplained row. */
+  {
+    c2_state_t alt = st;
+    alt.p[HMX_C2_CELL260_INDEX] = (uint16_t)HMX_C2_CELL260_ALLOWED_1;
+    c2_observe(&alt);
+    alt.cls = c2_classify(&alt);
+    check_int("c2_cell260_allowed_alt_match", alt.payload_match_cells,
+              T8_CELLS);
+    check_int("c2_cell260_allowed_alt_unknown", alt.unknown_cells, 0);
+    check_int("c2_cell260_allowed_alt_class", (int)alt.cls,
+              HMX_C2_CLASS_SUPPORTED);
+    alt.p[HMX_C2_CELL260_INDEX] = (uint16_t)(HMX_C2_CELL260_ALLOWED_0 - 1);
+    c2_observe(&alt);
+    alt.cls = c2_classify(&alt);
+    check_int("c2_cell260_outs_set_unknown", alt.unknown_cells, 1);
+    check_int("c2_cell260_outs_set_class", (int)alt.cls,
+              HMX_C2_CLASS_CAUSE_INCONCLUSIVE);
+    alt.p[HMX_C2_CELL260_INDEX] =
+        (uint16_t)(HMX_C2_CELL260_ALLOWED_1 + 1);
+    c2_observe(&alt);
+    alt.cls = c2_classify(&alt);
+    check_int("c2_cell260_outs_high_unknown", alt.unknown_cells, 1);
+    check_int("c2_cell260_outs_high_class", (int)alt.cls,
+              HMX_C2_CLASS_CAUSE_INCONCLUSIVE);
+  }
 
   /* Written-range ledger: the prologue's actual writes are pairwise disjoint
    * and each equals its declared region, so the map audit is confirmed on

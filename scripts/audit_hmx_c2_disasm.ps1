@@ -1,7 +1,7 @@
 # Static disassembly audit wrapper for the C2 (Mode 47) stamped object.
 # It calls the Python rule engine on the REAL V81 object's objdump text.
 param(
-    [string]$ObjectPath = "build\d8skel\c2-body.so",
+    [string]$ObjectPath = "build\d8skel\c2-body-r4.so",
     [string]$OutDirectory = "build\c2disasm",
     [string]$Symbol = "run_mode47_c2_one_trial"
 )

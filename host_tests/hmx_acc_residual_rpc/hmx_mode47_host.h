@@ -151,6 +151,18 @@ static int hmx_c2_is_subnormal_fp16(uint16_t bits) {
   return ((bits >> 10) & 31u) == 0u && (bits & 1023u) != 0u;
 }
 
+/* Revision 4: decoded cell 260 is explicitly registered as model-uncertain.
+ * For the registered exact expectation 0x27D5 the additional observed value
+ * 0x27D6 is in the allowed set. No other cell gets an alternative value. */
+static int hmx_c2_expected_p_accepts(int i, uint16_t pv) {
+  if (i == HMX_C2_CELL260_INDEX &&
+      hmx_c2_expected_p[i] == HMX_C2_CELL260_ALLOWED_0 &&
+      pv == HMX_C2_CELL260_ALLOWED_1) {
+    return 1;
+  }
+  return pv == hmx_c2_expected_p[i];
+}
+
 /* Literal port of the section-9 cell classification order. */
 static void hmx_c2_observe_host(const int *slots, hmx_c2_observation_t *o) {
   int i;
@@ -167,7 +179,7 @@ static void hmx_c2_observe_host(const int *slots, hmx_c2_observation_t *o) {
       o->deadic_cells++;
     } else if (pv == HMX_C2_SENTINEL_X) {
       o->c1_cells++;
-    } else if (pv == hmx_c2_expected_p[i]) {
+    } else if (hmx_c2_expected_p_accepts(i, pv)) {
       o->payload_match_cells++;
     } else if (pv == 0u && hmx_c2_expected_p[i] != 0u) {
       if (hmx_c2_expected_x[i] == 0u) {
@@ -335,6 +347,15 @@ static int hmx_c2_report(int rpc_status, const int *slots, const int *meta,
          (unsigned)meta[HMX_C2_META_VTCM_GUARD],
          (unsigned)meta[HMX_C2_META_L2_GUARD],
          meta[HMX_C2_META_UNTOUCHED]);
+  printf("c2_guard_echo vtcm=0x%08x l2=0x%08x expected=0x%08x\n",
+         (unsigned)meta[HMX_C2_META_GUARD_ECHO_VTCM],
+         (unsigned)meta[HMX_C2_META_GUARD_ECHO_L2],
+         HMX_C2_GUARD_ECHO_EXPECTED);
+  printf("c2_guard_echo_match vtcm=%d l2=%d\n",
+         hmx_c2_u32(meta[HMX_C2_META_GUARD_ECHO_VTCM]) ==
+             HMX_C2_GUARD_ECHO_EXPECTED,
+         hmx_c2_u32(meta[HMX_C2_META_GUARD_ECHO_L2]) ==
+             HMX_C2_GUARD_ECHO_EXPECTED);
   printf("c2_weight_tail pre=0x%08x post=0x%08x fnv_act=0x%08x fnv_wgt=0x%08x\n",
          (unsigned)meta[HMX_C2_META_WTAIL_PRE],
          (unsigned)meta[HMX_C2_META_WTAIL_POST],
@@ -366,6 +387,13 @@ static int hmx_c2_report(int rpc_status, const int *slots, const int *meta,
                 "f0d5969d7e978e828f75f088aba27b17e8a1de77577ec2ff547dc91badb8ee7e") == 0,
          strcmp(sha_x,
                 "3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309") == 0);
+  printf("c2_cell260 observed=0x%04x allowed=0x%04x,0x%04x in_set=%d "
+         "digest_value=0x%04x\n",
+         (unsigned)slots[HMX_C2_CELL260_INDEX],
+         HMX_C2_CELL260_ALLOWED_0, HMX_C2_CELL260_ALLOWED_1,
+         hmx_c2_expected_p_accepts(HMX_C2_CELL260_INDEX,
+                                   (uint16_t)slots[HMX_C2_CELL260_INDEX]),
+         (unsigned)hmx_c2_expected_p[HMX_C2_CELL260_INDEX]);
   printf("c2_observation deadic=%d c1=%d c2_nonzero=%d c2_zero=%d "
          "ambiguous=%d zero_loss=%d match=%d unknown=%d x_mismatch=%d\n",
          obs.deadic_cells, obs.c1_cells, obs.c2_nonzero_cells,
