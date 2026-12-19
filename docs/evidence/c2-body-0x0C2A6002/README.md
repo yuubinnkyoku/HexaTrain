@@ -6,6 +6,9 @@ contacted for this object.** Binding pre-registration:
 (revision 4). The run is prohibited until §15 (Phase B) pre-validation PASS is
 recorded.
 
+**Phase B pre-validation is PASS — 34 checks, 0 fail:** see
+[PREVALIDATION.md](PREVALIDATION.md). The §15 gate condition is recorded.
+
 Revision 4 is a new registration after the rev3 run ended
 `C2_PREREG_CONTRACT_FAILED`. It adds only:
 

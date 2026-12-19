@@ -6699,3 +6699,35 @@ run で実施する**（rev3 の再実行ではなく、新予算の新規登録
 禁止。** 本節の作業では adb / gate を一度も呼んでいない。
 ラベル: `B3_R2_SYNC_UNPROVEN` 不変 / C2 は rev3 の
 `C2_PREREG_CONTRACT_FAILED` のまま / D8 `D8_NO_VIOLATION_OBSERVED` 不変。
+
+## §80 C2 rev 4 の Phase B 前置検証 PASS を記録（2026-12-19 17:56 JST）
+
+Vibe の rev4 Phase B 前置検証：**PRE-VALIDATION PASS — 34 checks, 0 fail**。
+検証対象は branch `codex/hmx-c2-rev4-20261219` の `3998de8` + `76aae74`。
+本ターンの装置接触はゼロ。
+
+検証・確認された主な内容:
+
+- 独立模型再構築: exact P `f0d5969d…`、f32 P 履歴 `82107d6e…`、X
+  `3fcddb24…`、recon(f32) `0e58d8f8…`、recon(exact) `52ca149a…`、raw 順
+  負の対照 `f16b548e…` / `0e908149…` を全て再現。
+- cell 260: exact `0x27D5` / f32 `0x27D4` / X `0x0000`、census
+  1023/475/546/2、FNV act/wgt/wtail `C6231266` / `8B88609F` /
+  `A141C3C9` を確認。
+- 許容集合の両方向: `0x27D5`/`0x27D6` は in-set、`0x27D4`/`0x27D7`/0 は
+  out-of-set、他セルへの拡大なし。rev3 観測 `0x27D6` は rev4 では全セル
+  in-set（digest p=0 は報告のみ・非ゲート）。
+- echo 4 読み + w29/w31 の 2 metadata 書き（combine の hi/lo 語義一致）、
+  refill 4 領域×32 memw `0x5A5A5A5A`、順序
+  `vmem fill→syncht→echo→refill→syncht→mxclracc` を disasm で確認。
+  w29/w31 が契約ヘッダで非ゲート（`reserved_ok` 無条件）であることも確認。
+  audit 85 checks fail=0。
+- §5.2 metadata / §9 分類順 / §11・§15 予算（1 build / 1 session /
+  1 attempt / 0 retry）を照合。skel `bf456532…`（34,936 B）、host
+  `008495c1…`、stub 不変 `04539410…` の実測一致。
+
+記録: `docs/evidence/c2-body-0x0C2A6002/PREVALIDATION.md`。
+これで §15 の条件を満たし、恒久事前承認内で唯一の rev4 run が実行可能に
+なった（都度承認不要）。ラベルは不変: `B3_R2_SYNC_UNPROVEN` / C2
+`C2_PREREG_CONTRACT_FAILED`（rev3 由来、rev4 run 後に更新） /
+D8 `D8_NO_VIOLATION_OBSERVED`。
