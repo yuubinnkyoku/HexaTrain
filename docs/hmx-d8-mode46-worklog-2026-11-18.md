@@ -6324,3 +6324,46 @@ Phase C2 の「所有者による明示的な run 承認」を、上記の範囲
 | D8 | **`D8_CONTROL_ANOMALY`** |
 
 **臨界区間は 1 回実行済み（条件 A のみ）。** 本節は装置に触れていない。
+
+## §73 r2 の Phase B PASS 記録と、実行前の前提確認で停止（2026-12-19 13:27+09:00）
+
+Vibe の Phase B 前置検証（r2）: **36 check・0 fail、PASS**。検証範囲は §4.3 の
+exact-double 4 参照、d326800 §5 の未検証値、ゲート 4 定数、flat loop = store
+写像、skel/host/stub ハッシュ、監査 4/4 で、すべて独立再構築で一致。**登録 §8
+の「第二読者の PASS が repo に記録されること」を満たした。**
+
+### §73.1 前提確認
+
+- worktree `codex/hmx-d8-mode46-20261118`、head `fcd6633`、clean、upstream 同期 ✓
+- `/d/npu-gate/gate.sh` あり（2026-12-08 修復済み）✓
+- gate `status`: lock free。しかし `mem: 端末到達不能（adbを確認）`
+- `adb devices -l` の結果、**online endpoint が 2 台**:
+  - `192.168.55.12:5555` … `NX741J`（対象端末）
+  - `CB5A22PW8X` … `Xperia_Z3_Tablet_Compact_Wifi`（別端末・USB）
+- `gate.sh` の `mem_kb()` は `adbx` を使い、`NPU_ADB_SERIAL` 未設定では `adb`
+  を `-s` なしで呼ぶ。2 台あると "more than one device" → 空 → `--min-mem 1`
+  の mem チェックが 60 秒で exit 76（GATE_MEM_LOW）。
+- 登録 §3 の Tier 2 identity は「**exactly one online endpoint**」を要求し、
+  `run_d8_body_r2.sh` も DEVCOUNT=1 でなければ exit 10（identity 失敗）。
+
+### §73.2 判断 — run せず停止
+
+**前提条件が満たされないので run しなかった。** 2 台目の存在は登録の
+Tier 2 identity 条件（1 endpoint）とゲートの mem チェックの両方に当たる。
+登録・スクリプト・ハッシュは fcd6633 のまま変更しない約束なので、
+「うまく通るように」書き換えず、所有者の判断を仰ぐ。
+
+この §73 の確認で実行した adb は `adb devices -l` と
+`adb -s 324753221196 get-state`（後者は device not found）の読み取り 2 件のみ。
+いずれもゲート外での読み取りクエリであり、**装置の変更はしていない**。
+（明記: ゲート外の読み取りクエリを実行した事実は伏せない。）
+
+### §73.3 ラベル
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | **不変** |
+| `C2 NOT_RUN` | **不変** |
+| D8 | **`D8_CONTROL_ANOMALY`** |
+
+**臨界区間は 1 回実行済み（条件 A のみ）。** 本節は run を実行していない。
