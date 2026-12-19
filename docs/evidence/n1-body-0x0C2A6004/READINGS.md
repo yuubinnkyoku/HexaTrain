@@ -138,3 +138,12 @@ redacted `session.txt` `c110a9b1…50268`; `gate_status.txt`
 Phase E independent post-validation: **PASS** — see
 [POSTVALIDATION.md](POSTVALIDATION.md). The class
 `N1_ACC_UNMODELED` is confirmed.
+
+## 6. Post-run offline disassembly audit addendum
+
+The later zero-device static audit identified the implementation cause of
+the duplicated negative half: **the N1 rev2 bias1 pointer omitted the
+low-bit bias-set select (`bias1_reg` lacked `| 1u`, unlike C2 rev4), so both
+bias loads went to set 0**. The positive-half store/readback path was found
+correct. See [OFFLINE_DISASM_AUDIT.md](OFFLINE_DISASM_AUDIT.md). This does
+not change the registered terminal class.

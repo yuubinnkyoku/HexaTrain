@@ -7164,3 +7164,42 @@ D8 `D8_NO_VIOLATION_OBSERVED` / rev1 N1 `N1_CONTRACT_FAILED` は不変、
 記録: `docs/evidence/n1-body-0x0C2A6004/POSTVALIDATION.md`。
 N1 rev2 予算消費済み・追加装置接触なし。次の full-tile 再登録設計は
 次の Phase A 指示書待ちで停止。
+
+## §90 N1 rev2 オフライン disasm 監査 — bias set index 欠落を特定（2026-12-20）
+
+Vibe の提案に基づくオフライン disasm 監査。**装置接触 0 / gate 0 /
+build 0 / run 0**。`0x0C2A6004` の実オブジェクトと C2 rev4 の disasm を
+比較した。
+
+**原因を実装バグとして特定: N1 rev2 の bias1 ポインタが low-bit bias-set
+index を落としていた。**
+
+- C2 rev4 `hmx_mode47_c2.h:198`:
+  `bias1_reg = ((uintptr_t)bias1) | 1u;`
+  N1 rev2 `hmx_mode48_n1.h:129`:
+  `bias1_reg = (uint32_t)(uintptr_t)bias1;` ← `| 1u` 欠落。
+- 実 disasm: N1 `3034 bias=mxmem2(r19)`, `3038 bias=mxmem2(r20)` で
+  r19/r20 は `base+0x2100` / `base+0x2200` の両方 low bits 0。
+  C2 は `2968 r27=setbit(r19,#0x0)` → `2a98 bias=mxmem2(r27)` で
+  set index1 を指定済み。
+- PRM 由来仕様（`docs/hmx-v81-r2-acc-reuse-feasibility.md` §2.4）:
+  bias-load はアドレス下位2bit が set index、convert は `Rs[13:12]` が
+  set を選ぶ。N1 は両ロードが set0 を書き、2回目で shape4 ペイロードが
+  set0 を上書き。`cvt acc(0x0001)` は set0→shape4 → negative branch、
+  `cvt acc(0x1000)` は set1 を選ぶが、このハンドラは set1 を一度も
+  ロードしていない。両 half が M0 negative-branch と完全一致する
+  観測（14,336/14,336）に一致。
+- **正 half の store/readback 経路は静的には正しい**: cvt1→store→syncht→
+  1024 read（r18=results base、cvt2 より前）→cvt2→store→syncht→1024 read
+  （r13=r18+0x1000）。両 loop の宛先は重ならず、r18/r13 は
+  c ごとに +0x2000、buffer は base+0x1800。index 変換も C2 の既検証と同一。
+  したがって readback 順序/アドレス欠陥ではない。
+- 既存 pre-run audit は bias load 2回・loop前の存在のみ検査し、set index
+  は見ていなかった（`audit_hmx_n1_disasm.py` 151–155）。次回の監査には
+  C2 の `setbit(...,#0x0)` 同等の low-bit 検査を追加する。
+
+**`N1_ACC_UNMODELED` は登録分類として正しい**が、その原因は HMX
+accumulator の不明挙動ではなく、この bias-load 実装バグである。rev2 は
+クローズ済み・再実行なし。修正版は次回の新規登録（rev3 / full-tile
+Phase A）で扱う。
+記録: `docs/evidence/n1-body-0x0C2A6004/OFFLINE_DISASM_AUDIT.md`。

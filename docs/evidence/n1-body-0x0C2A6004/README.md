@@ -17,6 +17,11 @@ conditions executed, no registered model matches all slots; see
 **Phase E post-validation: PASS** — see
 [POSTVALIDATION.md](POSTVALIDATION.md). `N1_ACC_UNMODELED` is confirmed.
 
+**Post-run offline disasm audit (device contact 0):** the duplicated
+negative half is explained by the omitted `| 1u` bias-set index on
+`bias1_reg`; the store/readback path itself is correct. See
+[OFFLINE_DISASM_AUDIT.md](OFFLINE_DISASM_AUDIT.md).
+
 This is a **new registration** after rev1's `N1_CONTRACT_FAILED` (wrong-mode
 invocation, 0/7 conditions). Same question, same battery, same model and
 classification; new branch/schema/stamp/evidence path and a mandatory

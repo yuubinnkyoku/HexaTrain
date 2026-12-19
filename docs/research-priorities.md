@@ -429,6 +429,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     per-cell 全検証・hash 三点一致・構造的観察（両 half = M0 negative
     14,336/14,336）を確認。予算消費済み・追加装置接触なし。
     [n1-body-0x0C2A6004/POSTVALIDATION.md](evidence/n1-body-0x0C2A6004/POSTVALIDATION.md)。
+  - **N1 rev2 オフライン disasm 監査（装置接触0）: 原因は実装バグ。**
+    `bias1_reg` の low-bit bias-set index（`|1u`）欠落で両 bias load が
+    set0 を書き、`cvt acc(0x0001)` が shape4 → negative branch を出力。
+    正 half の store/readback 経路は静的には正しい。既存 audit は set index
+    未検査。`N1_ACC_UNMODELED` の登録分類は不変、修正版は rev3 で扱う。
+    [n1-body-0x0C2A6004/OFFLINE_DISASM_AUDIT.md](evidence/n1-body-0x0C2A6004/OFFLINE_DISASM_AUDIT.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /
