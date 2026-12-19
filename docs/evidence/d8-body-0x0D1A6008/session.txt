@@ -1,0 +1,134 @@
+[gate] MemAvailable=9GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-d8-body expected=hexatrain-d8-body
+D8_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=2
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=2)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+D8_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=10179420
+D8_BODY_MEM_OK
+=== 2. deploy ===
+build/d8skel/d8-body-r2.so: 1 file pushed, 0 skipped. 19.8 MB/s (34712 bytes in 0.002s)
+build/d8host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 6.2 MB/s (8128 bytes in 0.001s)
+build/d8host-body-r2/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 43.3 MB/s (43528 bytes in 0.001s)
+=== 3. digest ===
+device_sha256=3aa73dc0c7357fda82e0794e07ce7f0a7f2135d1cfd428507326526826cb3b08
+expected_sha256=3aa73dc0c7357fda82e0794e07ce7f0a7f2135d1cfd428507326526826cb3b08
+device_host_sha256=c63702799b7891e37e3a6af70ecf74f9102600d434c4aedfedc4d554e3650987 expected=c63702799b7891e37e3a6af70ecf74f9102600d434c4aedfedc4d554e3650987
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+D8_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0d1a6008 dsp_build_id=0x0d1a6008 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+D8_BODY_IDENTITY_OK
+=== 5. the condition sequence A -> B -> C -> D (each once, no retry) ===
+D8_BODY_RUN condition=A q=6 rc=0 file=docs/evidence/d8-body-0x0D1A6008/A-stdout.txt
+D8_A_d8_rpc_status=0
+D8_A_d8_capture=1
+D8_A_d8_host_class=D8_CONTRACT_OK
+D8_A_d8_contract=PASS first_bad=ok
+D8_A_d8_address=0x00000040
+D8_A_d8_failure=0 name=NONE
+D8_A_d8_schema=0x0d8a5003 expected=0x0d8a5003
+D8_A_d8_readback=0x00200004
+D8_A_d8_cleanup=0
+D8_A_d8_results_ok=1
+D8_A_d8_observed_sha256=06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d
+D8_A_d8_matched=safe
+D8_A_d8_label=D8_CONTROL_SAFE
+D8_BODY_RUN condition=B q=7 rc=0 file=docs/evidence/d8-body-0x0D1A6008/B-stdout.txt
+D8_B_d8_rpc_status=0
+D8_B_d8_capture=1
+D8_B_d8_host_class=D8_CONTRACT_OK
+D8_B_d8_contract=PASS first_bad=ok
+D8_B_d8_address=0x00001840
+D8_B_d8_failure=0 name=NONE
+D8_B_d8_schema=0x0d8a5003 expected=0x0d8a5003
+D8_B_d8_readback=0x00200004
+D8_B_d8_cleanup=0
+D8_B_d8_results_ok=1
+D8_B_d8_observed_sha256=06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d
+D8_B_d8_matched=safe
+D8_B_d8_label=D8_NO_VIOLATION_OBSERVED
+D8_BODY_RUN condition=C q=8 rc=0 file=docs/evidence/d8-body-0x0D1A6008/C-stdout.txt
+D8_C_d8_rpc_status=0
+D8_C_d8_capture=1
+D8_C_d8_host_class=D8_CONTRACT_OK
+D8_C_d8_contract=PASS first_bad=ok
+D8_C_d8_address=0x00001840
+D8_C_d8_failure=0 name=NONE
+D8_C_d8_schema=0x0d8a5003 expected=0x0d8a5003
+D8_C_d8_readback=0x00200004
+D8_C_d8_cleanup=0
+D8_C_d8_results_ok=1
+D8_C_d8_observed_sha256=06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d
+D8_C_d8_matched=safe
+D8_C_d8_label=D8_NO_VIOLATION_OBSERVED
+D8_BODY_RUN condition=D q=9 rc=0 file=docs/evidence/d8-body-0x0D1A6008/D-stdout.txt
+D8_D_d8_rpc_status=0
+D8_D_d8_capture=1
+D8_D_d8_host_class=D8_CONTRACT_OK
+D8_D_d8_contract=PASS first_bad=ok
+D8_D_d8_address=0x00000040
+D8_D_d8_failure=0 name=NONE
+D8_D_d8_schema=0x0d8a5003 expected=0x0d8a5003
+D8_D_d8_readback=0x00200004
+D8_D_d8_cleanup=0
+D8_D_d8_results_ok=1
+D8_D_d8_observed_sha256=06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d
+D8_D_d8_matched=safe
+D8_D_d8_label=D8_NO_VIOLATION_OBSERVED
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 288
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 13:31 .
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 13:08 ..
+-rw-r--r-- 1 yuubi yuubi   176 Dec 19 13:31 A-meta.csv
+-rw-r--r-- 1 yuubi yuubi  4194 Dec 19 13:31 A-slots.csv
+-rw-r--r-- 1 yuubi yuubi  6554 Dec 19 13:31 A-stdout.txt
+-rw-r--r-- 1 yuubi yuubi   178 Dec 19 13:31 B-meta.csv
+-rw-r--r-- 1 yuubi yuubi  4194 Dec 19 13:31 B-slots.csv
+-rw-r--r-- 1 yuubi yuubi  6576 Dec 19 13:31 B-stdout.txt
+-rw-r--r-- 1 yuubi yuubi   178 Dec 19 13:31 C-meta.csv
+-rw-r--r-- 1 yuubi yuubi  4194 Dec 19 13:31 C-slots.csv
+-rw-r--r-- 1 yuubi yuubi  6587 Dec 19 13:31 C-stdout.txt
+-rw-r--r-- 1 yuubi yuubi   176 Dec 19 13:31 D-meta.csv
+-rw-r--r-- 1 yuubi yuubi  4194 Dec 19 13:31 D-slots.csv
+-rw-r--r-- 1 yuubi yuubi  6588 Dec 19 13:31 D-stdout.txt
+-rw-r--r-- 1 yuubi yuubi  4144 Dec 19 13:08 README.md
+-rw-r--r-- 1 yuubi yuubi   852 Dec 19 13:03 audit-A.txt
+-rw-r--r-- 1 yuubi yuubi   852 Dec 19 13:03 audit-B.txt
+-rw-r--r-- 1 yuubi yuubi   852 Dec 19 13:03 audit-C.txt
+-rw-r--r-- 1 yuubi yuubi   852 Dec 19 13:03 audit-D.txt
+-rw-r--r-- 1 yuubi yuubi   112 Dec 19 13:31 device_dir.txt
+-rw-r--r-- 1 yuubi yuubi 11709 Dec 19 13:03 disasm-handler.txt
+-rw-r--r-- 1 yuubi yuubi 20909 Dec 19 13:07 exact-refs.txt
+-rw-r--r-- 1 yuubi yuubi   235 Dec 19 13:31 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi   112 Dec 19 13:08 host.sha256
+-rw-r--r-- 1 yuubi yuubi   773 Dec 19 13:31 identity.txt
+-rw-r--r-- 1 yuubi yuubi   396 Dec 19 13:08 nm.txt
+-rw-r--r-- 1 yuubi yuubi    91 Dec 19 13:31 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi  4758 Dec 19 13:31 session.txt
+-rw-r--r-- 1 yuubi yuubi 34712 Dec 19 13:31 skel.bin
+-rw-r--r-- 1 yuubi yuubi    89 Dec 19 13:31 skel.sha256
+-rw-r--r-- 1 yuubi yuubi   112 Dec 19 13:08 stub.sha256
+D8_BODY_SESSION_COMPLETE STOP_STATUS=0

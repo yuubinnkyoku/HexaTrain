@@ -1,8 +1,11 @@
-# d8-body-0x0D1A6008 — pre-run build evidence (second D8 body attempt)
+# d8-body-0x0D1A6008 — build and run evidence (second D8 body attempt)
 
-Status (2026-12-19): **pre-run only — the run has not been executed.** This
-directory belongs to the binding pre-registration
-[docs/hmx-v81-d8-body-prereg-r2.md](../../hmx-v81-d8-body-prereg-r2.md).
+Status (2026-12-19): **run executed — verdict PASS, `D8_NO_VIOLATION_OBSERVED`.**
+Run record: [READINGS.md](READINGS.md). This directory belongs to the binding
+pre-registration [docs/hmx-v81-d8-body-prereg-r2.md](../../hmx-v81-d8-body-prereg-r2.md).
+
+The text below was written before the run (pre-run build evidence; no device
+contact then). The run files are listed in READINGS.md.
 
 This is the attempt after the FALSIFIED verdict of `c117515` and the re-analysis
 registration `d326800`. It changes two things (re-analysis R-1, R-2) and its

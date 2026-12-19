@@ -6385,3 +6385,53 @@ build・budget は変えず、endpoint の選び方だけを明示する pre-run
   同一端末）は不変。Phase B の対象 §4 も不変。
 
 註: この改変は「対象端末の選び方」だけであり、測定の読みは一切変えない。
+
+## §75 D8 本体 run 第2回（r2、stamp 0x0D1A6008）— PASS、D8_NO_VIOLATION_OBSERVED（2026-12-19 13:31 JST）
+
+§3a の `NPU_ADB_SERIAL=192.168.55.12:5555` 付きで Phase D を実行。**1 ゲート
+取得・1 セッション・identity 1 回・条件 A→B→C→D 各 1 回・retry 0・完走
+（STOP_STATUS=0、gate wrapper exit 0）。判定 PASS。**
+
+### §75.1 実行
+
+| 項目 | 値 |
+| --- | --- |
+| gate | ACQUIRE 13:31:25 JST → RELEASE 13:31:59 JST |
+| endpoints | `online_endpoints=2`、`selected_endpoint=192.168.55.12:5555 via NPU_ADB_SERIAL`（§3a） |
+| identity | `serialno=324753221196 boot_serialno=324753221196 qemu=`、`build_id=0x0d1a6008 dsp_build_id=0x0d1a6008 build_id_status=MATCH`、`IDENTITY_OK=PASS` |
+| digest | skel `3aa73dc0…`、host `c6370279…`、stub `04539410…` 一致、`D8_BODY_DIGEST_OK` |
+| mem | `mem_available_kb=10179420`、`D8_BODY_MEM_OK` |
+| run_utc | start 04:31:27Z / end 04:31:57Z、`stop_status=0` |
+
+### §75.2 4 条件の結果 — すべて safe
+
+| condition | q | rc | contract | observed_sha256 | matched | d8_label |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| A | 6 | 0 | PASS | `06e042bc…ac38d` | safe | `D8_CONTROL_SAFE` |
+| B | 7 | 0 | PASS | `06e042bc…ac38d` | safe | `D8_NO_VIOLATION_OBSERVED` |
+| C | 8 | 0 | PASS | `06e042bc…ac38d` | safe | `D8_NO_VIOLATION_OBSERVED` |
+| D | 9 | 0 | PASS | `06e042bc…ac38d` | safe | `D8_NO_VIOLATION_OBSERVED` |
+
+- §4.1 共通 25 語・§4.2 条件別 3 語、全一致。`mxclracc=1 mma=3 convert=1 store=1`
+  全条件。FNV 4 定数、guard `F5EBD5C5`、guard status `0x011FFF00`、readback
+  `0x00200004`、failure 0。
+- **判定 PASS**（§5 の字面どおり）。**D8 のラベルは `D8_CONTROL_ANOMALY` →
+  `D8_NO_VIOLATION_OBSERVED`**（A は D8_CONTROL_SAFE）。
+- `B3_R2_SYNC_UNPROVEN` / `C2 NOT_RUN` は不変。**PROVEN は出さない**（1 build・
+  1 distance・1 run）。
+- **臨界区間はこのセッションで 4 回実行**（各条件 mxclracc=1 mma=3 convert=1
+  store=1）。通算 5 回（c117515 の A 1 回 + 今回 4 回）。
+- 予算: gate 1 / session 1 / identity 1 / 条件 run 4 / retry 0。
+
+### §75.3 evidence
+
+`docs/evidence/d8-body-0x0D1A6008/`: `identity.txt`、`{A..D}-stdout.txt`、
+`{A..D}-slots.csv`、`{A..D}-meta.csv`、`run_utc.txt`、`gate_status.txt`
+（lock: HELD project=hexatrain-d8-body）、`device_dir.txt`、`session.txt`
+（endpoint 伏字済み）、`gate_audit_excerpt.txt`、`READINGS.md`。
+r2 スクリプトは停止規則でも section 6 を書くが、今回は停止なしで完走。
+
+### §75.4 次の一手
+
+Phase E（Vibe の事後機械検証）へ。Vibe が §4 の字面どおり比較する。
+その結果を待つ。

@@ -276,7 +276,7 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
 - **negative evidenceも固定**
   - QNN HTP Newton–Schulzは新しいprecision evidenceが出るまで再試行しない
   - Muon scratchのVTCM化は現行実測ではDDRより遅いため再試行しない
-- **Candidate B / D8（VTCM フェーズ再利用の同期）— 実機セッション実行、`D8_CONTRACT_FAILED`、数値証拠なし**
+- **Candidate B / D8（VTCM フェーズ再利用の同期）— 実機 2 セッション、`D8_NO_VIOLATION_OBSERVED`（r2 PASS、1 build・1 distance・1 run）**
   - **問い**: Candidate B は 4 つの operand tile を VTCM に常駐させ、最後の MMA の後に
     そのうち 2 つへ出力を書く。**MMA が operand を読み終える前に出力フェーズが
     上書きしていないか**（D8a = Wlo、D8b = Ahi）。数値結果から「読み落とし」の
@@ -339,6 +339,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     ホスト digest self-test の新しい CPU ゲート込み。**Phase B 待ち。** 所有者の
     恒久事前承認（worklog §72）の範囲内なら Phase B PASS 後に都度承認なしで実行可。
     [hmx-v81-d8-body-prereg-r2.md](hmx-v81-d8-body-prereg-r2.md)
+  - **D8 本体 run 第2回（r2、stamp `0x0D1A6008`）PASS（2026-12-19 13:31 JST）。**
+    4 条件すべて contract PASS、`d8_observed_sha256=06e042bc…`（exact-double safe）、
+    A=`D8_CONTROL_SAFE`、B/C/D=`D8_NO_VIOLATION_OBSERVED`。**D8 ラベルは
+    `D8_CONTROL_ANOMALY` → `D8_NO_VIOLATION_OBSERVED`。** 臨界区間は今回 4 回
+    実行（通算 5 回）。`B3_R2_SYNC_UNPROVEN` / `C2 NOT_RUN` 不変。
+    evidence: [d8-body-0x0D1A6008](evidence/d8-body-0x0D1A6008/READINGS.md)
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、
