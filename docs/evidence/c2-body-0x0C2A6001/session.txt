@@ -1,0 +1,87 @@
+[gate] MemAvailable=6GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-c2-body expected=hexatrain-c2-body
+C2_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=3
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=3)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+C2_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=6751436
+C2_BODY_MEM_OK
+=== 2. deploy ===
+<worktree>/build/d8skel/c2-body.so: 1 file pushed, 0 skipped. 13.8 MB/s (34872 bytes in 0.002s)
+<worktree>/build/c2host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 4.5 MB/s (8128 bytes in 0.002s)
+<worktree>/build/c2host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 26.4 MB/s (56520 bytes in 0.002s)
+=== 3. digest ===
+device_sha256=a2458f601f3a7eebf5bc85269444f7e24826dab3e6a62505844623e6446e555f
+expected_sha256=a2458f601f3a7eebf5bc85269444f7e24826dab3e6a62505844623e6446e555f
+device_host_sha256=36dd6e097ba4f093b6d7b76268db26e26311aed1c0e4c114c83971e8d9364e50 expected=36dd6e097ba4f093b6d7b76268db26e26311aed1c0e4c114c83971e8d9364e50
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+C2_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6001 dsp_build_id=0x0c2a6001 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+C2_BODY_IDENTITY_OK
+=== 5. C2 body (q=6, mode=47), one run, no retry ===
+C2_BODY_RUN rc=8 file=<worktree>/docs/evidence/c2-body-0x0C2A6001/body-stdout.txt
+C2_BODY_c2_rpc_status=0
+C2_BODY_c2_capture=1
+C2_BODY_c2_host_class=C2_PREREG_CONTRACT_FAILED
+C2_BODY_c2_contract=FAIL first_bad=vtcm_guard
+C2_BODY_c2_rs=0x0001,0x1000
+C2_BODY_c2_bias_sets=0,1
+C2_BODY_c2_store_addresses=6144,6144
+C2_BODY_c2_failure=7 name=GUARD
+C2_BODY_c2_schema=0x0c2a5004 expected=0x0c2a5004
+C2_BODY_c2_address_gate=0x0000001f expected=0x0000001f
+C2_BODY_c2_cleanup=0
+C2_BODY_c2_results_ok=1
+C2_BODY_c2_observed_sha256_p=8bf9e9616e904d3eff13e00361ec04eb37f966553313e525b9d5a7646c3e513c
+C2_BODY_c2_observed_sha256_x=3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309
+C2_BODY_c2_expected_sha256_p=f0d5969d7e978e828f75f088aba27b17e8a1de77577ec2ff547dc91badb8ee7e
+C2_BODY_c2_expected_sha256_x=3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309
+C2_BODY_c2_label=C2_PREREG_CONTRACT_FAILED
+C2_BODY_STOP body returned rc=8; the budget has no retry
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 118
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 15:44 .
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 14:59 ..
+-rw-r--r-- 1 yuubi yuubi  2736 Dec 19 15:43 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi  4612 Dec 19 15:43 README.md
+-rw-r--r-- 1 yuubi yuubi   254 Dec 19 14:59 audit.txt
+-rw-r--r-- 1 yuubi yuubi   183 Dec 19 15:44 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi  8117 Dec 19 15:44 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi 11345 Dec 19 15:44 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi   110 Dec 19 15:44 device_dir.txt
+-rw-r--r-- 1 yuubi yuubi 11535 Dec 19 14:59 disasm-build-operands.txt
+-rw-r--r-- 1 yuubi yuubi 13530 Dec 19 14:59 disasm-handler.txt
+-rw-r--r-- 1 yuubi yuubi   327 Dec 19 14:59 disasm-pack-tile.txt
+-rw-r--r-- 1 yuubi yuubi   232 Dec 19 15:45 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi   112 Dec 19 14:59 host.sha256
+-rw-r--r-- 1 yuubi yuubi   773 Dec 19 15:44 identity.txt
+-rw-r--r-- 1 yuubi yuubi  4369 Dec 19 14:59 nm.txt
+-rw-r--r-- 1 yuubi yuubi    91 Dec 19 15:45 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi  3514 Dec 19 15:45 session.txt
+-rw-r--r-- 1 yuubi yuubi 34872 Dec 19 15:44 skel.bin
+-rw-r--r-- 1 yuubi yuubi    89 Dec 19 15:44 skel.sha256
+-rw-r--r-- 1 yuubi yuubi   112 Dec 19 14:59 stub.sha256
+C2_BODY_SESSION_COMPLETE STOP_STATUS=1

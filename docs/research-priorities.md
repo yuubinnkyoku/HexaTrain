@@ -367,6 +367,14 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     `f0d5969d…`。`c2_exact_refs` / `c2_digest_selftest` / `c2_host_selftest`
     を含む CPU gate は PASS。**Phase B（Vibe 前置検証）待ち、装置は未接触、
     `C2 NOT_RUN` 不変**。
+  - **C2 rev3 Phase B PASS（34 checks）→ Phase D 1 session 実行（2026-12-19
+    15:44 JST）。終端クラスは `C2_PREREG_CONTRACT_FAILED`。** contract gate
+    が `vtcm_guard` で fail（`c2_guards vtcm=0x0 l2=0x0`、`c2_failure=7`、
+    `first_bad region=1 word=0x0000`）。no numeric interpretation、再実行なし
+    （contract 起因で環境 INVALID ではない）。臨界区間は初回 1 回実行
+    （`mxclracc=1 mma=1 convert=2 store=2`）。予算は 1 build / 1 gate /
+    1 session / 1 identity / 1 run / 0 retry を消費。raw evidence:
+    [c2-body-0x0C2A6001/READINGS.md](evidence/c2-body-0x0C2A6001/READINGS.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

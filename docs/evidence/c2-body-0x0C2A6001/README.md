@@ -9,6 +9,10 @@ recorded and the standing owner approval (worklog §72) is in force.
 **Phase B pre-validation is PASS — 34 checks, 0 fail:** see
 [PREVALIDATION.md](PREVALIDATION.md). The §15 gate condition is recorded.
 
+**Run (2026-12-19): `C2_PREREG_CONTRACT_FAILED`** — see
+[READINGS.md](READINGS.md). The contract gate failed at `vtcm_guard`; no
+numeric interpretation and no retry.
+
 This is the first C2 DSP implementation. It uses **Mode 47**, q = 6, schema
 `0x0C2A5004`, stamp `0x0C2A6001`; Mode 46 belongs to D8 and is not reused.
 The expected P is the exact-double array `f0d5969d…` (the f32 array

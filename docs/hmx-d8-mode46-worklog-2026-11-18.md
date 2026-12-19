@@ -6557,3 +6557,66 @@ Vibe の rev3 Phase B 前置検証：**PRE-VALIDATION PASS — 34 checks, 0 fail
 恒久事前承認内で唯一の登録 run を実行できる（1 build / 1 session /
 1 attempt / 0 retry）。ラベルは不変: `B3_R2_SYNC_UNPROVEN` /
 `C2 NOT_RUN` / D8 `D8_NO_VIOLATION_OBSERVED`。本ターンの検証は装置接触ゼロ。
+
+## §78 C2 Mode 47 本体 run — `C2_PREREG_CONTRACT_FAILED`、再実行なし（2026-12-19 15:44 JST）
+
+Phase B PASS 記録（§77）後、恒久事前承認内で唯一の C2 本文 run を実行した。
+**1 gate 取得・1 session・identity 1 回・body 1 回・retry 0。**
+**終端クラスは `C2_PREREG_CONTRACT_FAILED`**（§9/§10）。contract gate が
+`vtcm_guard` で fail。**数値解釈はせず、再実行しない。**
+
+### §78.1 実行
+
+| 項目 | 値 |
+| --- | --- |
+| gate | `hexatrain-c2-body`、ACQUIRE 15:44:08 JST → RELEASE 15:45:06 JST（audit.log） |
+| gate wrapper exit | 4（スクリプトの停止規則 exit。GATE_LOST ではない） |
+| endpoints | `online_endpoints=3`、selected via `NPU_ADB_SERIAL`（テストで選択、endpoint は伏字） |
+| identity | `serialno=324753221196 boot_serialno=324753221196 qemu=`、`build_id=0x0c2a6001 dsp_build_id=0x0c2a6001 build_id_status=MATCH`、`IDENTITY_OK=PASS` |
+| digest | skel `a2458f60…6e555f`、host `36dd6e09…9364e50`、stub `04539410…25706b1` 一致、`C2_BODY_DIGEST_OK` |
+| mem | `mem_available_kb=6751436`、`C2_BODY_MEM_OK` |
+| body | q=6, mode=47, host rc=8, `c2_rpc_status=0`, capture=1, cleanup=0, results_ok=1 |
+| run_utc | start 06:44:13Z / end 06:45:03Z, stop_status=1 |
+| gate_status（session 内） | `lock: HELD project=hexatrain-c2-body pid=709 since=2026-12-19 15:44:06`; `mem: MemAvailable=6 GB (6764028 kB)` |
+| gate_status（post） | `lock: free` / `token: (none)` |
+
+### §78.2 結果（生 evidence）
+
+- `c2_contract=FAIL first_bad=vtcm_guard`
+- `c2_guards vtcm=0x0 l2=0x0 untouched=1`
+- `c2_failure=7 name=GUARD`, `c2_first_bad region=1 word=0x0000`
+- `c2_counts mxclracc=1 mma=1 convert=2 store=2 copy_loops=1 copy_vectors=16
+  bias_sets=2 readbacks=2 bias_loads=2`
+- `c2_rs=0x0001,0x1000`, `c2_bias_sets=0,1`,
+  `c2_store_addresses=6144,6144`
+- `c2_weight_tail pre=a141c3c9 post=a141c3c9 fnv_act=c6231266 fnv_wgt=8b88609f`
+- `c2_address_gate=0x0000001f`（expected 0x1f）, `c2_schema=0x0c2a5004`,
+  `c2_build_id` 3 箇所とも `0x0c2a6001`, `c2_cleanup=0`, `c2_results_ok=1`
+- `c2_digest_match p=0 x=1`
+  - `c2_observed_sha256_p=8bf9e9616e904d3eff13e00361ec04eb37f966553313e525b9d5a7646c3e513c`
+  - `c2_observed_sha256_x=3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309`
+  - expected P `f0d5969d…b8ee7e`、expected X `3fcddb24…a3309`
+- `c2_label=C2_PREREG_CONTRACT_FAILED`
+
+contract fail のため host は §9 classifier を実行せず、`c2_observation` は
+全ゼロの placeholder。これは census ではない。**§9 の終端クラスは
+`C2_PREREG_CONTRACT_FAILED` で止まり、C2 ordering の数値判定はしていない。**
+参考のオフライン比較（判定には不使用）: X は 1024/1024 一致、P は
+1023/1024 一致、唯一の差は decoded 260 (s=8,o=4) の observed `0x27D6` vs
+exact expected `0x27D5`（+1 ULP）。
+
+### §78.3 臨界区間・予算・ラベル
+
+- **臨界区間はこのセッションで 1 回実行された（C2 通算 1 回）。**
+  `mxclracc=1 mma=1 convert=2 store=2`、copy loop 1 / 16 vectors、
+  Store 2 回とも +6144。C2 の初実行。
+- 予算消費: **build 1（Phase A）/ gate 1 / session 1 / identity 1 /
+  run 1 / retry 0 — 上限を全部消費。** contract/design 起因で環境要因
+  INVALID ではないため、恒久承認の「環境要因なら同一登録で 1 session 追加」は
+  適用しない。**再実行禁止、再解析のみ。**
+- ラベル: `B3_R2_SYNC_UNPROVEN` 不変 / **C2:
+  `C2_PREREG_CONTRACT_FAILED`** / D8 `D8_NO_VIOLATION_OBSERVED` 不変。
+- evidence: `docs/evidence/c2-body-0x0C2A6001/READINGS.md` と
+  `body-stdout.txt` / `body-slots.csv` / `body-meta.csv` / `identity.txt` /
+  `run_utc.txt` / `gate_status.txt` / `gate_audit_excerpt.txt` /
+  `device_dir.txt` / `session.txt`。
