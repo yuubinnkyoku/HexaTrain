@@ -6523,3 +6523,37 @@ Phase E（Vibe の事後機械検証）へ。Vibe が §4 の字面どおり比�
 | D8 | `D8_NO_VIOLATION_OBSERVED`（不変） |
 
 **C2 の臨界区間はまだ一度も実行されていない。** 本節は装置に触れていない。
+
+## §77 C2 rev 3 の Phase B 前置検証 PASS を記録（2026-12-19 15:42 JST）
+
+Vibe の rev3 Phase B 前置検証：**PRE-VALIDATION PASS — 34 checks, 0 fail**。
+第二読者が C ソースと frozen operands から独立に再構築した。対象 commit は
+`3b44662`（登録・実装）と `24063ab`（worklog の 1 行修正のみ）、branch
+`codex/hmx-c2-rev3-20261219`、GitHub 上の文書もローカルと一致。
+
+検証された主な値:
+
+- exact P `f0d5969d…`、f32 P history `82107d6e…`、X `3fcddb24…`（両チェーン
+  同一）、optional recon `0e58d8f8…`（f32 チェーン）を再計算で確認。
+- raw-order 負の対照: exact P `f16b548e…`、X `0e908149…`。
+- cell 260: f32 `0x27D4` → exact `0x27D5`（+1 ULP）、X `0x0000`、分類不変。
+- census 1,023 / 475 / 546 / 2 と anchor 3 点、FNV act `0xC6231266`・
+  wgt `0x8B88609F`・wgt 末尾 `0xA141C3C9`。
+- untouched 5,376 B（42×128）、alignment/extents、L2 arena、metadata
+  語算術、address gate `0x1F`、§9 分類順、host 比較器（exact P/X を使用し
+  recon を device ゲートに使わない）。
+- skel sha256 `a2458f60…` 実測一致、disassembly audit 68 checks PASS
+  （zero-fill 42 本）、予算が恒久事前承認上限内。
+
+非ブロッキング注意: §4.0 の optional recon `0e58d8f8…` は f32 チェーンの
+値。exact-double の optional recon は cell 260 の差で
+`52ca149a8bae05879acc639edff5bac208e433bf846e219cd064057ab7a93f23` に
+なる（DSH も計算して確認）。recon は §8 契約・§9 分類・予算に使っておらず、
+今回の C2 判定には影響しない。将来 optional recon を使う場合は exact 値
+を使うこと。
+
+記録: `docs/evidence/c2-body-0x0C2A6001/PREVALIDATION.md`。
+これで §15 の「第二読者の PASS が repo に記録される」条件を満たし、
+恒久事前承認内で唯一の登録 run を実行できる（1 build / 1 session /
+1 attempt / 0 retry）。ラベルは不変: `B3_R2_SYNC_UNPROVEN` /
+`C2 NOT_RUN` / D8 `D8_NO_VIOLATION_OBSERVED`。本ターンの検証は装置接触ゼロ。
