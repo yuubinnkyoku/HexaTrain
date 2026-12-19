@@ -6505,7 +6505,7 @@ Phase E（Vibe の事後機械検証）へ。Vibe が §4 の字面どおり比�
   1 identity / 本文 1 回 / retry 0、停止時も section-6 evidence を書く。
 - `.\scripts\verify.ps1 -Profile Fast`: **PASS**（total 415.8s、
   PASS=10 FAIL=0 SKIP=21、host-fast-contract 351.9s）。初回は D8 の
-  `mode_max == 46` 固定チェック 5 件と、変更した文書の既存 endpoint
+  `mode_max == 46` 固定チェック 4 件と、変更した文書の既存 endpoint
   リテラルが secret-path-audit に掛かって FAIL → D8 テストは「Mode 46 を
   含む」(`>= 46`) に更新し、endpoint はプレースホルダに置換して再実行した。
 
