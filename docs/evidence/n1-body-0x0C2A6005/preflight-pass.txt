@@ -1,0 +1,5 @@
+n1_runner_preflight=PASS
+n1_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 48
+n1_runner_preflight_checked_line=183:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 48" > "$F" 2>&1
+n1_runner_preflight_old_mode_argument=absent
+n1_runner_preflight_only=1 (gate skipped)

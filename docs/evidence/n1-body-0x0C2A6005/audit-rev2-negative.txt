@@ -1,0 +1,12 @@
+FAIL build_id_0x0c2a6005_echo
+FAIL schema_0x0c2a5008_echo
+FAIL loop_backedge_once
+FAIL loop_head_cmp_backedge_order
+FAIL loop_head_unique
+n1_disasm_audit_rev3 echo_reads=4 echo_meta_writes=2 scalar_refill_loops=4
+FAIL bias1_set_index_setbit_0
+n1_disasm_audit_counts mxclracc=7 mma=7 convert=14 store=14 conditions=7
+n1_disasm_audit_static mxclracc=1 mma=1 convert=2 store=2
+n1_disasm_audit_checks=34 fail=6
+n1_disasm_audit=FAIL
+n1_disasm_audit_scope=real_v81_object symbol=run_mode48_n1_batch object=build\d8skel\n1-body-r2.so

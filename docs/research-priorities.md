@@ -435,6 +435,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     正 half の store/readback 経路は静的には正しい。既存 audit は set index
     未検査。`N1_ACC_UNMODELED` の登録分類は不変、修正版は rev3 で扱う。
     [n1-body-0x0C2A6004/OFFLINE_DISASM_AUDIT.md](evidence/n1-body-0x0C2A6004/OFFLINE_DISASM_AUDIT.md)。
+  - **N1 rev 3 を新規登録（2026-12-20）。** rev2 の実装バグ `bias1_reg` の
+    `|1u` 欠落を1行修正（C2 rev4 形式）、schema `0x0C2A5008` / stamp
+    `0x0C2A6005`、branch `codex/hmx-n1-rev3-20261220`。科学データは不変、
+    bias set index 検査を監査に追加し rev3 37 checks PASS / rev2 負の
+    対照は `FAIL bias1_set_index_setbit_0`。Phase A 完了、**Phase B 待ち・
+    装置未接触**。
+    [n1-body-0x0C2A6005/README.md](evidence/n1-body-0x0C2A6005/README.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

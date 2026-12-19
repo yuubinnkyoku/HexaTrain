@@ -1,16 +1,16 @@
 #!/bin/bash
-# N1 HMX single-MMA accumulator probe (Mode 48, revision 2) — stamp 0x0C2A6004.
+# N1 HMX single-MMA accumulator probe (Mode 48, revision 3) — stamp 0x0C2A6005.
 #
-# Binding pre-registration: docs/hmx-v81-n1-acc-probe-device-prereg.md (rev2).
+# Binding pre-registration: docs/hmx-v81-n1-acc-probe-device-prereg.md (rev3).
 # One gate acquisition, one session, one identity call, ONE body run, retry 0.
 # All adb calls use -s "$EP". The gate is started with NPU_ADB_SERIAL (the
 # §3a endpoint-selection convention); no adb call is made outside the gate.
 #
 # Invocation (after Phase B PASS and with standing approval in force):
 #
-#   bash scripts/run_n1_body.sh > docs/evidence/n1-body-0x0C2A6004/session.txt 2>&1
+#   bash scripts/run_n1_body.sh > docs/evidence/n1-body-0x0C2A6005/session.txt 2>&1
 #
-# Revision 2: the script first performs the mechanical argument self-check
+# Revision 3: the script first performs the mechanical argument self-check
 # WITHOUT acquiring the gate.  Only on PASS does it call gate.sh (project
 # and min-mem below) and re-exec itself inside the gate.  The self-check
 # output and checked line are in the same session log.  Do not wrap this
@@ -22,20 +22,20 @@ export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WT="$(cd "$SCRIPT_DIR/.." && pwd -W 2>/dev/null || pwd)"
-STAMP="0x0C2A6004"
-SKEL="$WT/build/d8skel/n1-body-r2.so"
+STAMP="0x0C2A6005"
+SKEL="$WT/build/d8skel/n1-body-r3.so"
 HOSTEXE="$WT/build/n1host/hexatrain_hmx_acc_residual_test"
 STUB="$WT/build/n1host/libhexatrain_hmx_acc_residual.so"
-EXPECT_SHA="6f4fee9d98be3e3110ddbcecac0b8e69c354ff979b614bc6064bd0c26e5c66d3"
-EXPECT_HOST_SHA="8e10ac16e949a8fa9ce4109d2a734da92935f79a04c9db6d45ec09c8960aba05"
+EXPECT_SHA="915b2cb00da341adb1cd3dc31b752fc67209b7d744c22053858dc34160063c3b"
+EXPECT_HOST_SHA="24e7909dee9a86b626cef4cd79b4c0fe49d8af2cb55b99a855faf167c2bf337d"
 EXPECT_STUB_SHA="045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1"
 EVID="$WT/docs/evidence/n1-body-$STAMP"
-DEVDIR="/data/local/tmp/n1r2"
+DEVDIR="/data/local/tmp/n1r3"
 DEV_EVID="$DEVDIR/evidence/n1-body-$STAMP"
 PROJECT="hexatrain-n1-acc-probe"
 TARGET_SERIAL="${NPU_ADB_SERIAL:-}"
 
-# Revision 2 pre-gate self-check (prevent the rev1 wrong-mode failure).
+# Revision 3 pre-gate self-check (rev2's argument check, retained).
 # Running this script is the only gate entry: outer invocation checks the
 # exact Mode 48 argument line before any gate acquisition, then execs gate.sh
 # with this script (and the environment marker) inside the acquired gate.

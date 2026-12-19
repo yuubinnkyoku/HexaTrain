@@ -1,6 +1,6 @@
 # Static disassembly audit wrapper for the N1 (Mode 48) stamped object.
 param(
-    [string]$ObjectPath = "build\d8skel\n1-body-r2.so",
+    [string]$ObjectPath = "build\d8skel\n1-body-r3.so",
     [string]$OutDirectory = "build\n1disasm",
     [string]$Symbol = "run_mode48_n1_batch"
 )

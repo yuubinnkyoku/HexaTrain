@@ -1,0 +1,7 @@
+n1_disasm_audit_rev3 echo_reads=4 echo_meta_writes=2 scalar_refill_loops=4
+n1_disasm_audit_counts mxclracc=7 mma=7 convert=14 store=14 conditions=7
+n1_disasm_audit_static mxclracc=1 mma=1 convert=2 store=2
+n1_disasm_audit_checks=37 fail=0
+n1_disasm_audit=PASS
+n1_disasm_audit_scope=real_v81_object symbol=run_mode48_n1_batch object=build\d8skel\n1-body-r3.so
+n1_disasm_audit_evidence=build\n1disasm

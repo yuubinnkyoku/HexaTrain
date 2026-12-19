@@ -7203,3 +7203,52 @@ accumulator の不明挙動ではなく、この bias-load 実装バグである
 クローズ済み・再実行なし。修正版は次回の新規登録（rev3 / full-tile
 Phase A）で扱う。
 記録: `docs/evidence/n1-body-0x0C2A6004/OFFLINE_DISASM_AUDIT.md`。
+
+## §91 次実験 N1 rev 3 の新規登録と Phase A（2026-12-20）
+
+所有者の継続委任（§83）に基づく Vibe 選定の **N1 rev 3** を登録した。
+rev2 は `N1_ACC_UNMODELED`（Phase E PASS 済み）、その後のオフライン監査
+`b5a890f` で `bias1_reg` の low-bit bias-set index 欠落という実装バグを
+特定。**rev3 は同一の問い・同一バッテリの新規登録**で、正 half を主対象と
+する。予算は新規に 1 build / 1 session / 1 attempt / 0 retry。
+
+### §91.1 変更
+
+- branch `codex/hmx-n1-rev3-20261220`（rev2 head `b5a890f` から）。
+- **schema `0x0C2A5008` / stamp `0x0C2A6005`**、evidence パス
+  `docs/evidence/n1-body-0x0C2A6005/`、Mode48 / q6 不変。
+- 科学的コード変更は **1 行のみ**:
+  `bias1_reg = ((uintptr_t)bias1) | 1u;`（`hmx_mode48_n1.h`、C2 rev4 形式）。
+  `hmx_n1_cases.h` / `hmx_n1_expected.h` は byte-identical
+  （hash `946026db…fdb2f444` / `170cd6f0…91da5c01`）。B1–B7、M0–M3、
+  56 digest、combined digest、境界 mask、FNV、分類順は不変。
+- **監査強化**: `audit_hmx_n1_disasm.py` に
+  `two_distinct_bias_pointer_regs` と `bias1_set_index_setbit_0` を追加。
+  rev3 actual disasm: `3034 r2=setbit(r20,#0x0)` → `3038 bias=mxmem2(r19)`
+  → `303c bias=mxmem2(r2)`（loop head は `0x3190` に移動）。rev3 監査
+  **37 checks 0 fail**。負の対照: 同じ拡張監査を rev2 実オブジェクトへ
+  実行すると `FAIL bias1_set_index_setbit_0` を含む 6 fail / exit1
+  （`audit-rev2-negative.txt`）。version/loop の mismatch も同時に出る。
+- rev3 preflight 引数検査を再実行し、PASS（L183 の `6 48` と旧引数 absent）、
+  旧引数コピーで FAIL exit90 / gate未取得を確認。
+- build: skel `build/d8skel/n1-body-r3.so` 67,800 B sha256
+  `915b2cb00da341adb1cd3dc31b752fc67209b7d744c22053858dc34160063c3b`、
+  host 184,304 B sha256
+  `24e7909dee9a86b626cef4cd79b4c0fe49d8af2cb55b99a855faf167c2bf337d`、
+  stub 不変。
+
+### §91.2 CPU 検証
+
+- `n1_independent_test` 164 checks 0 fail、`n1_host_selftest` 35 checks
+  0 fail、`n1_cpu=PASS`。
+- `verify.ps1 -Profile Fast`: 初回は Gradle daemon 接続失敗
+  （`Could not connect to the Gradle daemon`）で unit-tests FAIL / 1,498s。
+  インフラ要因でソース変更なし。再実行で **PASS**（total 436.9s、
+  PASS=10 FAIL=0 SKIP=21、unit-tests 61.7s、host-fast-contract 334.5s）。
+- **Phase B（Vibe 前置検証）待ち。PASS を repo に記録するまで装置接触
+  禁止。** 本ターンの装置接触・gate 取得はゼロ。
+
+記録: `docs/evidence/n1-body-0x0C2A6005/README.md`。
+ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` /
+D8 `D8_NO_VIOLATION_OBSERVED` / rev1 N1 `N1_CONTRACT_FAILED` /
+rev2 N1 `N1_ACC_UNMODELED`。

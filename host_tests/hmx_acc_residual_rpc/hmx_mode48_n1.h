@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// Mode 48 — N1 HMX single-MMA accumulator probe (rev 2, 2026-12-19).
+// Mode 48 — N1 HMX single-MMA accumulator probe (rev 3, 2026-12-20).
 //
 // Included by probe_dsp.c after the C2 Mode 47 handler.  N1 reuses the C2
 // VTCM layout, bias construction, guard fills, echo and scalar refill.  The
@@ -126,7 +126,7 @@ static int run_mode48_n1_batch(uint8_t *base, int *results, int *metadata) {
   init_bias20((uint32_t *)(void *)bias1, HMX_C2_SCALE64_BITS, 0, 0,
               HMX_C2_SHAPE4);
   bias0_reg = (uint32_t)(uintptr_t)bias0;
-  bias1_reg = (uint32_t)(uintptr_t)bias1;
+  bias1_reg = ((uintptr_t)bias1) | 1u;
   act_reg = (uint32_t)(uintptr_t)act;
   wgt_reg = (uint32_t)(uintptr_t)wgt;
   x_reg = (uint32_t)(uintptr_t)x;

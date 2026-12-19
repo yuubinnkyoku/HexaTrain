@@ -65,8 +65,8 @@ def main():
     htext = "\n".join(t for _a, t in h)
     nmtext = open(args.nm, errors="replace").read()
     check("run_mode48_n1_batch" in nmtext, "handler_symbol_in_nm")
-    check("0xc2a6004" in htext, "build_id_0x0c2a6004_echo")
-    check("0xc2a5007" in htext, "schema_0x0c2a5007_echo")
+    check("0xc2a6005" in htext, "build_id_0x0c2a6005_echo")
+    check("0xc2a5008" in htext, "schema_0x0c2a5008_echo")
 
     mx = [i for i, (_a, t) in enumerate(h) if "mxclracc.hf" in t]
     act = [i for i, (_a, t) in enumerate(h) if "activation.hf = mxmem(" in t]
@@ -88,13 +88,13 @@ def main():
     check(len(cmpq) == 1, "loop_stops_at_7")
     backs = [i for i, (_a, t) in enumerate(h)
              if re.search(r"jump:t 0x([0-9a-f]+)", t) and
-             re.search(r"jump:t 0x([0-9a-f]+)", t).group(1) == "3188"]
+             re.search(r"jump:t 0x([0-9a-f]+)", t).group(1) == "3190"]
     check(len(backs) == 1, "loop_backedge_once")
-    loop_head = next((i for i, (a, _t) in enumerate(h) if a == 0x3188), -1)
+    loop_head = next((i for i, (a, _t) in enumerate(h) if a == 0x3190), -1)
     check(loop_head >= 0 and cmpq and backs and
           loop_head < cmpq[0] < backs[0],
           "loop_head_cmp_backedge_order")
-    check(htext.count("jump:t 0x3188") == 1, "loop_head_unique")
+    check(htext.count("jump:t 0x3190") == 1, "loop_head_unique")
 
     # The seven-condition loop contains exactly the per-condition instruction
     # template.  Static counts x 7 are the registered dynamic counts.
@@ -140,7 +140,7 @@ def main():
                   "guard_echo_before_scalar_refill")
             check(max(r["end"] for r in refill) < s_ref,
                   "scalar_refill_before_syncht")
-        print("n1_disasm_audit_rev2 echo_reads=%d echo_meta_writes=%d "
+        print("n1_disasm_audit_rev3 echo_reads=%d echo_meta_writes=%d "
               "scalar_refill_loops=%d" %
               (len(echo_loads), len(meta_writes), len(refill)))
 
@@ -153,6 +153,30 @@ def main():
     check(len(bias_idx) == 2, "two_bias_loads")
     if loop_head >= 0:
         check(all(i < loop_head for i in bias_idx), "bias_loads_before_loop")
+
+    # Revision 3: the second bias load must use a pointer with low-bit bias
+    # set index = 1.  C2 rev4 expresses this as setbit(...,#0x0); rev2 omitted
+    # it and this check must catch that.  Check the register used by the
+    # second bias load is the result of a setbit(rX,#0x0), not a plain add.
+    if len(bias_idx) == 2:
+        m1 = re.search(r"bias = mxmem2\((r\d+)\)", h[bias_idx[0]][1])
+        m2 = re.search(r"bias = mxmem2\((r\d+)\)", h[bias_idx[1]][1])
+        check(m1 is not None and m2 is not None and
+              m1.group(1) != m2.group(1),
+              "two_distinct_bias_pointer_regs")
+        if m2 is not None:
+            b1 = m2.group(1)
+            defs = [i for i in range(bias_idx[1]) if re.search(
+                r"(?:^|[{ \t])" + re.escape(b1) + r"\s*=", h[i][1])]
+            src = h[defs[-1]][1] if defs else ""
+            check(bool(defs) and re.search(
+                r"\b" + re.escape(b1) + r"\s*=\s*setbit\(r\d+,#0x0\)",
+                src) is not None,
+                "bias1_set_index_setbit_0")
+        else:
+            check(False, "bias1_set_index_setbit_0")
+    else:
+        check(False, "bias1_set_index_setbit_0")
 
     # There are four syncht sites around each converted half (one after each
     # store plus the data-load sync).  Order only; N1 has no critical-interval

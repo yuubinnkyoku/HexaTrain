@@ -10,6 +10,11 @@ registration. Mode 48, q=6, schema `0x0C2A5006`, stamp `0x0C2A6003`.
 `codex/hmx-n1-rev2-20261219`. All scientific fields and the expected-digest
 contents are unchanged from rev1. See §8.
 
+**Revision 3 supersession note:** operative rev3 values are schema
+`0x0C2A5008`, stamp `0x0C2A6005`, evidence directory
+`docs/evidence/n1-body-0x0C2A6005/`, branch
+`codex/hmx-n1-rev3-20261220`; the scientific fields are unchanged. See §9.
+
 ## 1. Where the registered values live
 
 - `host_tests/hmx_acc_residual_rpc/hmx_n1_cases.h` — frozen A/W inputs for
@@ -189,3 +194,27 @@ scientific contract (cases, expectations, 56 digests, boundary mask, FNV,
 classification) is bit-identical to rev1. The host test constants and the
 disasm audit were updated only for the new schema/stamp. `scripts/run_n1_body.sh`
 now self-gates after its preflight; do not wrap it in another gate call.
+
+## 9. Revision 3 supersession (2026-12-20)
+
+Revision 3 repeats the same scientific contract after the rev2 offline
+audit (`b5a890f`) proved the rev2 `bias1_reg` omitted the low-bit bias-set
+index. For rev3:
+
+- metadata w9/w24 = `0x0C2A6005`, w23 = `0x0C2A5008`; all other word
+  requirements, results layout, guards, FNV constants and classifier are
+  unchanged from rev1/rev2;
+- the only scientific code change is
+  `bias1_reg = ((uintptr_t)bias1) | 1u;` in `hmx_mode48_n1.h`, restoring
+  the C2 rev4 bias-set index pattern;
+- the disasm audit additionally checks distinct bias pointer registers and
+  `bias1_set_index_setbit_0`. Positive control: rev3 37 checks PASS.
+  Negative control on the rev2 object: FAIL including
+  `FAIL bias1_set_index_setbit_0` (`audit-rev2-negative.txt`);
+- c2 revision index values are updated only where the rev3 build constants
+  require; expected headers and digest CSVs are byte-identical to rev2.
+
+The runner pre-gate `6 48` self-check (previously `preflight-pass.txt` /
+`preflight-bad.txt`) was re-tested for rev3. The rev3 evidence directory has
+the new `skel.bin`, host/stub hashes, audit output, both preflight logs and
+the positive/negative audit controls.

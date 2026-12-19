@@ -10,6 +10,12 @@ schema/stamp/branch/evidence directory, and adds the pre-gate runner argument
 self-check. Revision 1 is closed with `N1_CONTRACT_FAILED`; the text through
 §15 below is retained as the rev1 record.
 
+**Revision 3 (2026-12-20) is now the current operative registration — see
+§17.** It fixes the rev2 bias-set index implementation bug (offline audit
+`b5a890f`), uses schema `0x0C2A5008` / stamp `0x0C2A6005`, and adds the
+bias-set-index disassembly check with both positive and negative controls.
+Sections §§1–16 remain the revision 1/2 record.
+
 This is a new experiment in the Candidate C dependency area. The owner's
 standing delegation of 2026-12-19 ("あなたが判断して これからも"; worklog
 §83) was exercised by Vibe to select N1. The previous C2 experiment is closed
@@ -409,3 +415,63 @@ Phase D/Phase E discipline and all labels except the not-yet-run rev2 N1
 outcome remain as in §§9–15. `B3_R2_SYNC_UNPROVEN`, C2
 `C2_MINIMAL_SEQUENCE_SUPPORTED`, D8 `D8_NO_VIOLATION_OBSERVED`, and rev1's
 N1 `N1_CONTRACT_FAILED` are unchanged.
+
+## 17. Revision 3 — bias-set index fix and new registration (2026-12-20)
+
+### 17.1 What happened in revision 2
+
+- Rev2 Phase D ran all 7 conditions with contract PASS and was classified
+  **`N1_ACC_UNMODELED`**; Phase E PASS confirmed that class (`2b1bfb7`).
+- The subsequent offline disassembly audit (`b5a890f`, no device contact)
+  identified an implementation bug: in `hmx_mode48_n1.h:129`,
+  `bias1_reg` lacked the low-bit bias-set index (`| 1u`) that C2 rev4 has
+  at `hmx_mode47_c2.h:198`. Both bias loads therefore hit set 0, the second
+  overwrote set 0 with shape4, and `cvt acc(0x0001)` (set0) produced the
+  negative branch. The positive-half store/readback path itself was found
+  correct. Rev2 is closed and is not re-run; `N1_ACC_UNMODELED` remains its
+  registered class and is not changed.
+
+### 17.2 What changes in revision 3
+
+| item | revision 3 |
+| --- | --- |
+| branch | new `codex/hmx-n1-rev3-20261220`, from rev2 head `b5a890f` |
+| schema / stamp | new **`0x0C2A5008` / `0x0C2A6005`** |
+| evidence directory | `docs/evidence/n1-body-0x0C2A6005/` |
+| scientific code change | exactly one line: `bias1_reg = ((uintptr_t)bias1) \| 1u;` in `hmx_mode48_n1.h` (C2 rev4 form) |
+| audit | `audit_hmx_n1_disasm.py` now also checks distinct bias pointer registers and `bias1_set_index_setbit_0`; loop head updated from `0x3188` to `0x3190` for the inserted instruction |
+| budget | 1 build / 1 session / 1 attempt / 0 retry (standing approval §72) |
+| scientific data | **unchanged**: B1–B7, M0–M3, 56 digests, combined digests, boundary mask and counts, FNV constants, classification order, per-cell rule |
+
+`hmx_n1_cases.h` and `hmx_n1_expected.h` remain byte-identical to rev1/rev2
+(sha256 `946026db…fdb2f444` / `170cd6f0…91da5c01`). The 37-check rev3
+audit is PASS; as the negative control, the same extended audit applied to
+the rev2 object fails with `FAIL bias1_set_index_setbit_0` (plus the
+expected version/address mismatches). The runner's pre-gate `6 48`
+argument self-check is retained and both positive/negative controls were
+re-run. The only scientific change is the bias-set index line; the
+store/readback path, addresses and count template are unchanged except for
+the code shift caused by that inserted instruction.
+
+### 17.3 Phase B gate for rev3
+
+Before the one rev3 session, the second reader must verify:
+
+1. branch head pushed; rev1/rev2 evidence and C2 rev4 history unchanged;
+2. `hmx_n1_cases.h` / `hmx_n1_expected.h`, 56 digests, combined digests,
+   boundary mask and FNV constants identical to rev1/rev2;
+3. the source diff is the single `| 1u` fix (plus schema/stamp/path
+   updates), and the real disassembly has the `setbit(...,#0x0)` bias1
+   pattern before the second `bias = mxmem2`;
+4. the enhanced audit fails on the rev2 object (`audit-rev2-negative.txt`)
+   and passes on the rev3 object (`audit.txt`);
+5. the runner pre-gate `6 48` check still works (positive/negative records);
+6. skel/host/stub hashes in the rev3 evidence match the recorded build.
+
+After Phase B PASS is recorded, exactly one rev3 session is permitted.
+Phase D/Phase E discipline is unchanged from §§8–15; for rev3, the positive
+half is the primary object (rev2's neg half already matched M0/M1 for all
+seven conditions). No result is `PROVEN`; labels
+`B3_R2_SYNC_UNPROVEN`, C2 `C2_MINIMAL_SEQUENCE_SUPPORTED`, D8
+`D8_NO_VIOLATION_OBSERVED`, rev1 `N1_CONTRACT_FAILED`, rev2
+`N1_ACC_UNMODELED` are unchanged.
