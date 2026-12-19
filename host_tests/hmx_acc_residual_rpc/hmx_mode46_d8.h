@@ -955,9 +955,21 @@ static int run_mode46_d8_one_trial(uint8_t *base, int *results, int *metadata,
   metadata[HMX_D8_META_FILL] = (int)hmx_mode46_fill_echo(fill_mask);
   metadata[HMX_D8_META_ADDRESS] = (int)hmx_mode46_address_echo(condition);
 
-  /* Readback: 1,024 slots, each the zero-extended u16 of out_pos. */
+  /* Readback: 1,024 slots, zero-extended u16 in DECODED cell order s*32+o
+   * (evidence contract rev3 §2 item 9). out_pos is stored in the PRM
+   * pair-interleaved crouton order, so slot s*32+o is out[store(s,o)],
+   * store(s,o) = (s>>1)*64 + o*2 + (s&1)  (hmx_b3_r2_store_u16).
+   *
+   * c117515 returned results[i] = out[i], the raw crouton order, while the
+   * host's d8_observed_sha hashes the returned order and the registered
+   * references are sha256 of the decoded order. That is re-analysis R-1
+   * (2026-12-19): no registered reference could match any device output.
+   * This loop is the fix; the digest order is decoded, as the contract says. */
   for (i = 0; i < HMX_D8_RESULT_SLOTS; ++i) {
-    results[i] = (int)out[i];
+    /* s = i>>5, o = i&31; store(s,o) = (s>>1)*64 + o*2 + (s&1), written
+     * directly in i so the loop is a single flat loop (the same shape as
+     * the c117515 readback loop, which the audit resolves). */
+    results[i] = (int)out[(i & ~63) + ((i & 31) << 1) + ((i >> 5) & 1)];
   }
   metadata[HMX_D8_META_READBACK] = (int)hmx_mode46_readback_echo(0);
 

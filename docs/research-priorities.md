@@ -334,6 +334,11 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     decoded では 1023/1024 = safe、唯一の差 index 260 は 0x26BA→0x26BC で、
     exact-double 累積が device 値と一致（float32 モデルの丸め）。再解析登録:
     [hmx-v81-d8-reanalysis-registration.md](hmx-v81-d8-reanalysis-registration.md)
+  - **次の D8 本体事前登録 r2 を起草（2026-12-19、stamp `0x0D1A6008`）。** R-1 の
+    decoded readback 修正、R-2 の exact-double 参照 digest（safe `06e042bc…`）、
+    ホスト digest self-test の新しい CPU ゲート込み。**Phase B 待ち。** 所有者の
+    恒久事前承認（worklog §72）の範囲内なら Phase B PASS 後に都度承認なしで実行可。
+    [hmx-v81-d8-body-prereg-r2.md](hmx-v81-d8-body-prereg-r2.md)
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、

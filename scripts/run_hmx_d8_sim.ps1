@@ -479,6 +479,58 @@ try {
         }
     }
     Write-Host "d8_disasm_rules=$disasmStatus"
+
+    # ---------------- D8 host digest self-test (re-analysis R-1 gate) ------------
+    # c117515's host hashed the returned slots in raw crouton order while the
+    # registered references are sha256 of the decoded cell order; a
+    # declaration-vs-model check could not see it. This gate runs the
+    # exact-double reference derivation and the host's own digest path, with the
+    # raw-order array as a negative control. It would have caught R-1 without a
+    # device.
+    $digestSelfStatus = "SKIP (not evaluated)"
+    $exactRefsSrc = Join-Path $Root "host_tests\hmx_acc_residual_rpc\hmx_d8_exact_refs_test.py"
+    $digestSelfSrc = Join-Path $Root "host_tests\hmx_acc_residual_rpc\probe_d8_digest_selftest.c"
+    $pyForDigest = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $pyForDigest -or -not $gccForGate) {
+        $digestSelfStatus = "SKIP (python or gcc not found on PATH)"
+    } elseif (-not (Test-Path -LiteralPath $exactRefsSrc -PathType Leaf) -or
+              -not (Test-Path -LiteralPath $digestSelfSrc -PathType Leaf)) {
+        $digestSelfStatus = "FAIL (missing self-test source)"
+        $failed = $true
+    } else {
+        $exactOut = & $pyForDigest.Source $exactRefsSrc *>&1 | Out-String
+        $exactExit = $LASTEXITCODE
+        $exactOut.TrimEnd().Split("`n") | ForEach-Object {
+            if ($_ -match '^d8_exact_refs') { Write-Host $_.Trim() }
+        }
+        if ($exactExit -ne 0 -or $exactOut -notmatch 'd8_exact_refs=PASS') {
+            $digestSelfStatus = "FAIL (exact reference derivation exit $exactExit)"
+            $failed = $true
+        } else {
+            $digestSelfExe = Join-Path $TempDir "probe_d8_digest_selftest.exe"
+            & $gccForGate.Source "-std=gnu11" "-O2" "-Wall" "-Wextra" "-Werror" `
+                "-Wno-unused-function" `
+                "-I" (Join-Path $Root "host_tests\hmx_acc_residual_rpc") `
+                "-o" $digestSelfExe $digestSelfSrc
+            if ($LASTEXITCODE -ne 0) {
+                $digestSelfStatus = "FAIL (compile exit $LASTEXITCODE)"
+                $failed = $true
+            } else {
+                $digestOut = & $digestSelfExe (Join-Path $Root "build\hmx_d8_exact_reference_arrays.txt") *>&1 | Out-String
+                $digestExit = $LASTEXITCODE
+                $digestOut.TrimEnd().Split("`n") | ForEach-Object {
+                    if ($_ -match '^d8_digest_selftest') { Write-Host $_.Trim() }
+                }
+                if ($digestExit -eq 0 -and $digestOut -match 'd8_digest_selftest=PASS') {
+                    $digestSelfStatus = "PASS (exact-double references; raw-order negative control)"
+                } else {
+                    $digestSelfStatus = "FAIL (exit $digestExit)"
+                    $failed = $true
+                }
+            }
+        }
+    }
+    Write-Host "d8_digest_selftest=$digestSelfStatus"
 } finally {
     if (Test-Path -LiteralPath $TempDir) {
         Remove-Item -LiteralPath $TempDir -Recurse -Force -ErrorAction SilentlyContinue

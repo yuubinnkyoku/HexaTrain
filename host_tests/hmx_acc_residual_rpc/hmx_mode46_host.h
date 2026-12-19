@@ -15,10 +15,17 @@
 // never printed: a safe result is one build, one instruction distance, one
 // run, and the report says so.
 
-/* Registered reference digests (prereg section 5). */
+/* Reference digests of the next registration (docs/hmx-v81-d8-body-prereg-r2.md
+ * §4.3). The four arrays are the D8 exact-double accumulation model
+ * (re-analysis 2026-12-19 R-2): the four values are derived with the 96
+ * products of the three MMAs summed in exact arithmetic and rounded once to
+ * FP16. Only `safe` changes from c117515: c9abf30e… -> 06e042bc…; the other
+ * three are the c117515 values. The c117515 digests are not used here any
+ * more: that registration compared raw-order slots to decoded-order digests
+ * (re-analysis R-1) and could not PASS. */
 static const char *const d8_ref_name[4] = {"safe", "wlo", "ahi", "both"};
 static const char *const d8_ref_sha[4] = {
-    "c9abf30e3b440ddaa2e21bf0b0d327195c7eb8d3f23c5960abaa7debea20203d",
+    "06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d",
     "f0b3b4aa71b09377a826f2a6d98903d4aa56fdc45911c373057d3fe69881f6fb",
     "b6328e88b4f9be50e6ace56b9a1db552a1ce3873f5d1f1a3016781cfe0760fcc",
     "5285b463b94e16aac99635ae5a706c286665249be731292f8ad12449de32535d"};

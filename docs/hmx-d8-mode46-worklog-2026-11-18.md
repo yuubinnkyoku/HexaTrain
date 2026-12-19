@@ -6261,3 +6261,66 @@ self-test）」が必要で、Phase B の範囲に入っていなかった。
 | D8 | **`D8_CONTROL_ANOMALY`**（§70 から不変） |
 
 **臨界区間は 1 回実行済み（条件 A のみ）。** 本節は装置に触れていない。
+
+## §72 恒久事前承認の受領・記録と次サイクル事前登録の起草（2026-12-19 13:00+09:00）
+
+### §72.1 再解析登録の検証（第二読者）
+
+Vibe の `d326800` 検証: **8/8 PASS**（§5 の宣言値のうち模型なしで検証できる
+項目）。未検証のまま残すもの: wlo/ahi/both の raw 順 digest、543/777/853
+セル差計数、float32/exact-double 累積の再現 — 次の Phase B で exact-double
+模型を組み上げる際に検証する。§70.3 の「§70 の恒久事前承認」は Vibe の
+起草文であって所有者発令ではなかった、と Vibe 自身が訂正（DSH の指摘は正当）。
+
+### §72.2 所有者の恒久事前承認（2026-12-19）— 記録（指示 ⑤）
+
+以下、受領した文言:
+
+> **HexaTrain 恒久事前承認（2026-12-19、所有者発令）** — 「もっと先まで事前承認してよ」に基づく。
+> ①適用: 各事前登録が Phase B 前置検証 PASS かつセッション予算が上限内（ゲート1・device session 1・identity 1・条件run ≤4・retry 0・同一端末）なら、run 実行まで都度承認不要。予算超過・別端末・新規リスククラスは承認外で報告して止まれ。
+> ②INVALID 時: 登録の字面不変更かつ環境要因（GATE_LOST・装置切断・ホスト障害）に限り同一登録の再実行1セッションを事前承認。契約・設計起因なら証拠保全して報告。
+> ③不変の規律: 登録なき run 禁止・生 evidence 先出し・ラベル変更は証拠対応のみ・装置安全規則・臨界区間の実行有無を毎報告に明記。
+> ④報告は継続、この承認はいつでも撤回可能。
+> ⑤本文言を worklog に記録せよ。
+
+Phase C2 の「所有者による明示的な run 承認」を、上記の範囲で先取りするもの。
+範囲外（予算超過・別端末・新規リスククラス）は従来どおり都度承認。
+
+### §72.3 次サイクル事前登録の起草
+
+[docs/hmx-v81-d8-body-prereg-r2.md](hmx-v81-d8-body-prereg-r2.md)（binding、
+§8 PASS 後に実行可）:
+
+| 項目 | 値 |
+| --- | --- |
+| stamp | `0x0D1A6008` |
+| skel | 34712 B、sha256 `3aa73dc0c7357fda82e0794e07ce7f0a7f2135d1cfd428507326526826cb3b08` |
+| host exe | 43528 B、`c63702799b7891e37e3a6af70ecf74f9102600d434c4aedfedc4d554e3650987` |
+| stub | 8128 B、`045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1`（不変） |
+| 監査 | 4 条件 PASS（監査スクリプト不変） |
+
+- **R-1 修正**: handler の readback を decoded 順 `s*32+o` に
+  （`results[i] = out[(i & ~63) + ((i & 31) << 1) + ((i >> 5) & 1)]` = `out[store(s,o)]`）。
+  最初の入れ子ループ形は fill ループのレジスタ割当てが変わり監査が
+  `loop_body_address_unresolved` / `fill_count 33/48` で FAIL → flat loop 形で
+  監査 4/4 PASS。マッピングは同一。
+- **R-2 修正**: `d8_ref_sha[0]` を exact-double の `safe` `06e042bc…` に。
+  wlo/ahi/both は不変。§4.3 の 4 digest と safe 先頭 16 u16 値
+  （`0x5401 0x5400 0x3000 …`）を新登録の宣言値に。
+- **新しい CPU ゲート**: `hmx_d8_exact_refs_test.py`（17 checks、exact 参照の
+  導出）と `probe_d8_digest_selftest.c`（17 checks、host の digest 経路＋
+  raw-order negative control）。`run_hmx_d8_sim.ps1` に `d8_exact_refs=PASS`、
+  `d8_digest_selftest=PASS` を追加。`d8_sim=PASS`。
+- **`scripts/run_d8_body_r2.sh`**: 停止規則で早期終了しても section 6 の
+  evidence（`gate_status` / `device_dir` / `end_utc`）を書くよう修正。
+- evidence の pre-run 分は `docs/evidence/d8-body-0x0D1A6008/`。
+
+### §72.4 ラベル
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | **不変** |
+| `C2 NOT_RUN` | **不変** |
+| D8 | **`D8_CONTROL_ANOMALY`** |
+
+**臨界区間は 1 回実行済み（条件 A のみ）。** 本節は装置に触れていない。
