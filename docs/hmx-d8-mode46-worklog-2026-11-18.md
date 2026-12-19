@@ -7042,3 +7042,33 @@ Phase B PASS 記録（§84）後、恒久事前承認内で唯一の N1 session 
 のみ）。ラベル不変: `B3_R2_SYNC_UNPROVEN` /
 C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED` /
 rev1 N1 `N1_CONTRACT_FAILED`。rev2 N1 の結果は未取得。
+
+## §87 N1 rev 2 の Phase B 前置検証 PASS を記録（2026-12-19 22:29 JST）
+
+Vibe の N1 rev 2 Phase B 前置検証：**PASS — prereg §16.3 全項目一致**。
+対象は branch `codex/hmx-n1-rev2-20261219` の commit `77898e1`（parent
+`608511a`）。本ターンのゲート取得・装置接触はゼロ。
+
+- GitHub: `77898e1` = branch head / push 済み、parent `608511a`、変更24
+  ファイルは rev2 evidence・docs・schema/stamp 定数・runner のみ。rev1
+  evidence（0x0C2A6003）と C2 系ファイルは不変、C2 rev4 head は `59c0d3b`。
+- 科学的不変: `hmx_n1_cases.h` / `hmx_n1_expected.h` は rev1 と
+  byte-identical（sha256 `946026db…fdb2f444` / `170cd6f0…91da5c01`）。
+  expected-digests.csv も同一。6 ファイルの小差分は schema 5006→5007、
+  stamp 6003→6004、evidence path とコメント更新のみ。B6 の文言修正
+  （accumulator 比較、最終出力ビット差 26/32）も確認。rev1 Phase B の
+  24/24 はそのまま有効。
+- pre-gate 引数検査: 実行行 `6 48` のちょうど1回一致（L183）+ 旧 C2 引数
+  不存在（printf 合成で自己マッチ回避）を gate 取得前に機械検査、FAIL は
+  gate 未取得で exit 90、PASS は `N1_BODY_INSIDE_GATE=1` で gate.sh を
+  self-exec。`preflight-pass.txt` と `preflight-bad.txt` の正負テスト確認。
+- build 実測・三方差分一致: skel `6f4fee9d…c66d3` 67,800 B、host
+  `8e10ac16…aba05` 184,304 B、stub 不変 `04539410…25706b1`。
+  prereg §16・contract §8・worklog §86・audit.txt 35 checks fail0 も整合。
+
+記録: `docs/evidence/n1-body-0x0C2A6004/PREVALIDATION.md`。
+これで §15/§16 の条件を満たし、N1 rev2 の唯一の session を実行可能。
+起動は `bash scripts/run_n1_body.sh` を直接（自己検査→自己 gate、外側から
+gate.sh で包まない）。ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2
+`C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED` /
+rev1 N1 `N1_CONTRACT_FAILED`。

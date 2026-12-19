@@ -7,6 +7,9 @@ contacted for this rev2 registration.** Binding registration:
 [docs/hmx-v81-n1-acc-probe-device-evidence-contract.md](../../hmx-v81-n1-acc-probe-device-evidence-contract.md).
 The single run is forbidden until §15 Phase B PASS is recorded.
 
+**Phase B pre-validation is PASS — prereg §16.3 all items:** see
+[PREVALIDATION.md](PREVALIDATION.md). The §15/§16 gate condition is recorded.
+
 This is a **new registration** after rev1's `N1_CONTRACT_FAILED` (wrong-mode
 invocation, 0/7 conditions). Same question, same battery, same model and
 classification; new branch/schema/stamp/evidence path and a mandatory
