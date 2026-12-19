@@ -6797,3 +6797,35 @@ PASS。
 - evidence: `docs/evidence/c2-body-0x0C2A6002/READINGS.md` と run 一式。
 - session.txt は endpoint/worktree を伏字化。`gate_audit_excerpt.txt` は
   17:58:45 ACQUIRE / 17:59:10 RELEASE を保存。
+
+## §82 C2 rev 4 Phase E 事後検証 PASS（2026-12-19 18:08 JST）
+
+Vibe の rev4 Phase E 事後検証：**PASS — 22 checks, 0 fail**。本ターンの装置
+接触なし。§78 の転写なし検証方式：
+
+- ユーザー PC の `body-slots.csv` 正規化 10 進テキストの sha256
+  `ac1a7120…` が、サーバー側独立模型（frozen fixture → exact P の cell260
+  を in-set `0x27D6` に置換 + expected X）の同形式テキストと**完全一致**。
+  stdout `c2_slots` 行とも同一 hash。P は exact と 1,023/1,024 一致で差は
+  cell260 のみ、X は 1024/1024 一致、digest p=0 は登録どおり非ゲート。
+- metadata 32 語すべて §5.2 期待どおり: echo `0x5A5A5A5A`×2（vmem fill
+  着地）、最終ガード `0x3/0x3`、schema `0x0C2A5005`、stamp `0x0C2A6002`
+  二重、FNV、address gate `0x1F` 等。§9 の per-cell 分類を再現し
+  `C2_MINIMAL_SEQUENCE_SUPPORTED` を裏付けた。
+- session/budget: gate 1（17:58:45–17:59:10、wrapper exit 0）、session 1、
+  identity 1、run 1、retry 0、STOP_STATUS=0。deploy digest 3 種と
+  READINGS の file hash 4 点も実測一致。
+- repo: Phase B PASS `07981a3` は run 前に push 済み、`aa03328` が branch
+  head。`body-slots.csv` / `body-meta.csv` の git blob SHA-1
+  （`6062d468…` / `650e77dd…`）が GitHub とローカルで一致＝生 evidence が
+  byte 単位で repo にある。
+
+**ラベル確定**: `B3_R2_SYNC_UNPROVEN` 不変 / **C2:
+`C2_MINIMAL_SEQUENCE_SUPPORTED`** / D8 `D8_NO_VIOLATION_OBSERVED` 不変。
+臨界区間は C2 通算 2 回（rev3 1 + rev4 1）、rev4 予算全消費・再実行なし。
+意味は 1 build・1 interleaving・1 distance・1 run の支持で `PROVEN` では
+ない。cell 260 は rev3・rev4 の 2 build 2 run で一貫 `0x27D6`（exact
+`0x27D5` から +1 ULP）。rev3 ガード失敗の機序の遡及特定はできず（rev4 の
+vmem fill は着地）、READINGS の記述を維持。
+
+記録: `docs/evidence/c2-body-0x0C2A6002/POSTVALIDATION.md`。

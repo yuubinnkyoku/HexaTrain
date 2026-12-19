@@ -390,6 +390,11 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     1 回（C2 通算 2 回）、予算 1 build/1 session/1 identity/1 run/0 retry を
     消費。raw evidence:
     [c2-body-0x0C2A6002/READINGS.md](evidence/c2-body-0x0C2A6002/READINGS.md)。
+  - **C2 rev4 Phase E 事後検証 PASS（22 checks, 0 fail）。**
+    `C2_MINIMAL_SEQUENCE_SUPPORTED` を独立模型・転写なし照合で確定。
+    normalized slots テキスト sha256 `ac1a7120…` が独立模型と一致。
+    `B3_R2_SYNC_UNPROVEN` 不変、D8 不変。
+    [c2-body-0x0C2A6002/POSTVALIDATION.md](evidence/c2-body-0x0C2A6002/POSTVALIDATION.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

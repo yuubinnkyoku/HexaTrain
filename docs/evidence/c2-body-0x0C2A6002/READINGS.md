@@ -111,4 +111,6 @@ body-slots.csv, `24a7c7ec…` body-meta.csv).
 | `C2` | **`C2_MINIMAL_SEQUENCE_SUPPORTED`** (§9 terminal; one run, not PROVEN) |
 | D8 | `D8_NO_VIOLATION_OBSERVED` (unchanged) |
 
-Phase E independent post-validation is pending.
+Phase E independent post-validation: **PASS, 22 checks, 0 fail** —
+[POSTVALIDATION.md](POSTVALIDATION.md). The terminal class
+`C2_MINIMAL_SEQUENCE_SUPPORTED` is confirmed.
