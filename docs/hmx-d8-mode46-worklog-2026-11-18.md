@@ -7133,3 +7133,34 @@ M0–M3 pos/neg）、要約 `model-match-summary.csv`。
 - evidence: `docs/evidence/n1-body-0x0C2A6004/READINGS.md` と run 一式。
   session.txt も endpoint/worktree を伏字化、gate_audit_excerpt は
   22:51:30 ACQUIRE / 22:51:51 RELEASE。
+
+## §89 N1 rev 2 Phase E 事後検証 PASS（2026-12-19 23:21 JST）
+
+Vibe の N1 rev2 Phase E 事後検証：**PASS**。§78 の転写なし方式で、
+`a47ac86`（Phase D 記録）と `ac6d10d`（run 前の Phase B PASS 記録）を
+検証。本ターンの装置接触なし。
+
+- 本地 evidence: `body-slots.csv` 40,164 B sha256 `adf12f48…b934c`
+  （CRなし）が stdout `n1_slots` と一致。`body-meta.csv` 32 語、
+  session preflight PASS（L183 の `6 48`・旧引数 absent）、
+  IDENTITY OK、STOP_STATUS=0 を確認。
+- GitHub blob text sha256 == 本地 sha256sum == サーバー分析の三点一致。
+- per-cell 全検証: mismatch slots `[6879,6879,6847,6848]`、cells
+  `[6879,6879,6847,6847]`、M0 境界/非境界 `3550/3329`、matching_models=0、
+  mask counts `[423,576,640,1024,0,535,512]`、14 観測 digest 全一致。
+  §8 の字面で `N1_ACC_UNMODELED` を確認。
+- 構造的観察の数値確定: 全 7 条件で両 half が M0 negative-branch 配列へ
+  14,336/14,336 slots 完全一致。positive payload が positive half に
+  一度も現れていない。原因は断定しないが、次回 full-tile 登録設計で
+  positive half の store/readback 経路切り分けを検討する価値がある。
+- 検証実装のメモ: Phase E validator 側 JavaScript SHA-256 の K 定数表が
+  壊れていた（18番以降）。素数の立方根から実行時再構成して自己テストし
+  全 hash を再検証し PASS。登録・evidence の欠陥ではなく Phase B 検証には
+  影響なし。
+
+**確定ラベル**: `B3_R2_SYNC_UNPROVEN` / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` /
+D8 `D8_NO_VIOLATION_OBSERVED` / rev1 N1 `N1_CONTRACT_FAILED` は不変、
+**rev2 N1 = `N1_ACC_UNMODELED`（Phase E 検証済み）**。
+記録: `docs/evidence/n1-body-0x0C2A6004/POSTVALIDATION.md`。
+N1 rev2 予算消費済み・追加装置接触なし。次の full-tile 再登録設計は
+次の Phase A 指示書待ちで停止。

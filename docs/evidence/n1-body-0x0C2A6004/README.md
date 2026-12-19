@@ -14,6 +14,9 @@ The single run was forbidden until §15 Phase B PASS was recorded (it was).
 conditions executed, no registered model matches all slots; see
 [READINGS.md](READINGS.md) for raw evidence and the per-cell table.
 
+**Phase E post-validation: PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). `N1_ACC_UNMODELED` is confirmed.
+
 This is a **new registration** after rev1's `N1_CONTRACT_FAILED` (wrong-mode
 invocation, 0/7 conditions). Same question, same battery, same model and
 classification; new branch/schema/stamp/evidence path and a mandatory
@@ -65,4 +68,4 @@ wrap the script in another gate call.
 The single rev2 session was executed after Phase B PASS. It ended
 `N1_ACC_UNMODELED`; rev2 budget is fully consumed, no retry. Rev1 remains
 `N1_CONTRACT_FAILED`. See [READINGS.md](READINGS.md); Phase E independent
-post-validation is pending.
+post-validation PASS (POSTVALIDATION.md).

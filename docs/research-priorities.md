@@ -425,6 +425,10 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     生データは全7条件で両 half が M0 の negative-branch 配列に一致。
     予算全消費・retry 0、full-tile は先送り。
     [n1-body-0x0C2A6004/READINGS.md](evidence/n1-body-0x0C2A6004/READINGS.md)。
+  - **N1 rev2 Phase E 事後検証 PASS。** `N1_ACC_UNMODELED` 確定。
+    per-cell 全検証・hash 三点一致・構造的観察（両 half = M0 negative
+    14,336/14,336）を確認。予算消費済み・追加装置接触なし。
+    [n1-body-0x0C2A6004/POSTVALIDATION.md](evidence/n1-body-0x0C2A6004/POSTVALIDATION.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

@@ -135,4 +135,6 @@ redacted `session.txt` `c110a9b1…50268`; `gate_status.txt`
 | C2 | `C2_MINIMAL_SEQUENCE_SUPPORTED` (unchanged) |
 | D8 | `D8_NO_VIOLATION_OBSERVED` (unchanged) |
 
-Phase E independent post-validation is pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). The class
+`N1_ACC_UNMODELED` is confirmed.
