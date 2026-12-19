@@ -397,9 +397,13 @@ typedef struct pr_event {
 } pr_event_t;
 
 typedef struct hmx_full_tile_state {
-  /* Internal 32x32 accumulator (37-bit FP modeled via single-precision float chain,
-   * exactly matching the PRM/G8 specification) */
+  /* Internal 32x32 accumulator. The original full-tile model uses a
+   * single-precision float chain. The C2 rev3 device expectation uses the
+   * exact-double accumulation that the D8 37-bit ACC observation matched
+   * (re-analysis R-2, 2026-12-19); use_exact_acc selects that path. */
   float acc[T8_CELLS];
+  double acc_exact[T8_CELLS];
+  int use_exact_acc;
   int acc_cleared;
 
   /* VTCM 12 KiB physical memory */
@@ -566,6 +570,7 @@ static void stage_prologue(hmx_full_tile_state_t *st, const b3_r2_ops_t *ops,
 static void exec_mxclracc(hmx_full_tile_state_t *st) {
   st->count_mxclracc++;
   memset(st->acc, 0, sizeof(st->acc));
+  memset(st->acc_exact, 0, sizeof(st->acc_exact));
   st->acc_cleared = 1;
 }
 
@@ -582,12 +587,16 @@ static void exec_mma_packet_at(hmx_full_tile_state_t *st, int act_offset,
   for (int s = 0; s < T8; ++s) {
     for (int o = 0; o < T8; ++o) {
       float dot = 0.0f;
+      double dot_exact = 0.0;
       for (int i = 0; i < T8; ++i) {
         uint16_t a_val = act_vtcm[hmx_b3_r2_act_u16(s, i)];
         uint16_t w_val = wgt_vtcm[hmx_b3_r2_wgt_u16(o, i)];
-        dot += (float)(fp16_to_double(a_val) * fp16_to_double(w_val));
+        double prod = fp16_to_double(a_val) * fp16_to_double(w_val);
+        dot += (float)prod;
+        dot_exact += prod;
       }
       st->acc[s * T8 + o] += dot;
+      st->acc_exact[s * T8 + o] += dot_exact;
     }
   }
 }
@@ -629,7 +638,9 @@ static void exec_convert_and_store_at(hmx_full_tile_state_t *st, uint32_t rs,
 
       double scale = fp16_to_double(scale_fp16);
       double out_bias = fp16_to_double(out_bias_fp16);
-      double acc_val = (double)st->acc[s * T8 + o];
+      double acc_val = st->use_exact_acc
+                           ? st->acc_exact[s * T8 + o]
+                           : (double)st->acc[s * T8 + o];
 
       /* Convert equation: cvt = s * shape(ACC + bi) + bo, then RN16 */
       double shaped;
@@ -652,6 +663,7 @@ static void exec_convert_and_store_at(hmx_full_tile_state_t *st, uint32_t rs,
   /* Post-convert ACC action */
   if (!retain_acc) {
     memset(st->acc, 0, sizeof(st->acc));
+    memset(st->acc_exact, 0, sizeof(st->acc_exact));
     st->acc_cleared = 1;
   }
 }
@@ -2159,6 +2171,12 @@ static void run_fault_injection_tests(void) {
 #define CAND_C_SHA_PLAIN_NEG_BITS "3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309"
 #define CAND_C_PLAIN_DISCRIMINATING_CELLS 1023
 
+/* C2 revision 3 (2026-12-19): the device expectation is the exact-double
+ * accumulation (D8 re-analysis R-2 measured the 37-bit ACC against it). The
+ * f32 digest above is kept as the CPU model's history, not deleted: the two
+ * differ only at decoded cell 260 (0x27D4 -> 0x27D5). X is chain-invariant. */
+#define C2_EXACT_SHA_PLAIN_POS_BITS "f0d5969d7e978e828f75f088aba27b17e8a1de77577ec2ff547dc91badb8ee7e"
+
 static void run_evidence_digests(void) {
   printf("===== Evidence Digests (SHA-256) =====\n");
 
@@ -3506,8 +3524,33 @@ static int c2_classify_mixed_after_c1(const c2_state_t *c) {
 
 /* Run the registered instruction sequence (revision 2 unless the fault forces
  * revision 1's overlapping guard map). */
+/* C2 revision 3 (2026-12-19): expected payload arrays from the exact-double
+ * accumulation. D8 re-analysis R-2 showed the 37-bit ACC matches the exact
+ * (unrounded) sum; the float32 chain differs at exactly one decoded cell
+ * (260: 0x27D4 vs 0x27D5). The two chains are otherwise equal, and X is
+ * chain-invariant. */
+static uint16_t g_c2_exact_pos[T8_CELLS];
+static uint16_t g_c2_exact_neg[T8_CELLS];
+
+static void c2_build_exact_expected(void) {
+  for (int s = 0; s < T8; ++s) {
+    for (int o = 0; o < T8; ++o) {
+      double acc = 0.0;
+      for (int i = 0; i < T8; ++i) {
+        acc += fp16_to_double(g_ops_deploy.a_plain[s * T8 + i]) *
+               fp16_to_double(g_ops_deploy.w_plain[o * T8 + i]);
+      }
+      uint16_t p = double_to_fp16(64.0 * acc);
+      uint16_t n = double_to_fp16(64.0 * (-acc));
+      g_c2_exact_pos[s * T8 + o] = (p & 0x8000u) ? 0x0000u : p;
+      g_c2_exact_neg[s * T8 + o] = (n & 0x8000u) ? 0x0000u : n;
+    }
+  }
+}
+
 static void c2_model_run(c2_state_t *c, hmx_b3_r2_fault_t fault) {
   memset(c, 0, sizeof(*c));
+  c->core.use_exact_acc = 1;
   c->lay = c2_layout_rev(fault == HMX_FAULT_C2_GUARD_LO_WEIGHT_OVERLAP ? 1 : 2);
   c->overlaps = c2_overlap_pairs(&c->lay, c->pairs, 8, &c->overlap_bytes);
   /* Model a dirty device allocation, then the prologue's explicit zeroing of
@@ -3518,8 +3561,8 @@ static void c2_model_run(c2_state_t *c, hmx_b3_r2_fault_t fault) {
   } else {
     c->unowned_bytes = c2_zero_unowned(c);
   }
-  memcpy(c->exp_pos, g_m_plain.raw_pos, sizeof(c->exp_pos));
-  memcpy(c->exp_neg, g_m_plain.raw_neg, sizeof(c->exp_neg));
+  memcpy(c->exp_pos, g_c2_exact_pos, sizeof(c->exp_pos));
+  memcpy(c->exp_neg, g_c2_exact_neg, sizeof(c->exp_neg));
   for (int i = 0; i < T8_CELLS; ++i) {
     if (is_subnormal_fp16(c->exp_pos[i])) c->subnormal_pos_cells++;
   }
@@ -3764,6 +3807,7 @@ static void run_c2_prereg_evaluation(void) {
          HMX_C2_PREREG_REVISION);
 
   c2_verify_layout();
+  c2_build_exact_expected();
 
   static c2_state_t st;
   c2_model_run(&st, HMX_FAULT_NONE);
@@ -3828,8 +3872,43 @@ static void run_c2_prereg_evaluation(void) {
   put_u16_le(x_buf, st.x, T8_CELLS);
   sha256_hex(p_buf, sizeof(p_buf), sha_p);
   sha256_hex(x_buf, sizeof(x_buf), sha_x);
-  check_str("c2_nominal_sha_p", sha_p, CAND_C_SHA_PLAIN_POS_BITS);
+  check_str("c2_nominal_sha_p", sha_p, C2_EXACT_SHA_PLAIN_POS_BITS);
   check_str("c2_nominal_sha_x", sha_x, CAND_C_SHA_PLAIN_NEG_BITS);
+
+  /* C2 revision 3: the f32 digest is kept as CPU-model history; the exact
+   * digest is the device expectation. The two chains differ at exactly one
+   * decoded cell (260), and that cell is a positive normal payload on both,
+   * so the section-5/9 attribution is unchanged. X is chain-invariant. */
+  {
+    static uint8_t f32_buf[T8_CELLS * 2];
+    char sha_f32[65];
+    int diff_pos = 0, diff_x = 0, first = -1;
+    put_u16_le(f32_buf, g_m_plain.raw_pos, T8_CELLS);
+    sha256_hex(f32_buf, sizeof(f32_buf), sha_f32);
+    check_str("c2_f32_history_sha_p", sha_f32, CAND_C_SHA_PLAIN_POS_BITS);
+    for (int i = 0; i < T8_CELLS; ++i) {
+      if (g_c2_exact_pos[i] != g_m_plain.raw_pos[i]) {
+        diff_pos++;
+        if (first < 0) first = i;
+      }
+      if (g_c2_exact_neg[i] != g_m_plain.raw_neg[i]) diff_x++;
+    }
+    check_int("c2_exact_f32_pos_diff_cells", diff_pos, 1);
+    check_int("c2_exact_f32_pos_diff_index", first, 260);
+    check_int("c2_exact_f32_x_diff_cells", diff_x, 0);
+    check_int("c2_f32_cell260", g_m_plain.raw_pos[260], 0x27D4);
+    check_int("c2_exact_cell260", g_c2_exact_pos[260], 0x27D5);
+    check_int("c2_exact_cell260_negative", g_c2_exact_neg[260], 0x0000);
+    check_true("c2_exact_cell260_positive_normal",
+               (g_c2_exact_pos[260] & 0x8000u) == 0u &&
+                   g_c2_exact_pos[260] != 0u &&
+                   !is_subnormal_fp16(g_c2_exact_pos[260]));
+    check_str("c2_exact_sha_p", sha_p, C2_EXACT_SHA_PLAIN_POS_BITS);
+    printf("c2_exact_vs_f32 pos_diff_cells=%d index=%d exact=0x%04x f32=0x%04x "
+           "x_diff_cells=%d\n",
+           diff_pos, first, g_c2_exact_pos[260], g_m_plain.raw_pos[260],
+           diff_x);
+  }
 
   int discriminating = 0;
   int nonzero_neg = 0;

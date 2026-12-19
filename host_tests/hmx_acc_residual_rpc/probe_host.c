@@ -19,13 +19,15 @@
 #include "hmx_mode45.h"
 #include "hmx_mode46.h"
 #include "hmx_mode46_host.h"
+#include "hmx_mode47.h"
+#include "hmx_mode47_host.h"
 
 /* Phase D mode range (extra4 nibble sweep + bias readback) is 31..39;
  * HMX_PROBE_MODE_MAX mirrors MODE_MAX in probe_dsp.c
  * (45 = R2 S1/S2 retained-ACC two-convert export, 44 = E-3D,
  * 43 = E-3C1R, 42 = E-3C1, 41 = B-2, 40 = B-1). */
 enum { HMX_PHASE_D_MODE_MIN = 31, HMX_PHASE_D_MODE_MAX = 39,
-       HMX_PROBE_MODE_MAX = 46 };
+       HMX_PROBE_MODE_MAX = 47 };
 
 /* Per-mode operand a. Must mirror run_one() in probe_dsp.c: the
  * zero-residual controls (21/22) and the mode-37 exact-zero control run
@@ -193,7 +195,7 @@ int main(int argc, char **argv) {
       mode = atoi(argv[arg_index]);
     } else {
       fprintf(stderr,
-              "usage: %s [q=6..10] [mode=0..46] [-strict-build-id]\n",
+              "usage: %s [q=6..10] [mode=0..47] [-strict-build-id]\n",
               argv[0]);
       return exit_with(2);
     }
@@ -201,7 +203,7 @@ int main(int argc, char **argv) {
   }
   if (q < 6 || q > 10 || mode < 0 || mode > HMX_PROBE_MODE_MAX) {
     fprintf(stderr,
-            "usage: %s [q=6..10] [mode=0..46] [-strict-build-id]\n",
+            "usage: %s [q=6..10] [mode=0..47] [-strict-build-id]\n",
             argv[0]);
     return exit_with(2);
   }
@@ -229,6 +231,12 @@ int main(int argc, char **argv) {
             "mode 46 requires q=6..9 (conditions A..D), got q=%d\n", q);
     return exit_with(2);
   }
+  /* Mode 47 (C2) has one fixed fixture and accepts only q=6. */
+  if (mode == HMX_MODE47_MODE &&
+      (q < HMX_C2_Q_FIRST || q > HMX_C2_Q_LAST)) {
+    fprintf(stderr, "mode 47 requires q=6 (C2), got q=%d\n", q);
+    return exit_with(2);
+  }
   // Same CDSP/unsigned-PD policy as the existing HexaTrain HVX device probe.
   struct remote_dsp_capability arch = {CDSP_DOMAIN_ID, 6, 0};
   int status = remote_handle_control(DSPRPC_GET_DSP_INFO, &arch, sizeof(arch));
@@ -253,12 +261,16 @@ int main(int argc, char **argv) {
    * (D8), 11 for mode 45 (R2 S1/S2); modes 0..44 only fill the first four.
    * The metadata buffer is 32 words for the mode 45/46 evidence block;
    * modes 0..44 only use metadata[0..8]. */
-  const int result_capacity = (mode == HMX_MODE46_MODE)
-                                  ? HMX_MODE46_RESULT_SLOTS
-                                  : HMX_MODE45_RESULT_SLOTS;
-  const int meta_capacity = (mode == HMX_MODE46_MODE)
-                                ? HMX_MODE46_METADATA_LEN
-                                : HMX_MODE45_METADATA_LEN;
+  const int result_capacity =
+      (mode == HMX_MODE47_MODE) ? HMX_MODE47_RESULT_SLOTS
+                               : ((mode == HMX_MODE46_MODE)
+                                      ? HMX_MODE46_RESULT_SLOTS
+                                      : HMX_MODE45_RESULT_SLOTS);
+  const int meta_capacity =
+      (mode == HMX_MODE47_MODE) ? HMX_MODE47_METADATA_LEN
+                               : ((mode == HMX_MODE46_MODE)
+                                      ? HMX_MODE46_METADATA_LEN
+                                      : HMX_MODE45_METADATA_LEN);
   int *result = (int *)rpcmem_alloc(RPCMEM_HEAP_ID_SYSTEM,
                                     RPCMEM_DEFAULT_FLAGS,
                                     result_capacity * sizeof(int));
@@ -380,6 +392,11 @@ int main(int argc, char **argv) {
   static int d8_slots[HMX_MODE46_RESULT_SLOTS];
   static int d8_meta[HMX_MODE46_METADATA_LEN];
   int d8_capture = 0;
+  /* Mode 47 (C2) raw capture: 2,048 slots (P then X), 32 words. Same
+   * discipline: copy verbatim before rpcmem_free, no host reordering. */
+  static int c2_slots[HMX_MODE47_RESULT_SLOTS];
+  static int c2_meta[HMX_MODE47_METADATA_LEN];
+  int c2_capture = 0;
   /* Host-embedded HMX_PROBE_BUILD_ID, NOT the DSP identity echo: the mode 45
    * evidence check must compare the DSP's metadata[24] echo against the build
    * the host was compiled with, otherwise a stale DSP image would only be
@@ -774,10 +791,10 @@ int main(int argc, char **argv) {
    * reports anything else violates the host contract and must fail closed. */
   const int expected_trials =
       (mode == 43) ? HMX_MODE43_TRIALS
-                   : ((mode == 44)
-                          ? HMX_MODE44_TRIALS
-                          : ((mode == HMX_MODE45_MODE) ? HMX_MODE45_TRIALS
-                                                       : 2));
+                   : (mode == 44) ? HMX_MODE44_TRIALS
+                   : (mode == HMX_MODE45_MODE) ? HMX_MODE45_TRIALS
+                   : (mode == HMX_MODE46_MODE) ? HMX_MODE46_TRIALS
+                   : (mode == HMX_MODE47_MODE) ? HMX_MODE47_TRIALS : 2;
   int pass = status == 0 && meta[0] == HMX_IDENTITY_MAGIC &&
              meta[1] == HMX_IDENTITY_EXPECTED_ARCH && meta[4] == 0 &&
              meta[6] == 0 && meta[7] == 1 && meta[8] == expected_trials;
@@ -1234,6 +1251,13 @@ int main(int argc, char **argv) {
     for (i = 0; i < HMX_MODE46_METADATA_LEN; ++i) d8_meta[i] = meta[i];
     d8_capture = 1;
   }
+  if (mode == HMX_MODE47_MODE) {
+    /* C2 raw capture: before rpcmem_free, regardless of rpc status. */
+    int i;
+    for (i = 0; i < HMX_MODE47_RESULT_SLOTS; ++i) c2_slots[i] = result[i];
+    for (i = 0; i < HMX_MODE47_METADATA_LEN; ++i) c2_meta[i] = meta[i];
+    c2_capture = 1;
+  }
 
   rpcmem_free(result);
   rpcmem_free(meta);
@@ -1412,6 +1436,13 @@ int main(int argc, char **argv) {
      * outcome and still exits 0 with the label printed. */
     pass = d8_report(status, d8_slots, d8_meta, d8_capture, q,
                      HMX_PROBE_BUILD_ID);
+  }
+
+  if (mode == HMX_MODE47_MODE) {
+    /* C2 (mode 47) evidence and verdict. Contract failures fail closed; every
+     * section-9 terminal class is a valid scientific outcome (still exit 0). */
+    pass = hmx_c2_report(status, c2_slots, c2_meta, c2_capture, q,
+                         HMX_PROBE_BUILD_ID, close_status);
   }
 
   print_verdicts(status, 1, hmx_executed_flag, trials_flag, NULL, close_status,

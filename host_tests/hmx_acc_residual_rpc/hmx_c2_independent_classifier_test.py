@@ -8,10 +8,11 @@ This test does NOT reuse the C simulator's outputs as its expected values. It
        build/ and re-computes every registered SHA-256 with hashlib,
     2. re-derives the registered Plain positive/negative arrays from the pinned
        operands with an independent implementation of the registered arithmetic
-       (float32 accumulation of the 32-product dot product, IEEE round-to-
-       nearest f64->fp16 convert law, negative clamp), and checks the two
-       Candidate C digests against the constants pre-registered in
-       docs/hmx-v81-cand-c-c2-device-prereg.md,
+       (exact-double accumulation of the 32-product dot product since revision
+       3, IEEE round-to-nearest f64->fp16 convert law, negative clamp). The
+       old float32 chain is kept as the CPU-model history; it differs at cell
+       260 only. The digests are checked against the constants pre-registered
+       in docs/hmx-v81-cand-c-c2-device-prereg.md,
     3. re-counts the 1,024-cell payload census (Phase 3.2 of the audit) from
        the arrays it derived itself,
     4. re-implements the pre-registered decision procedure (prereg section 9,
@@ -57,6 +58,7 @@ REG_SHA = {
     "operands_fp32": "e5193d9980150245f7a0e0a6d9d7361db7be22c999c1a95594053dee1f0d47a3",
     "cand_c_plain_pos": "82107d6e53e2e6d7d07bf007357d722fdfcb4a17c00a3582c3b514e90f76ffb8",
     "cand_c_plain_neg": "3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309",
+    "c2_exact_plain_pos": "f0d5969d7e978e828f75f088aba27b17e8a1de77577ec2ff547dc91badb8ee7e",
 }
 
 SENTINEL_X = 0xA5A5
@@ -195,6 +197,30 @@ def derive_plain_pos_neg(a_plain, w_plain):
     return pos, neg
 
 
+def derive_plain_pos_neg_exact(a_plain, w_plain):
+    """Revision 3 device expectation: exact-double accumulation.
+
+    D8's 37-bit ACC observation equals this chain in all 1,024 cells and
+    differs from the float32 chain at decoded cell 260 only. The two CNVTs
+    are the same two registered convert laws as above."""
+    a_val = [fp16_to_f64(u) for u in a_plain]
+    w_val = [fp16_to_f64(u) for u in w_plain]
+    pos = []
+    neg = []
+    for s in range(T8):
+        arow = a_val[s * T8:(s + 1) * T8]
+        for o in range(T8):
+            wrow = w_val[o * T8:(o + 1) * T8]
+            dot = 0.0
+            for i in range(T8):
+                dot += arow[i] * wrow[i]
+            cvt1 = f64_to_fp16_rn(64.0 * dot)
+            cvt2 = f64_to_fp16_rn(64.0 * (-dot))
+            pos.append(0 if (cvt1 & 0x8000) else cvt1)
+            neg.append(0 if (cvt2 & 0x8000) else cvt2)
+    return pos, neg
+
+
 def pack_u16_le(arr):
     return b"".join(struct.pack("<H", v) for v in arr)
 
@@ -326,13 +352,24 @@ def main():
     # put_opset order: ahi, alo, whi, wlo, a_plain, w_plain.
     a_plain = words[4 * CELLS:5 * CELLS]
     w_plain = words[5 * CELLS:6 * CELLS]
-    pos, neg = derive_plain_pos_neg(a_plain, w_plain)
+    pos_f32, neg_f32 = derive_plain_pos_neg(a_plain, w_plain)
+    pos, neg = derive_plain_pos_neg_exact(a_plain, w_plain)
+    sha_pos_f32 = hashlib.sha256(pack_u16_le(pos_f32)).hexdigest()
+    sha_neg_f32 = hashlib.sha256(pack_u16_le(neg_f32)).hexdigest()
     sha_pos = hashlib.sha256(pack_u16_le(pos)).hexdigest()
     sha_neg = hashlib.sha256(pack_u16_le(neg)).hexdigest()
-    check(sha_pos == REG_SHA["cand_c_plain_pos"], "rederived_sha_plain_pos")
+    check(sha_pos_f32 == REG_SHA["cand_c_plain_pos"], "rederived_sha_plain_pos_f32")
+    check(sha_neg_f32 == REG_SHA["cand_c_plain_neg"], "rederived_sha_plain_neg_f32")
+    check(sha_pos == REG_SHA["c2_exact_plain_pos"], "rederived_sha_plain_pos_exact")
     check(sha_neg == REG_SHA["cand_c_plain_neg"], "rederived_sha_plain_neg")
-    print("re-derived plain pos/neg from pinned operands: digests match "
-          "(independent arithmetic: f32 accumulation + RN16 convert law)")
+    diff = [i for i in range(CELLS) if pos[i] != pos_f32[i]]
+    check(diff == [260], "exact_f32_pos_diff_index_260")
+    check(pos[260] == 0x27D5 and pos_f32[260] == 0x27D4, "cell260_values")
+    check(neg == neg_f32, "exact_f32_x_chain_invariant")
+    check(pos[260] != 0 and (pos[260] & 0x8000) == 0 and not is_subnormal(pos[260]),
+          "cell260_still_positive_normal")
+    print("re-derived plain pos/neg from pinned operands: exact digest matches; "
+          "f32 historical differs at cell 260 only; X chain-invariant")
 
     # 3. Payload census, recomputed from the derived arrays.
     pos_nonzero = sum(1 for v in pos if v != 0)

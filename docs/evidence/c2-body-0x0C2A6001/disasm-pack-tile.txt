@@ -1,0 +1,13 @@
+
+build\d8skel\c2-body.so:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+00004b80 <hmx_c2_pack_tile>:
+    4b80: { 	loop0(0x4b84,#0x10) } 
+    4b84: { 	v0 = vmem(r1++#0x1) } 
+    4b88: { 	vmem(r0+#0x0) = v0 } 
+    4b8c: { 	r0 = add(r0,#0x80)
+    4b90:   	nop }  :endloop0
+    4b94: { 	jumpr r31 } 
+		...

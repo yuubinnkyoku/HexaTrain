@@ -282,7 +282,7 @@ typedef enum hmx_c2_class {
 #define HMX_C2_SENTINEL_P  0xDEADu /* fill of P (bit 15 set) */
 #define HMX_C2_SENTINEL_G  0x5A5Au /* guard fill (bit 15 clear, not a payload) */
 #define HMX_C2_COPY_VECTORS 16
-#define HMX_C2_PREREG_REVISION 2
+#define HMX_C2_PREREG_REVISION 3
 
 /* Host-contract sizes for the future C2 mode, from
  * docs/hmx-v81-cand-c-c2-device-evidence-contract.md section 5.2. They are

@@ -596,10 +596,16 @@ def main():
     # q selector baseline.
     check("if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX)" in dsp,
           "abi_dsp_q_gate_6_10")
-    check("MODE_MAX = 46" in dsp, "abi_dsp_mode_max_46")
+    # C2 (revision 3, 2026-12-19) registered Mode 47, so the shared maximum is
+    # now 47. D8's requirement is that its own mode 46 is inside that range.
+    m = re.search(r"MODE_MAX\s*=\s*(\d+)", dsp)
+    check(m is not None and int(m.group(1)) >= 46,
+          "abi_dsp_mode_max_covers_46")
     check("if (q < 6 || q > 10 || mode < 0 || mode > HMX_PROBE_MODE_MAX)" in host,
           "abi_host_q_gate_6_10")
-    check("HMX_PROBE_MODE_MAX = 46" in host, "abi_host_mode_max_46")
+    m = re.search(r"HMX_PROBE_MODE_MAX\s*=\s*(\d+)", host)
+    check(m is not None and int(m.group(1)) >= 46,
+          "abi_host_mode_max_covers_46")
     check("!report->q_ok" in identity and
           "report.q_ok = (identity[1] == q)" in identity,
           "abi_identity_q_echo")
@@ -717,8 +723,11 @@ def main():
             "per-condition path checks before it can accept a future object")
 
     # Mode 46 is registered (2026-11-18) and implemented.
-    check("MODE_MAX = 46" in dsp and "HMX_PROBE_MODE_MAX = 46" in host,
-          "mode_max_46")
+    mdsp = re.search(r"MODE_MAX\s*=\s*(\d+)", dsp)
+    mhost = re.search(r"HMX_PROBE_MODE_MAX\s*=\s*(\d+)", host)
+    check(mdsp is not None and mhost is not None and
+          int(mdsp.group(1)) >= 46 and int(mhost.group(1)) >= 46,
+          "mode_max_covers_46")
     check(("HMX_MODE46" in dsp and "run_mode46_d8_one_trial" in dsp and
            "HMX_MODE46" in host and "d8_report" in host), "mode46_present")
     check("NOT_RUN" in prereg, "mode46_status_not_run")

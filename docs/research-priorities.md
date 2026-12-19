@@ -360,6 +360,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     1 回の観測であり、PROVEN へ昇格させない。距離スイープ・全タイル精度・性能測定は
     revision 3 §11 の予算外。
   - **C2 は別管理**で `NOT_RUN` のまま。
+  - **次実験は C2 に決定（2026-12-19、所有者委任、worklog §76）。** C2 登録を
+    revision 3 に更新し、Mode 47（stamp `0x0C2A6001`）の DSP/host 実装と
+    disassembly audit を完了（`c2_disasm_audit=PASS` 68 checks、5,376 B
+    untouched zero-fill = 42 × 128 B）。exact-double P digest は
+    `f0d5969d…`。`c2_exact_refs` / `c2_digest_selftest` / `c2_host_selftest`
+    を含む CPU gate は PASS。**Phase B（Vibe 前置検証）待ち、装置は未接触、
+    `C2 NOT_RUN` 不変**。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

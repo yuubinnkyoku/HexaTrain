@@ -39,6 +39,7 @@
 #include "hmx_mode44.h"
 #include "hmx_mode45.h"
 #include "hmx_mode46.h"
+#include "hmx_mode47.h"
 #include "bias20.h"
 #include "fp16_util.h" /* E-3C1: shared RN16 / fp16<->double helpers */
 
@@ -63,9 +64,9 @@ enum {
   HMX_ERR_HVX = 14010, /* HVX context (qurt_hvx_lock/unlock) failure */
   PROBE_REVISION = HMX_IDENTITY_EXPECTED_REVISION,
   MODE_IDENTITY = HMX_IDENTITY_MODE,
-  /* R2 S1/S2 (mode 45) is the highest mode; must mirror probe_host.c
+  /* C2 (mode 47) is the highest mode; must mirror probe_host.c
    * HMX_PROBE_MODE_MAX. */
-  MODE_MAX = 46,
+  MODE_MAX = 47,
 };
 
 typedef struct probe_context {
@@ -1303,6 +1304,7 @@ static int run_mode45_one_trial(uint8_t *base, int *results, int *metadata) {
 static int hmx_vtcm_inside_image(const void *p);
 #endif
 #include "hmx_mode46_d8.h"
+#include "hmx_mode47_c2.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1366,6 +1368,13 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_MODE46_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
+  /* Mode 47 (C2) also requires the exact shape: 2,048 result slots (P then X)
+   * and 32 metadata words. A short or long return is a contract failure. */
+  if (mode == HMX_MODE47_MODE &&
+      (resultsLen != HMX_MODE47_RESULT_SLOTS ||
+       metadataLen != HMX_MODE47_METADATA_LEN)) {
+    return HMX_ERR_ARG;
+  }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
     return HMX_ERR_ARG;
   }
@@ -1374,6 +1383,11 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
    * 6..10, so this only removes q=10 for mode 46. */
   if (mode == HMX_MODE46_MODE &&
       (q < HMX_D8_Q_FIRST || q > HMX_D8_Q_LAST)) {
+    return HMX_ERR_ARG;
+  }
+  /* Mode 47 (C2) has one fixed fixture; the host mirrors the q=6 gate. */
+  if (mode == HMX_MODE47_MODE &&
+      (q < HMX_C2_Q_FIRST || q > HMX_C2_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1653,6 +1667,17 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
                 results[370] = mask;
               }
 #endif
+            } else if (mode == HMX_MODE47_MODE) {
+              /* C2 (mode 47) is one trial: 2,048 result slots (P then X, both
+               * decoded cell order) and evidence metadata[9..31]. Contract
+               * failures after execution are carried in metadata[21]. */
+              const int s47 = run_mode47_c2_one_trial(vtcm, results, metadata);
+              if (s47 == 0) {
+                metadata[7] = 1;
+                metadata[8] = HMX_MODE47_TRIALS;
+              } else {
+                execution_error = s47;
+              }
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);
               run_one(vtcm, 1, (int)q, mode, &results[2], &results[3]);
@@ -1758,6 +1783,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   if (cleanup_error != 0) {
     if (mode == HMX_MODE46_MODE && metadata[7] == 1) {
       metadata[HMX_D8_META_CLEANUP] = cleanup_error;
+      return 0;
+    }
+    if (mode == HMX_MODE47_MODE && metadata[7] == 1) {
+      metadata[HMX_C2_META_CLEANUP] = cleanup_error;
       return 0;
     }
 #if defined(HMX_D8_DIAG)

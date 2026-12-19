@@ -588,8 +588,10 @@ def main():
     probe = open(os.path.join(HERE, "probe_dsp.c"), encoding="utf-8").read()
     host = open(os.path.join(HERE, "probe_host.c"), encoding="utf-8").read()
     mode_max = re.search(r"MODE_MAX\s*=\s*(\d+)", probe)
-    check(mode_max is not None and int(mode_max.group(1)) == 46,
-          "dsp_mode_max_46")
+    # Mode 47 belongs to C2 (revision 3, 2026-12-19); D8 only requires that its
+    # own Mode 46 remains inside the dispatch range.
+    check(mode_max is not None and int(mode_max.group(1)) >= 46,
+          "dsp_mode_max_covers_46")
     check(defines["HMX_D8_MODE"] <= int(mode_max.group(1)),
           "mode46_dispatched")
     check("HMX_MODE46_MODE" in probe and "run_mode46_d8_one_trial" in probe,

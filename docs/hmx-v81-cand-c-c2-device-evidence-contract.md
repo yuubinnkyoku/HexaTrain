@@ -1,13 +1,34 @@
 # Candidate C — C2 Device Experiment: Evidence Contract and Audit Record
 
-Status: **DESIGN AND AUDIT RECORD, CPU-ONLY**, 2026-10-30, extended
-2026-11-07. Companion to `docs/hmx-v81-cand-c-c2-device-prereg.md` (revision 2).
-This document authorises nothing: no DSP source, no DSP build, no QAIRT
-invocation, no ADB, no device contact. It exists so that the single registered
-C2 device attempt, if the user ever approves it, has an unambiguous observation
-contract, a complete digest inventory, and a pre-written disassembly audit plan —
-and so the CPU-only state of the research is auditable without asking the
-simulator to vouch for itself.
+Status: **AUDIT RECORD, CPU-ONLY — revision 3**, 2026-12-19 (first issued
+2026-10-30, extended 2026-11-07). Companion to
+`docs/hmx-v81-cand-c-c2-device-prereg.md` (revision 3). This record does not
+authorise a run by itself: prereg §15 (Phase B) must be PASS and recorded, and
+the standing owner approval (worklog §72) must cover the budget. **No device
+has been touched for this revision.** Revision 2's design and audit text is
+retained below as history; the revision-3 changes below override it where
+they differ.
+
+### Revision 3 change record (2026-12-19)
+
+1. **Mode 47**, q = 6, schema `0x0C2A5004`; Mode 46 is D8's. The old
+   "Mode 46 metadata reservation" is superseded.
+2. **Metadata ownership**: the shared `run()` owns words 0..8; C2 owns words
+   9..31 (word 30 is written by `run()` for cleanup). The revision-3 layout
+   is the table in §5.2; it uses packed counts, the expected FNVs/guards and
+   an address gate, all defined in `hmx_c2_contract.h`.
+3. **Readback order** is fixed in prereg §4.0: results 0..1023 = P, 1024..2047
+   = X, both already in **decoded** cell order `s*32+o`; the host hashes the
+   returned u16 values directly and never reorders them. This supersedes the
+   revision-2 "raw pair-interleaved on the wire, host decodes once" proposal.
+   The raw-order digests are kept as negative controls for the host digest
+   self-test.
+4. **Exact-double P** is the device expectation (`f0d5969d…`); the f32
+   `82107d6e…` is retained as CPU-model history (one changed cell, 260). X is
+   unchanged. The full table is in prereg §4/§4.0.1.
+5. The DSP sequence, disassembly audit plan and host contract are implemented
+   for Mode 47 and reduced to code; §4/§5/§6 retain the requirement text and
+   point to the rev3 object/evidence in `docs/evidence/c2-body-0x0C2A6001/`.
 
 Sections:
 
@@ -15,9 +36,9 @@ Sections:
 2. [Payload census, independently recounted](#2)
 3. [Independent classifier verification](#3) — incl. the machine C/Python
    differential (3.1)
-4. [DSP-side evidence contract (design only)](#4)
+4. [DSP-side evidence contract (revision 3 — implemented)](#4)
 5. [Host-side evidence contract and the `sequence<long>` ABI](#5)
-6. [Disassembly audit plan (future requirement)](#6)
+6. [Disassembly audit (implemented for Mode 47)](#6)
 7. [Final three-design comparison (research)](#7)
 8. [What remains unproven](#8)
 
@@ -32,6 +53,11 @@ digests, 7 distinct SHA-256 values**, because the pre-registration's third row
 because two streaming digests share one value by design. The pre-registration
 has been corrected to say so.
 
+Revision 3 adds one named digest: the exact-double P (`c2_exact_plain_pos_bits`,
+`f0d5969d…`), making the current inventory **9 named / 8 distinct** values.
+The old f32 P digest remains row 7 as CPU-model history, not as a device
+expectation.
+
 | # | Report key | Target array | Bytes | Serialisation | SHA-256 | First registered | Changed 2026-10-30 | Independent verification |
 | --: | --- | --- | ---: | --- | --- | --- | --- | --- |
 | 1 | `b3_r2_sha256_input_truth` | G8 fixture input truth, X then W | 16,384 | f64 LE, X then W | `49b0c69c…f236d0` | `969e26e` | no | dump re-hash (`hmx_c2_independent_classifier_test.py`) |
@@ -40,8 +66,9 @@ has been corrected to say so.
 | 4 | `b3_r2_sha256_plain_expected_bits` | Plain subcase recon (= prereg §4 row 3, the optional diagnostic recon) | 2,048 | u16 LE, decoded cell order `s*32+o` | `0e58d8f8…8e9336bb` | `969e26e` | no | dump re-hash |
 | 5 | `b3_r2_sha256_b3_expected_bits` | B3 subcase recon | 2,048 | u16 LE, decoded cell order | `687509a2…84e030939` | `969e26e` | no | dump re-hash |
 | 6 | `b3_r2_sha256_operands_fp32` | FP32-derived operand condition | 12,288 | u16 LE | `e5193d99…1f0d47a3` (**equals #3 by design**: `RN16(FP32)` reproduces the deployed operands bit-for-bit on this fixture — the measured "FP32 rounding is a no-op" result) | `969e26e` | no | C-run assert of the equality |
-| 7 | `cand_c_sha_plain_pos_bits` | Plain subcase positive raw bits (= prereg §4 row 1, the C2 expected `P`) | 2,048 | u16 LE, decoded cell order | `82107d6e…0f76ffb8` | `4648a0d` | no | dump re-hash **and** full independent re-derivation from the pinned operands (float32 accumulation + RN16 convert law re-implemented in Python) |
+| 7 | `cand_c_sha_plain_pos_bits` | Plain subcase positive raw bits — rev2 f32 CPU-model history (no longer the device expectation) | 2,048 | u16 LE, decoded cell order | `82107d6e…0f76ffb8` | `4648a0d` | no | dump re-hash **and** full independent re-derivation from the pinned operands (float32 accumulation + RN16 convert law re-implemented in Python) |
 | 8 | `cand_c_sha_plain_neg_bits` | Plain subcase negative raw bits (= prereg §4 row 2, the C2 expected `X` final) | 2,048 | u16 LE, decoded cell order | `3fcddb24…6bce1a3309` | `4648a0d` | no | idem |
+| 9 | `c2_exact_plain_pos_bits` | Plain subcase positive raw bits — **rev3 device expectation (exact-double)** | 2,048 | u16 LE, decoded cell order | `f0d5969d…b8ee7e` | rev 3, 2026-12-19 | new | independent exact-double re-derivation; differs from row 7 at cell 260 only (0x27D4 → 0x27D5) |
 
 Not counted as separate digests: `c2_nominal_sha_p` / `c2_nominal_sha_x` are
 recomputations of rows 7/8 by the C2 model, and the `# sha256_*` header lines
@@ -163,12 +190,12 @@ ambiguous in a way both implementations read the same wrong way, this
 cross-check would not see it. Fixed label pins and the mutation regression are
 the mitigation; they still cannot certify the text as a model of the hardware.
 
-## 4. DSP-side evidence contract (design only)
+## 4. DSP-side evidence contract (revision 3 — implemented)
 
-If the user ever approves the registered attempt, the single DSP build must
-produce, and the run must preserve, all of the following. Nothing here is
-implemented; this is the checklist the future implementation and its audit are
-held to.
+Mode 47 in `probe_dsp.c` / `hmx_mode47_c2.h` implements the single DSP build
+whose disassembly is in `docs/evidence/c2-body-0x0C2A6001/`. The checklist
+below is the contract that implementation and its audit are held to; it is
+still not device evidence until the registered attempt produces raw output.
 
 1. Exactly **1 MMA packet** (after 1 `mxclracc`).
 2. Exactly **2 Convert** packets (`Rs = 0x0001` then `Rs = 0x1000`).
@@ -181,12 +208,14 @@ held to.
 6. **Bias set selection** echoed per convert (set 0 then set 1).
 7. **Store #1/#2 address match** echoed (both `+6144`).
 8. **Full 2,048 B of P** (L2) and **full 2,048 B of X** (VTCM) returned to the
-   host as zero-extended u16 in raw pair-interleaved store-crouton order; the
-   host decodes exactly once to cell order `s*32+o` before comparing or
-   hashing (§5.2).
+   host as zero-extended u16 in **decoded cell order `s*32+o`**; the host
+   compares/hashes the returned values directly and never reorders them
+   (prereg §4.0, §5.2).
 9. **VTCM guards** (`+6016`, `+8192`) and **L2 guards** (L2 `+256`, `+2432`)
-   checked on the DSP against `0x5A5A` before harvest, status + first
-   mismatch reported.
+   checked on the DSP against `0x5A5A` after Store #2 and before the host
+   interprets anything; status + first mismatch reported (the handler copies
+   the two result halves into the shared array immediately after Store #2,
+   then checks the guards; the contract gate precedes classification).
 10. **Untouched bytes** (the two gaps and the tail, 5,376 B) still `0x00` after
     the registered prologue zero-fill (§2 of the pre-registration). The fill is
     a required step, not an assumption about the allocator: a VTCM allocation is
@@ -225,64 +254,77 @@ held to.
 - Cells are returned in **store crouton (pair-interleaved) order**; the host
   decodes to cell order `s*32+o` with the shared `store_u16` bijection.
 
-### 5.2 The C2 design (documentation only — no IDL/DSP/host change is made)
+### 5.2 Mode 47 host contract and metadata layout (revision 3, implemented)
 
-`sequence<long>` needs **no signature change**. The rout sequences are
-length-parameterised per call; the same interface carries Mode 45's 11+32
-words and can carry C2's:
+`sequence<long>` needs no signature change. Mode 47 uses the same IDL and the
+same 32-word metadata allocation size as Mode 45. The runtime contract is
+implemented in `hmx_c2_contract.h`, named by `hmx_mode47.h`, and reported by
+`hmx_mode47_host.h`; the handler is `hmx_mode47_c2.h`. Words 0..8 are owned by
+the shared `run()` wrapper; C2 owns 9..31. Word 30 (cleanup) is written by
+`run()` after the handler, exactly like Mode 46.
 
 - **`results`: 2,048 slots = 8,192 B.** Slots 0..1023 = `P` (the positive
   tile harvested from L2), slots 1024..2047 = `X` final (the negative tile
-  harvested from VTCM). Each slot is one zero-extended u16 in **raw
-  pair-interleaved store-crouton order on the wire**. The host decodes exactly
-  once before comparing or hashing in decoded cell order `s*32+o`, u16 LE.
-  This fixes the formerly ambiguous wire order (the DSP does not pre-decode)
-  without changing the registered expected bits or digests. The ABI has not
-  been implemented.
-- **`metadata`: 32 words**, same allocation size as Mode 45:
+  harvested from VTCM). Each slot is one zero-extended u16 in **decoded cell
+  order `s*32+o`**. The DSP returns that order directly; the host does not
+  reorder or decode before comparing or hashing (prereg §4.0). A raw-crouton
+  order serialisation is the negative-control digest, never accepted.
+- **`metadata`: 32 words.** The machine-readable contract is
+  `hmx_c2_contract.h`; the expected values for this build are:
 
 | Word | Content | Expected |
 | ---: | --- | --- |
-| 0 | Build ID echo | stamped build under test |
-| 1 | DSP architecture echo | identity block value |
-| 2 / 3 | mode / q echo | 46 / registered q |
-| 4 | `mxclracc` count | 1 |
-| 5 | MMA packets | 1 |
-| 6 | Convert count | 2 |
-| 7 | Store count | 2 |
-| 8 | HVX copy loops | 1 |
-| 9 | HVX copy vectors | 16 |
-| 10 / 11 | `Rs` #1 / #2 | `0x0001` / `0x1000` |
-| 12 / 13 | bias set used by Convert #1 / #2 | 0 / 1 |
-| 14 / 15 | Store #1 / #2 target offset | 6144 / 6144 (host asserts equality) |
-| 16 | VTCM guard status | bit0 `guard_lo` intact, bit1 `guard_hi` intact |
-| 17 | L2 guard status | bit0 low intact, bit1 high intact |
+| 0 | magic (shared) | `0x484D5831` |
+| 1 | DSP architecture (shared) | 81 |
+| 2 | VTCM bytes (shared) | 12288 |
+| 3 | elapsed (shared) | recorded; not required |
+| 4 | power status (shared) | 0 |
+| 5 | mode-A lock (shared) | 0 |
+| 6 | mode-B lock (shared) | 0 |
+| 7 | hmx_executed (shared) | 1 |
+| 8 | trials (shared) | 1 |
+| 9 | Build ID echo | `0x0C2A6001` |
+| 10 | selector `mode | q << 8` | `0x062F` (47, 6) |
+| 11 | counts A | `0x02020101` (mxclracc 1, MMA 1, convert 2, store 2) |
+| 12 | counts B | `0x02021001` (copy loops 1, vectors 16, bias sets 2, readbacks 2) |
+| 13 | Rs #1 / #2 | `0x10000001` (`0x0001`, `0x1000`) |
+| 14 | bias set used by Convert #1 / #2 | `0x00000100` (0, 1) |
+| 15 | Store #1 / #2 target offset | `0x18001800` (6144, 6144) |
+| 16 | VTCM guard status | `0x3` (bit0 `guard_lo`, bit1 `guard_hi`) |
+| 17 | L2 guard status | `0x3` (bit0 low, bit1 high) |
 | 18 | untouched-region status | 1 (all 5,376 B still `0x00`) |
-| 19 / 20 | W-tail FNV prologue / post-Store-#2 | equal |
-| 21 | bias sets written | 2 |
-| 22 | readbacks completed | 2 (P then X) |
-| 23 | cleanup status | 0 |
-| 24 | Build ID second echo | Mode 45 convention |
-| 25 | first-failure reason code | 0 = none (fail-closed enumeration) |
-| 26 / 27 | first mismatching guard word value / region code | 0 / 0 |
-| 28–31 | reserved | 0 |
+| 19 | W-tail FNV prologue | `0xA141C3C9` |
+| 20 | W-tail FNV post-Store-#2 | `0xA141C3C9` |
+| 21 | first-failure reason code | 0 (NONE) |
+| 22 | first mismatching guard word + region | 0 (low16 word, bits16..23 region) |
+| 23 | schema | `0x0C2A5004` |
+| 24 | Build ID second echo | `0x0C2A6001` |
+| 25 | bias loads | 2 |
+| 26 | address gate | `0x1F` (five bits, prereg §3.3) |
+| 27 | packed act FNV | `0xC6231266` |
+| 28 | packed wgt FNV | `0x8B88609F` |
+| 29 | reserved | 0 |
+| 30 | cleanup status (written by `run()`) | 0 |
+| 31 | reserved | 0 |
 
+   The packed fields are:
+   `counts A = mxclracc | mma<<8 | convert<<16 | store<<24`;
+   `counts B = loops | vectors<<8 | bias_sets<<16 | readbacks<<24`;
+   `Rs pair = rs1 | rs2<<16`; `bias pair = set1 | set2<<8`;
+   `store pair = offset1 | offset2<<16`; first-bad region codes are
+   1=VTCM low, 2=VTCM high, 3=L2 low, 4=L2 high, 5=untouched.
+   Address-gate bits: 0 base 128 B aligned, 1 offsets aligned, 2 extents in
+   block, 3 L2 arena aligned, 4 L2 arena tiling.
 - **Length is part of the contract.** The host asserts `resultsLen == 2048` and
-  `metadataLen == 32` *before* reading any slot. A short or long return is
-  `C2_PREREG_CONTRACT_FAILED`; it is never "fewer cells to interpret". The sizes
-  are now compile-time constants in the CPU model
-  (`HMX_B3_R2_C2_RESULT_SLOTS`, `HMX_B3_R2_C2_METADATA_WORDS`,
-  `HMX_B3_R2_C2_SLOT_BYTES`, `_P_SLOT_BASE`, `_X_SLOT_BASE`) with `c2_abi_*`
-  checks, so the slot/tile correspondence cannot drift silently.
-- **Word 25 is echoed verbatim until Mode 46 is registered.** This document does
-  not invent failure codes; a host that decodes them before the enumeration is
-  registered would be reading a guess. The same applies to the "first mismatching
-  guard word value / region code" pair (words 26/27): echo and preserve, do not
-  interpret.
-- **Registering the trigger mode is a prerequisite, not part of this design.**
-  The table reserves Mode 46 because that is the mode number the C2 sequence
-  would use, but Mode 46 remains `NOT_RUN` and unregistered. No device attempt
-  can be authorised before that registration exists.
+  `metadataLen == 32` before reading any slot. A short or long return is
+  `C2_PREREG_CONTRACT_FAILED`; it is never "fewer cells to interpret". The
+  constants are `HMX_B3_R2_C2_RESULT_SLOTS` / `HMX_B3_R2_C2_METADATA_WORDS` and
+  the Mode 47 contract header.
+- **The implementation replaced the rev2 "not implemented" sketch.** The
+  Mode 46 reservation is gone: Mode 47 is registered here. The host-side
+  contract gate (counts, Rs, bias, store address, guards, untouched bytes,
+  FNVs, schema, build ID twice, address gate, cleanup, reserved) runs before
+  any numeric interpretation.
 
 - **Host-side evidence, per run** (what the report of the real attempt must
   contain): P/X as 1,024 zero-extended u16 each; the decoded cell order
@@ -292,16 +334,19 @@ words and can carry C2's:
   first contract-failure reason verbatim; RPC and close status. All of it
   printed, all of it preserved before `rpcmem_free`, and the raw bytes of
   both tiles preserved on any failure per §9 of the pre-registration.
-- **Sizing sanity**: the proposed buffers total 8,192 B + 128 B. Actual
-  allocation, mapping and transport limits remain unverified until a future
-  approved implementation is audited. The mode number this would use (Mode 46)
-  remains `NOT_RUN` and unregistered — registering it is DSP work and is
-  **not** designed here.
+- **Sizing sanity**: the buffers total 8,192 B + 128 B = 8,320 B. Mode 47
+  validates the exact shape before the handler executes (the shared run()
+  and host both check it).
 
-## 6. Disassembly audit plan (future requirement)
+## 6. Disassembly audit (implemented for Mode 47)
 
-If the registered attempt is ever approved, the stamped DSP binary is audited
-statically **before** the run, and the audit demands:
+The stamped Mode 47 object (`docs/evidence/c2-body-0x0C2A6001/skel.bin`,
+stamp `0x0C2A6001`) was audited before the (not yet run) attempt with
+`scripts/audit_hmx_c2_disasm.ps1`; the result is `c2_disasm_audit=PASS`
+(68 checks): counts `mxclracc=1 mma=1 convert=2 store=2 vector_stores=94`
+(78 pre-critical + the 16-vector copy), vector-store loops
+`16,16,15,26,16`; the untouched zero-fill is 42 × 128 B = 5,376 B. The
+checklist the object was audited against is:
 
 1. exactly one MMA construct and no unexpected MMA packet anywhere in the
    mode's path;
@@ -393,17 +438,18 @@ C2 result can only fail to disprove C2 (prereg §1).
    records the sentinel fills as access events and validates every later
    overlapping write against each operand's last MMA read. This is a CPU
    program-order statement only; it says nothing about device read completion.
-5. **Device-side address acceptance** of the revision 2 VTCM map (`+6016`
-   guard, the 128 B gaps) — allocator behaviour is a separate audit that has
-   not been done.
-6. **Mode 46** — unregistered, `NOT_RUN`; the ABI above is a design, not an
-   implementation, and registering the trigger mode is a prerequisite.
+5. **Device-side address acceptance** — **closed in revision 3** (prereg §3.3):
+   one 12,288 B VTCM request, every region a 128 B-aligned slice, gaps are not
+   allocator objects, L2 arena is a 128 B-aligned DSP static, and the runtime
+   address gate must be `0x1F`.
+6. **Mode 47** — registered in revision 3 and implemented (`0x0C2A6001`,
+   `0x0C2A5004`); it is still `NOT_RUN` on the device. Mode 46 belongs to D8.
 7. **`B3_R2_SYNC_UNPROVEN`** — unchanged by everything in this audit, by
    construction.
-8. **Untouched-byte zeroing on device** — the CPU model now requires the
-   prologue to zero the 5,376 unowned bytes over a dirty allocation (fault 28);
-   the device implementation must do the same, and its disassembly is the only
-   place that can be confirmed.
+8. **Untouched-byte zeroing on device** — the Mode 47 DSP implementation
+   zeroes the 5,376 unowned bytes over a dirty allocation; its disassembly
+   (42 × 128 B vector stores before the MMA) was audited and is PASS. It has
+   not yet run on the device.
 9. **Differential scope** — 5,460 agreeing classifications establish that the C
    and Python implementations read the registered text identically. They cannot
    establish that the text models the hardware correctly.
@@ -411,17 +457,21 @@ C2 result can only fail to disprove C2 (prereg §1).
 ## 9. Reproduction record, host CPU only (2026-10-30; extended 2026-11-07)
 
 This section binds the numbers quoted above to the code that produced them, so
-a reviewer can re-run instead of trusting. **None of it is device evidence**: no
-DSP binary was built, nothing ran on a phone, and `C2` stays `NOT_RUN`.
+a reviewer can re-run instead of trusting. **None of it is device evidence**:
+revision 3 built and audited the Mode 47 object, but nothing has run on a
+phone, and `C2` stays `NOT_RUN`. Revision 3's CPU results are
+`b3_r2_checks=12837 fail=0`, Python independent audit `checks=87 fail=0`,
+differential 5,460/5,460 and `c2_exact_refs=PASS`,
+`c2_digest_selftest=PASS`, `c2_host_selftest=PASS`, `c2_rev3_cpu=PASS`.
 
 | Evidence | Producer | Result | Bound to |
 | --- | --- | --- | --- |
-| C model + fault battery | gcc 15.2.0 `-O0`/`-O2` and clang 22.1.8 `-O2`, `-std=gnu11 -Wall -Wextra -Werror -ffp-contract=off` on `hmx_b3_r2_full_tile_sim.c` | `b3_r2_checks=12828 fail=0`, `b3_r2_fault_injection=PASS detected=30/30` | `c56d4bf` |
+| C model + fault battery | gcc 15.2.0 `-O0`/`-O2` and clang 22.1.8 `-O2`, `-std=gnu11 -Wall -Wextra -Werror -ffp-contract=off` on `hmx_b3_r2_full_tile_sim.c` | `b3_r2_checks=12837 fail=0`, `b3_r2_fault_injection=PASS detected=30/30` | `c56d4bf` + rev3 |
 | Map + written-range ledger | same run | `c2_prereg … vtcm_used=8960 margin=3328 rev2_overlaps=0 rev1_overlaps=1`, `c2_written_ranges count=7 bytes=6912 overlaps=0 mismatch_declared=0` | map in `b22836e`, ledger in `bae32cf` |
 | Untouched-byte zeroing | same run | `c2_observation_contract … unowned_bytes=5376 zeroed_by_prologue=5376 dirty_fill=0xA5`; fault 28 fails the contract when the zeroing is omitted | `f95d287` |
-| Nominal bits | same run | `c2_nominal p_diff=0 x_diff=0 class=C2_CPU_NOMINAL_MATCH`, `sha_p=82107d6e…`, `sha_x=3fcddb24…` | §1 digest inventory |
+| Nominal bits | same run | `c2_nominal p_diff=0 x_diff=0 class=C2_CPU_NOMINAL_MATCH`, `sha_p=f0d5969d…` (rev3 exact), `sha_x=3fcddb24…`; `c2_exact_vs_f32 … index=260 exact=0x27d5 f32=0x27d4 x_diff_cells=0` | §1 digest inventory, prereg §4.0.1 |
 | Six-array Candidate B parity | same run | `cb_fix_1_six_array_parity … plain_pos=IDENTICAL plain_neg=IDENTICAL plain_recon=IDENTICAL b3_pos=IDENTICAL b3_neg=IDENTICAL b3_recon=IDENTICAL plain_diff_cells=0 b3_diff_cells=0` | `f95d287` |
-| Independent classifier | `python …/hmx_c2_independent_classifier_test.py` | `checks=67 fail=0`, `verdict=C2_INDEPENDENT_AUDIT_PASS` | `dfaed70` |
+| Independent classifier | `python …/hmx_c2_independent_classifier_test.py` | `checks=87 fail=0`, `verdict=C2_INDEPENDENT_AUDIT_PASS` | `dfaed70` + rev3 |
 | C/Python differential | `python …/hmx_c2_differential_test.py --clang-exe=…` (run by the HMX gate) | `c2_diff_impl=gcc-O2/-O0/clang-O2 cases=1820 mismatches=0`, `c2_diff_checks=5460 fail=0`, `c2_diff_mutation_detected=1`, `c2_mutation_check=PASS mutants=2` | `c56d4bf` |
 | Class enum order | runtime pins `c2_class_enum_*` | numeric order equals the §9 order: contract → `0xDEAD` → X → mixed → C1 → C2 → special → inconclusive → supported | `f95d287` |
 
@@ -450,7 +500,7 @@ Five things a re-runner must know:
    silently again.
 4. Cross-compiler agreement was checked directly: the gcc 15.2.0 build and the
    clang 22.1.8 build of the same source produce identical stdout for the
-   registered lines (all six SHA-256 values and `b3_r2_checks=12828 fail=0`),
+   registered lines (all six SHA-256 values and `b3_r2_checks=12837 fail=0`),
    so the registered digests are not an artefact of one compiler's code
    generation. The same 1,820 differential cases agree under both compilers at
    `-O0` and `-O2`.

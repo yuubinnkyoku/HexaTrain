@@ -6338,7 +6338,7 @@ exact-double 4 参照、d326800 §5 の未検証値、ゲート 4 定数、flat 
 - `/d/npu-gate/gate.sh` あり（2026-12-08 修復済み）✓
 - gate `status`: lock free。しかし `mem: 端末到達不能（adbを確認）`
 - `adb devices -l` の結果、**online endpoint が 2 台**:
-  - `192.168.55.12:5555` … `NX741J`（対象端末）
+  - `<NX741J endpoint>` … `NX741J`（対象端末; address intentionally omitted）
   - `CB5A22PW8X` … `Xperia_Z3_Tablet_Compact_Wifi`（別端末・USB）
 - `gate.sh` の `mem_kb()` は `adbx` を使い、`NPU_ADB_SERIAL` 未設定では `adb`
   を `-s` なしで呼ぶ。2 台あると "more than one device" → 空 → `--min-mem 1`
@@ -6374,7 +6374,7 @@ Tier 2 identity 条件（1 endpoint）とゲートの mem チェックの両方�
 build・budget は変えず、endpoint の選び方だけを明示する pre-run amendment
 （§3a）を r2 事前登録に追記した。**
 
-- gate は文書化済みの環境変数 `NPU_ADB_SERIAL=192.168.55.12:5555` を付けて
+- gate は文書化済みの環境変数 `NPU_ADB_SERIAL`（NX741J endpoint）を付けて
   起動する（`gate.sh` の adb 呼び出しが `-s` になる。mem チェックも通る）。
 - `run_d8_body_r2.sh` は同じ変数を読む。設定時は「その endpoint が online
   `device` であること」＋ `ro.serialno == ro.boot.serialno`・非空・
@@ -6388,7 +6388,7 @@ build・budget は変えず、endpoint の選び方だけを明示する pre-run
 
 ## §75 D8 本体 run 第2回（r2、stamp 0x0D1A6008）— PASS、D8_NO_VIOLATION_OBSERVED（2026-12-19 13:31 JST）
 
-§3a の `NPU_ADB_SERIAL=192.168.55.12:5555` 付きで Phase D を実行。**1 ゲート
+§3a の `NPU_ADB_SERIAL`（NX741J endpoint）付きで Phase D を実行。**1 ゲート
 取得・1 セッション・identity 1 回・条件 A→B→C→D 各 1 回・retry 0・完走
 （STOP_STATUS=0、gate wrapper exit 0）。判定 PASS。**
 
@@ -6397,7 +6397,7 @@ build・budget は変えず、endpoint の選び方だけを明示する pre-run
 | 項目 | 値 |
 | --- | --- |
 | gate | ACQUIRE 13:31:25 JST → RELEASE 13:31:59 JST |
-| endpoints | `online_endpoints=2`、`selected_endpoint=192.168.55.12:5555 via NPU_ADB_SERIAL`（§3a） |
+| endpoints | `online_endpoints=2`、`selected_endpoint=<NX741J endpoint> via NPU_ADB_SERIAL`（§3a） |
 | identity | `serialno=324753221196 boot_serialno=324753221196 qemu=`、`build_id=0x0d1a6008 dsp_build_id=0x0d1a6008 build_id_status=MATCH`、`IDENTITY_OK=PASS` |
 | digest | skel `3aa73dc0…`、host `c6370279…`、stub `04539410…` 一致、`D8_BODY_DIGEST_OK` |
 | mem | `mem_available_kb=10179420`、`D8_BODY_MEM_OK` |
@@ -6435,3 +6435,91 @@ r2 スクリプトは停止規則でも section 6 を書くが、今回は停止
 
 Phase E（Vibe の事後機械検証）へ。Vibe が §4 の字面どおり比較する。
 その結果を待つ。
+
+## §76 次実験は C2（rev3）— 所有者委任による選定と Phase A（2026-12-19 15:00 JST）
+
+所有者から「どれか一つ決めて最後まで自律的にまとめて指示して」との委任
+（2026-12-19）を受け、Vibe が次実験に **C2** を選定した。本節はその決定の
+記録と、DSH が行った Phase A（装置非接触）の記録である。
+
+### §76.1 選定
+
+問い: **HMX Store #1 → HVX vector read（同一 VTCM バッファ）→ HMX Store #2**
+の順序で、HVX 読み出しは Store #1 のバイトを観測するか。Store #2 が追い越せるか。
+
+選定根拠（Vibe 決定指示書 2026-12-19）:
+
+1. **本命経路の必須知識** — research-priorities の方針は HTP（matmul）と
+   HVX（FP32 演算、Muon NS 等）の協調配置。HMX が書いたバッファを HVX が読み、
+   HMX が再利用する C2 パターンは Candidate C に限らず学習ループ本体
+   （HMX 出力 → HVX 後処理 → HMX 次タイル）の成立条件そのもの。
+2. **B3_R2_SYNC は優先設計では阻塞しない** — sync 静的監査 §10.1 は
+   Candidate B が D1〜D3 ハザードを設計で除去することを推奨しており、残る
+   唯一の装置依存 D8 は本日 PASS した。SYNC の問いは非推奨の streaming
+   設計にのみ必須で、投資順位が下がる。
+3. **登録が成熟している** — C2 登録 rev 2（2026-10-30）と 2 回の監査修正を
+   経て設計は完了しており、残るは実装・前置検証・実行のみ。
+
+### §76.2 Vibe の独立検証入力（rev 3 起草で受領）
+
+- exact-double P = `f0d5969d7e978e828f75f088aba27b17e8a1de77577ec2ff547dc91badb8ee7e`
+  （DSH も独立に再計算して一致）。
+- f32 P = `82107d6e…0f76ffb8`、X = `3fcddb24…6bce1a3309`（両チェーンで同一）。
+- C2 Plain でも f32 と exact-double は **decoded 260 (s=8,o=4)** の 1 セルだけ
+  差: f32 `0x27D4` / exact `0x27D5`（+1 ULP、bit15=0 の正 normal payload）。
+  §5 attribution・§9 分類・payload census は不変。
+- recon `0e58d8f8…` は本ターン未再検証（Phase B で必須）。
+
+### §76.3 Phase A — rev 3 登録・実装・監査（装置非接触）
+
+- `docs/hmx-v81-cand-c-c2-device-prereg.md` を **revision 3** に更新:
+  supersession note・change record R-1〜R-7、§3.3 装置側アドレス監査、
+  §4.0 readback 列順、§4.0.1 exact-double cell 260、§8 契約値、§11 恒久
+  事前承認、§13 再現、§15 Phase B ゲート。rev2 の数値は履歴として残す。
+- `docs/hmx-v81-cand-c-c2-device-evidence-contract.md` を rev 3 に更新:
+  Mode 47、共有 metadata 0..8 と C2 9..31 の新レイアウト、decoded readback、
+  実行・監査の実装状態。旧 Mode 46 予約は破棄。
+- 新規: `hmx_c2_contract.h`, `hmx_mode47.h`, `hmx_mode47_c2.h`,
+  `hmx_mode47_host.h`, `hmx_c2_expected_arrays.h`,
+  `probe_c2_host_selftest.c`, `probe_c2_digest_selftest.c`,
+  `hmx_c2_exact_refs_test.py`, `run_hmx_c2_rev3_cpu.ps1`,
+  `audit_hmx_c2_disasm.ps1`/`.py`, `run_c2_body.sh`。
+- probe_dsp.c: Mode 47 分岐・q=6 gate・2,048 slots/32 meta の exact length・
+  cleanup word 30。probe_host.c: Mode 47 分岐・capture・`hmx_c2_report`。
+- CPU model: C2 の期待 P を exact-double に切替（`use_exact_acc`）、
+  f32 は `c2_f32_history_sha_p` として残す。`b3_r2_checks=12837 fail=0`、
+  Python independent `checks=87 fail=0`、differential 5,460/5,460、mutants 2/2。
+  新 gates: `c2_exact_refs=PASS`(8), `c2_digest_selftest=PASS`(11),
+  `c2_host_selftest=PASS`(53), `c2_rev3_cpu=PASS`。
+- Build: stamp **`0x0C2A6001`**、schema `0x0C2A5004`。
+  skel `build/d8skel/c2-body.so` = `docs/evidence/c2-body-0x0C2A6001/skel.bin`、
+  34,872 B、sha256 `a2458f601f3a7eebf5bc85269444f7e24826dab3e6a62505844623e6446e555f`。
+  host exe 56,520 B sha256 `36dd6e097ba4f093b6d7b76268db26e26311aed1c0e4c114c83971e8d9364e50`、
+  stub 8,128 B sha256 `045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1`。
+- Disassembly audit (`scripts/audit_hmx_c2_disasm.ps1`, real V81 object):
+  `c2_disasm_audit=PASS` 68 checks, `mxclracc=1 mma=1 convert=2 store=2`,
+  `vector_stores=94`（pre-critical 78）、loop counts `16,16,15,26,16`、
+  **untouched zero-fill 42 × 128 = 5,376 B**、address gate 0x1F。
+  `docs/evidence/c2-body-0x0C2A6001/` に skel/audit/disasm/nm/hash/README を保存。
+- `scripts/run_c2_body.sh` は D8 r2 の規律を継ぐ: 1 gate / 1 session /
+  1 identity / 本文 1 回 / retry 0、停止時も section-6 evidence を書く。
+- `.\scripts\verify.ps1 -Profile Fast`: **PASS**（total 415.8s、
+  PASS=10 FAIL=0 SKIP=21、host-fast-contract 351.9s）。初回は D8 の
+  `mode_max == 46` 固定チェック 5 件と、変更した文書の既存 endpoint
+  リテラルが secret-path-audit に掛かって FAIL → D8 テストは「Mode 46 を
+  含む」(`>= 46`) に更新し、endpoint はプレースホルダに置換して再実行した。
+
+### §76.4 境界・ラベル
+
+**Phase B（Vibe の rev3 前置検証）はまだ。PASS が repo に記録されるまで
+装置接触は禁止。** 本節の作業では adb / gate を一度も呼んでいない。
+恒久事前承認（§72）は、Phase B PASS 後に 1 build / 1 session / 1 attempt /
+0 retry の範囲で適用される。
+
+| ラベル | 値 |
+| --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | 不変 |
+| `C2 NOT_RUN` | 不変（rev3 は未実行） |
+| D8 | `D8_NO_VIOLATION_OBSERVED`（不変） |
+
+**C2 の臨界区間はまだ一度も実行されていない。** 本節は装置に触れていない。

@@ -71,10 +71,10 @@ def load_fixture():
     words = list(struct.unpack("<%dH" % (len(ops) // 2), ops))
     a_plain = words[4 * CELLS:5 * CELLS]
     w_plain = words[5 * CELLS:6 * CELLS]
-    pos, neg = indep.derive_plain_pos_neg(a_plain, w_plain)
+    pos, neg = indep.derive_plain_pos_neg_exact(a_plain, w_plain)
     sha_pos = hashlib.sha256(indep.pack_u16_le(pos)).hexdigest()
     sha_neg = hashlib.sha256(indep.pack_u16_le(neg)).hexdigest()
-    if sha_pos != indep.REG_SHA["cand_c_plain_pos"] or \
+    if sha_pos != indep.REG_SHA["c2_exact_plain_pos"] or \
             sha_neg != indep.REG_SHA["cand_c_plain_neg"]:
         raise SystemExit("derived payloads do not match the registered digests")
     return pos, neg
