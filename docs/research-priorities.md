@@ -418,6 +418,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     preflight-only で検証。Phase A build/host/audit PASS、**Phase B 待ち・
     装置未接触**。
     [n1-body-0x0C2A6004/README.md](evidence/n1-body-0x0C2A6004/README.md)。
+  - **N1 rev2 Phase B PASS（§16.3 全項目）→ Phase D 1 session →
+    `N1_ACC_UNMODELED`（2026-12-19 22:51 JST）。** preflight PASS、contract
+    PASS、7/7 条件実行。model mismatch slots m0 6879 / m2 6847 / m3 6848、
+    nonboundary mismatch 3329 → exact/model/boundary の各枝に非該当。
+    生データは全7条件で両 half が M0 の negative-branch 配列に一致。
+    予算全消費・retry 0、full-tile は先送り。
+    [n1-body-0x0C2A6004/READINGS.md](evidence/n1-body-0x0C2A6004/READINGS.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

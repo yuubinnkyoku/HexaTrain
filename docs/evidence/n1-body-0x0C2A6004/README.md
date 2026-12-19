@@ -1,14 +1,18 @@
 # n1-body-0x0C2A6004 — N1 revision 2 build and pre-run evidence
 
-Status (2026-12-19): **Phase A pre-run evidence only — no device has been
-contacted for this rev2 registration.** Binding registration:
+Status (2026-12-19): **pre-run evidence plus the single rev2 run record.**
+The run ended **`N1_ACC_UNMODELED`** (contract PASS; no retry). Binding registration:
 [docs/hmx-v81-n1-acc-probe-device-prereg.md](../../hmx-v81-n1-acc-probe-device-prereg.md)
 (revision 2, §16), contract:
 [docs/hmx-v81-n1-acc-probe-device-evidence-contract.md](../../hmx-v81-n1-acc-probe-device-evidence-contract.md).
-The single run is forbidden until §15 Phase B PASS is recorded.
+The single run was forbidden until §15 Phase B PASS was recorded (it was).
 
 **Phase B pre-validation is PASS — prereg §16.3 all items:** see
 [PREVALIDATION.md](PREVALIDATION.md). The §15/§16 gate condition is recorded.
+
+**Run (2026-12-19): `N1_ACC_UNMODELED`** — contract PASS, all seven
+conditions executed, no registered model matches all slots; see
+[READINGS.md](READINGS.md) for raw evidence and the per-cell table.
 
 This is a **new registration** after rev1's `N1_CONTRACT_FAILED` (wrong-mode
 invocation, 0/7 conditions). Same question, same battery, same model and
@@ -56,8 +60,9 @@ wrap the script in another gate call.
   writes 2, scalar refill loops 4
 - `scripts/verify.ps1 -Profile Fast`: PASS (this rev2 state)
 
-## Next
+## Stop
 
-Vibe's independent Phase B (unchanged scientific values plus the new
-preflight check, hashes and branch). **No device contact until its PASS is
-recorded.** Rev2 budget: 1 build / 1 session / 1 attempt / 0 retry.
+The single rev2 session was executed after Phase B PASS. It ended
+`N1_ACC_UNMODELED`; rev2 budget is fully consumed, no retry. Rev1 remains
+`N1_CONTRACT_FAILED`. See [READINGS.md](READINGS.md); Phase E independent
+post-validation is pending.

@@ -1,0 +1,88 @@
+n1_runner_preflight=PASS
+n1_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 48
+n1_runner_preflight_checked_line=183:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 48" > "$F" 2>&1
+n1_runner_preflight_old_mode_argument=absent
+[gate] MemAvailable=7GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-n1-acc-probe expected=hexatrain-n1-acc-probe
+N1_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=2
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=2)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+N1_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=7574092
+N1_BODY_MEM_OK
+=== 2. deploy ===
+<worktree>/build/d8skel/n1-body-r2.so: 1 file pushed, 0 skipped. 53.2 MB/s (67800 bytes in 0.001s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 19.2 MB/s (8128 bytes in 0.000s)
+<worktree>/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 74.3 MB/s (184304 bytes in 0.002s)
+=== 3. digest ===
+device_sha256=6f4fee9d98be3e3110ddbcecac0b8e69c354ff979b614bc6064bd0c26e5c66d3
+expected_sha256=6f4fee9d98be3e3110ddbcecac0b8e69c354ff979b614bc6064bd0c26e5c66d3
+device_host_sha256=8e10ac16e949a8fa9ce4109d2a734da92935f79a04c9db6d45ec09c8960aba05 expected=8e10ac16e949a8fa9ce4109d2a734da92935f79a04c9db6d45ec09c8960aba05
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+N1_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6004 dsp_build_id=0x0c2a6004 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+N1_BODY_IDENTITY_OK
+=== 5. N1 body (q=6, mode=48), one run, no retry ===
+N1_BODY_RUN rc=0 file=<worktree>/docs/evidence/n1-body-0x0C2A6004/body-stdout.txt
+N1_BODY_n1_rpc_status=0
+N1_BODY_n1_capture=1
+N1_BODY_n1_contract=PASS first_bad=ok
+N1_BODY_n1_schema=0x0c2a5007 expected=0x0c2a5007
+N1_BODY_n1_rs=0x0001,0x1000
+N1_BODY_n1_bias_sets=0,1
+N1_BODY_n1_store_addresses=6144,6144
+N1_BODY_n1_failure=0 first_bad_word=0x00000000
+N1_BODY_n1_address_gate=0x0000001f expected=0x0000001f
+N1_BODY_n1_cleanup=0 results_ok=1
+N1_BODY_n1_fnv_act=0xb750a99e expected=0xb750a99e
+N1_BODY_n1_fnv_wgt=0x4003881f expected=0x4003881f
+N1_BODY_n1_label=N1_ACC_UNMODELED
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 212
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 22:51 .
+drwxr-xr-x 1 yuubi yuubi     0 Dec 19 22:01 ..
+-rw-r--r-- 1 yuubi yuubi  2143 Dec 19 22:30 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi  3342 Dec 19 22:30 README.md
+-rw-r--r-- 1 yuubi yuubi   406 Dec 19 22:03 audit.txt
+-rw-r--r-- 1 yuubi yuubi   601 Dec 19 22:01 battery-design.csv
+-rw-r--r-- 1 yuubi yuubi   197 Dec 19 22:51 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi 40164 Dec 19 22:51 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi 44444 Dec 19 22:51 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi   110 Dec 19 22:51 device_dir.txt
+-rw-r--r-- 1 yuubi yuubi 18461 Dec 19 22:03 disasm-handler.txt
+-rw-r--r-- 1 yuubi yuubi  6293 Dec 19 22:01 expected-digests.csv
+-rw-r--r-- 1 yuubi yuubi   244 Dec 19 22:51 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi   113 Dec 19 22:03 host.sha256
+-rw-r--r-- 1 yuubi yuubi   773 Dec 19 22:51 identity.txt
+-rw-r--r-- 1 yuubi yuubi  4470 Dec 19 22:03 nm.txt
+-rw-r--r-- 1 yuubi yuubi   403 Dec 19 22:03 preflight-bad.txt
+-rw-r--r-- 1 yuubi yuubi   358 Dec 19 22:02 preflight-pass.txt
+-rw-r--r-- 1 yuubi yuubi    91 Dec 19 22:51 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi  3465 Dec 19 22:51 session.txt
+-rw-r--r-- 1 yuubi yuubi 67800 Dec 19 22:51 skel.bin
+-rw-r--r-- 1 yuubi yuubi    89 Dec 19 22:51 skel.sha256
+-rw-r--r-- 1 yuubi yuubi   112 Dec 19 22:03 stub.sha256
+N1_BODY_SESSION_COMPLETE STOP_STATUS=0

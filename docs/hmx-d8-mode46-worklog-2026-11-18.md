@@ -7072,3 +7072,64 @@ Vibe の N1 rev 2 Phase B 前置検証：**PASS — prereg §16.3 全項目一�
 gate.sh で包まない）。ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2
 `C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED` /
 rev1 N1 `N1_CONTRACT_FAILED`。
+
+## §88 N1 rev 2 Phase D run — `N1_ACC_UNMODELED`（2026-12-19 22:51 JST）
+
+Phase B PASS 記録（§87）後、N1 rev2 の唯一の session を実行した。
+**1 gate / 1 session / identity 1 / body 1 / retry 0、STOP_STATUS=0、
+runner exit 0。** pre-gate 引数検査 PASS（`session.txt` 冒頭、L183 で
+`... ./hexatrain_hmx_acc_residual_test 6 48"`、旧 C2 引数 absent）。
+
+### §88.1 実行
+
+- gate: ACQUIRE 22:51:30 JST → RELEASE 22:51:51 JST、pid 9459。
+  snapshot: `lock: HELD project=hexatrain-n1-acc-probe pid=9459` /
+  `token ... pid=9459` / `mem: MemAvailable=7 GB (7581968 kB)`。
+- gate 内: `online_endpoints=2`、serialno 324753221196、build_id
+  `0x0c2a6004` MATCH、identity PASS、deploy digest 3種一致
+  （skel `6f4fee9d…c66d3`、host `8e10ac16…aba05`、stub `04539410…25706b1`）。
+  `mem_available_kb=7574092`。
+- run_utc: start 13:51:31Z / end 13:51:50Z、stop_status=0。
+- body: q=6, mode=48、host exit_code=0、rpc_status=0、capture=1、
+  cleanup=0。
+
+### §88.2 結果（生 evidence）
+
+- `n1_contract=PASS first_bad=ok`
+- `n1_schema=0x0c2a5007 expected=0x0c2a5007`
+- `n1_counts mxclracc=7 mma=7 convert=14 store=14 conditions=7 readbacks=14
+  bias_sets=2 bias_loads=2`
+- `n1_guards vtcm=0x3 l2=0x3 untouched=1`
+- `n1_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a`
+- `n1_failure=0`、`n1_address_gate=0x1f`、`n1_cleanup=0`、`results_ok=1`
+- `n1_fnv_act=0xb750a99e` / `n1_fnv_wgt=0x4003881f` /
+  `n1_wtail pre=0xa7b537c5 post=0xa7b537c5`（expected一致）
+- `n1_observation model_mismatch_slots m0=6879 m1=6879 m2=6847 m3=6848`
+  （cells: m0=6879 m1=6879 m2=6847 m3=6847）
+- `n1_boundary_mismatch_slots=3550 nonboundary_mismatch_slots=3329`
+- `n1_matching_models=0 matched_model=-1`
+- **`n1_label=N1_ACC_UNMODELED`**
+
+§8 の判定: exact-confirmed ではない（mismatch 6879）。exactly-one-model
+一致なし（0 models）。全 mismatch が boundary 内でもない（nonboundary
+3329）。よって **`N1_ACC_UNMODELED`**。登録どおり full-tile は先送り・
+再登録が必要。post-hoc model 追加なし。
+
+**生データの構造的観察（分類外の記録）**: 全 7 条件で positive half と
+negative half が一致し、しかも両 half が M0 の negative-branch 配列に
+完全一致（14,336/14,336 slots）。positive half が期待 positive payload を
+持っていない。原因はここでは断定しない（Phase E へ）。完全な per-cell 表:
+`docs/evidence/n1-body-0x0C2A6004/observed-vs-model.csv`（7,168 rows ×
+M0–M3 pos/neg）、要約 `model-match-summary.csv`。
+
+### §88.3 予算・ラベル
+
+- **7/7 条件を実行**。`mxclracc=7 mma=7 convert=14 store=14`。
+- **予算: build 1 / gate 1 / session 1 / identity 1 / body invocation 1 /
+  retry 0 — rev2 上限を全消費。** 再実行しない。
+- ラベル: `B3_R2_SYNC_UNPROVEN` 不変 / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED`
+  不変 / D8 `D8_NO_VIOLATION_OBSERVED` 不変 / rev1 N1
+  `N1_CONTRACT_FAILED` 不変 / **rev2 N1: `N1_ACC_UNMODELED`**。
+- evidence: `docs/evidence/n1-body-0x0C2A6004/READINGS.md` と run 一式。
+  session.txt も endpoint/worktree を伏字化、gate_audit_excerpt は
+  22:51:30 ACQUIRE / 22:51:51 RELEASE。
