@@ -16,6 +16,9 @@
 // different order from the reference; this self-test has a raw-order negative
 // control.)
 
+#ifndef HEXATRAIN_HMX_MODE47_HOST_H
+#define HEXATRAIN_HMX_MODE47_HOST_H
+
 #include "hmx_mode47.h"
 #include "hmx_c2_expected_arrays.h"
 
@@ -443,3 +446,5 @@ static int hmx_c2_report(int rpc_status, const int *slots, const int *meta,
 
   return contract_ok ? 1 : 0;
 }
+
+#endif /* HEXATRAIN_HMX_MODE47_HOST_H */

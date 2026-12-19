@@ -6829,3 +6829,90 @@ Vibe の rev4 Phase E 事後検証：**PASS — 22 checks, 0 fail**。本ター�
 vmem fill は着地）、READINGS の記述を維持。
 
 記録: `docs/evidence/c2-body-0x0C2A6002/POSTVALIDATION.md`。
+
+## §83 次実験 N1（HMX 単発 MMA 累積器プローブ）— 所有者継続委任による選定と Phase A（2026-12-19）
+
+### §83.1 決定
+
+所有者の **継続的な選定委任**「あなたが判断して これからも」（2026-12-19）に
+基づき、Vibe が次実験に **N1 — HMX 単発 MMA 累積器プローブ（新実験）** を
+選択した。**順序性の問いではなく数値特性の問い**。C2 rev4 は
+`C2_MINIMAL_SEQUENCE_SUPPORTED` でクローズ済み（§82）。
+
+> HMX 単発 MMA（32 積和）→ Convert（Rs・bias・shape は C2 と同一）→ fp16
+> 出力の経路で、出力ビットが exact-double 模型と一致しないのは、どの入力
+> 条件（境界近傍の位置・大きさ・積数・符号構成・積の並び）で、どの方向・
+> 大きさにずれるか。そのずれは事前登録の累積器模型 M0–M3 のいずれかで
+> 完全に予測できるか。
+
+順序性・full-tile 数値一致・性能は N1 の問いではない。
+背景: C2 cell260 は rev3・rev4 の 2 build 2 run で一貫 `0x27D6`（exact
+`0x27D5` から +1 ULP、f32 は `0x27D4`）。D8 の 3-MMA では exact が一致。
+よって N1 は単発 MMA 経路の数値特性を、既知の C2 観測を出発点にバッテリで
+切り分ける。所有者委任はこの選定記録で §83 として保存。
+
+### §83.2 登録したバッテリと模型（run 前）
+
+**7 条件を 1 回の Mode 48 呼び出し（1 session）で実行**、各条件 1024 cell ×
+2 符号 half = 2048 slot、合計 **14,336 slot**。
+
+| 条件 | 何を測るか |
+| --- | --- |
+| B1 replay | C2 rev4 の元の A_plain/W_plain 32×32。cell260 をそのまま再現（M0/M1=0x27D5、M2=0x27D4、M3=0x27D6） |
+| B2 boundary sweep | A=2^-10、列 o=k+16 で `mid(0x27D5,0x27D6)+(k/16)ULP`（k=-16..15）を exact に作る重み |
+| B3 magnitude sweep | subnormal boundary 0x03FF / small 0x1000 / ~1 0x3C00 / ~64 0x5400 の 4 帯 × 8 offset |
+| B4 RN16 ties | 32 個の exact half-ULP midpoint（lower parity 偶数/奇数を含む） |
+| B5 single product | A[s,0]=1、他 0、W[o,0]=C2 W row4 の 32 値。1 cell = 1 積 |
+| B6 order/tree | C2 cell260 と同一の 32-product multiset を、A row と W row の同じ順列で 32 通りに並べた対角セル。CPU 探索で M2≠M3 の並びだけを採る |
+| B7 cancellation | ±1 の mixed-sign キャンセル + tiny tuner、0/0x0001 境界付近で 16 値×2 tuner 順 |
+
+模型は **M0 exact-double 逐次和、M1 積 f32→double 逐次和、M2 f32 鎖、
+M3 積 exact→adjacent-pair f32 木和**。M1 は fp16×fp16 積が f32 に exact
+なので全セルで M0 と同一（generator/independent test が assert）。追加模型は
+登録しない。全 expected 配列 56（4模型×7条件×2half）と SHA-256 を
+`hmx_n1_expected.h` / `expected-digests.csv` に固定。CPU 前計算の
+M2/M3 の M0 に対する不一致 slot 数は 61/56。
+
+分類は §9 の第一一致: `N1_CONTRACT_FAILED` → `N1_ACC_EXACT_CONFIRMED`
+（全 14,336 slot = M0）→ `N1_ACC_MODEL_IDENTIFIED`（ちょうど 1 模型が
+全 slot 一致）→ `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`（M0 との不一致が
+すべて境界近傍、単一模型では全域一致せず）→ `N1_ACC_UNMODELED`。
+境界近傍は、M0 の unrounded acc の絶対値 `x=64|acc0|` について隣接 FP16
+格子を a<b、u=b−a とし `d=|x−(a+b)/2|/u ≤ 0.25` と事前定義。freeze mask の
+カウントは B1..B7 で `423,576,640,1024,0,535,512`。digest は報報告のみで
+分類は per-cell。
+
+### §83.3 Phase A — 実装・CPU 検証・build
+
+- **Mode 48**（q=6 固定）、**schema `0x0C2A5006`、stamp `0x0C2A6003`**、
+  新 branch `codex/hmx-n1-20261219`。1 呼び出し内で 7 条件を順に実行:
+  A/W 再ロード→syncht→mxclracc→MMA→Convert#1(Rs=0x0001)→Store#1→syncht→
+  1024 slot 読み戻し→Convert#2(Rs=0x1000)→Store#2→syncht→1024 slot 読み
+  戻し。N1 は順序性の問いでないので syncht 自由。
+- C2 rev4 の 12KiB VTCM レイアウト、4 ガード、word0 echo (w29/w31, 非ゲート)、
+  4×32 memw scalar refill、untouched 5,376 B zero、address gate 0x1F を
+  再利用。counts は per-invocation `mxclracc=7 mma=7 convert=14 store=14
+  conditions=7 readbacks=14 bias_sets=2 bias_loads=2`。aggregate FNV
+  act/wgt = `0xB750A99E` / `0x4003881F`、final W-tail FNV=`0xA7B537C5`。
+- 新規文書: `docs/hmx-v81-n1-acc-probe-device-prereg.md`、
+  `docs/hmx-v81-n1-acc-probe-device-evidence-contract.md`、
+  `docs/evidence/n1-body-0x0C2A6003/README.md` ほか evidence。
+- **skel** `build/d8skel/n1-body.so` = evidence `skel.bin`、67,736 B、
+  sha256 `3ad460d7ec82b29ba20a61a26450c6efafc85ffcfbe2d476562ebc12e553e1c8`。
+  host exe 184,304 B sha256
+  `24be3bdba5f1ef4774669cce1eb476d12ac10ca81edcb675fc23c1da55b035e6`。
+  stub 不変 `04539410…25706b1`。
+- CPU gates: `hmx_n1_independent_test.py` **164 checks 0 fail**、
+  `n1_host_selftest` **35 checks 0 fail**、`n1_cpu=PASS`。
+  `n1_disasm_audit` **35 checks 0 fail**: static template 1/1/2/2 が
+  7 回ループ、`mxclracc=7 mma=7 convert=14 store=14`、echo reads 4 /
+  echo metadata writes 2 / scalar refill loops 4。
+- `scripts/verify.ps1 -Profile Fast`: **PASS**（total 229.8s、PASS=10
+  FAIL=0 SKIP=21、host-fast-contract 176.6s）。
+
+### §83.4 境界・ラベル
+
+**Phase B（Vibe の N1 前置検証）待ち。PASS を repo に記録するまで装置接触
+禁止。** 本ターンは adb / gate を一度も呼んでいない。
+ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` /
+D8 `D8_NO_VIOLATION_OBSERVED`。N1 の結果は未取得。

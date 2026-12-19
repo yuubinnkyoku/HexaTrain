@@ -1,0 +1,8 @@
+condition,description,boundary_cells_of_1024
+B1_replay_c2_cell260,"C2 rev4 fixture (A_plain,B1 replay)",423
+B2_boundary_sweep_0p03,"boundary sweep e=k/16 ULP around (0x27D5,0x27D6), k=-16..15; A=2^-10",576
+B3_magnitude_sweep,four bands x 8 offsets; A=2^-10,640
+B4_rn16_ties,"32 exact midpoint ties (anchors list), A=2^-10",1024
+B5_single_product,"one product per cell: A[s,0]=1; W[o,0]=C2 W row4 entry o",0
+B6_order_permutations,32 diagonal same-multiset permutations of C2 cell260; off-diagonal auxiliary,535
+B7_cancellation,mixed-sign +/-1 cancellation; tuner order cf/tf; zero boundary,512

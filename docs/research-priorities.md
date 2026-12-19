@@ -395,6 +395,14 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     normalized slots テキスト sha256 `ac1a7120…` が独立模型と一致。
     `B3_R2_SYNC_UNPROVEN` 不変、D8 不変。
     [c2-body-0x0C2A6002/POSTVALIDATION.md](evidence/c2-body-0x0C2A6002/POSTVALIDATION.md)。
+  - **次実験は N1 — HMX 単発 MMA 累積器プローブ（2026-12-19、所有者の
+    継続委任「あなたが判断して これからも」、worklog §83）。**
+    7 条件バッテリ B1–B7（C2 cell260 再現、RN16 境界スイープ、大きさ・
+    タイ・単積・順序/木・キャンセル）、模型 M0–M3、境界近傍マスク付き
+    分類を新規登録。Mode 48 / schema `0x0C2A5006` / stamp `0x0C2A6003`。
+    Phase A の CPU gate・disasm audit は PASS、**Phase B 待ち・装置未接触**。
+    [hmx-v81-n1-acc-probe-device-prereg.md](hmx-v81-n1-acc-probe-device-prereg.md)
+    / [hmx-v81-n1-acc-probe-device-evidence-contract.md](hmx-v81-n1-acc-probe-device-evidence-contract.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

@@ -40,6 +40,7 @@
 #include "hmx_mode45.h"
 #include "hmx_mode46.h"
 #include "hmx_mode47.h"
+#include "hmx_n1_contract.h"
 #include "bias20.h"
 #include "fp16_util.h" /* E-3C1: shared RN16 / fp16<->double helpers */
 
@@ -64,9 +65,9 @@ enum {
   HMX_ERR_HVX = 14010, /* HVX context (qurt_hvx_lock/unlock) failure */
   PROBE_REVISION = HMX_IDENTITY_EXPECTED_REVISION,
   MODE_IDENTITY = HMX_IDENTITY_MODE,
-  /* C2 (mode 47) is the highest mode; must mirror probe_host.c
+   /* N1 (mode 48) is the highest mode; must mirror probe_host.c
    * HMX_PROBE_MODE_MAX. */
-  MODE_MAX = 47,
+  MODE_MAX = 48,
 };
 
 typedef struct probe_context {
@@ -1305,6 +1306,7 @@ static int hmx_vtcm_inside_image(const void *p);
 #endif
 #include "hmx_mode46_d8.h"
 #include "hmx_mode47_c2.h"
+#include "hmx_mode48_n1.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1375,6 +1377,12 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_MODE47_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
+  /* Mode 48 (N1) also requires the exact result/metadata shape. */
+  if (mode == HMX_N1_MODE &&
+      (resultsLen != HMX_N1_RESULT_SLOTS ||
+       metadataLen != HMX_N1_METADATA_LEN)) {
+    return HMX_ERR_ARG;
+  }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
     return HMX_ERR_ARG;
   }
@@ -1388,6 +1396,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   /* Mode 47 (C2) has one fixed fixture; the host mirrors the q=6 gate. */
   if (mode == HMX_MODE47_MODE &&
       (q < HMX_C2_Q_FIRST || q > HMX_C2_Q_LAST)) {
+    return HMX_ERR_ARG;
+  }
+  if (mode == HMX_N1_MODE &&
+      (q < HMX_N1_Q_FIRST || q > HMX_N1_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1678,6 +1690,17 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
               } else {
                 execution_error = s47;
               }
+            } else if (mode == HMX_N1_MODE) {
+              /* N1 (mode 48): one invocation contains seven battery
+               * conditions, each with one mxclracc + one MMA + two
+               * Convert/Store pairs. */
+              const int s48 = run_mode48_n1_batch(vtcm, results, metadata);
+              if (s48 == 0) {
+                metadata[7] = 1;
+                metadata[8] = HMX_N1_TRIALS;
+              } else {
+                execution_error = s48;
+              }
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);
               run_one(vtcm, 1, (int)q, mode, &results[2], &results[3]);
@@ -1787,6 +1810,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
     }
     if (mode == HMX_MODE47_MODE && metadata[7] == 1) {
       metadata[HMX_C2_META_CLEANUP] = cleanup_error;
+      return 0;
+    }
+    if (mode == HMX_N1_MODE && metadata[7] == 1) {
+      metadata[HMX_N1_META_CLEANUP] = cleanup_error;
       return 0;
     }
 #if defined(HMX_D8_DIAG)

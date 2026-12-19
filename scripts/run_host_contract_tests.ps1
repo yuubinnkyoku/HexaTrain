@@ -133,6 +133,9 @@ Invoke-PhoneLmHostPwshScript -Label "HMX B3+R2 full-tile simulator contract" `
 # the Mode 47 host contract/classifier (runs after the B3+R2 dump exists).
 Invoke-PhoneLmHostPwshScript -Label "HMX C2 revision 3 CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_c2_rev4_cpu.ps1")
+# N1 (Mode 48) accumulator-probe battery and host contract gate.
+Invoke-PhoneLmHostPwshScript -Label "HMX N1 accumulator-probe CPU contract" `
+    -ScriptPath (Join-Path $Root "scripts\run_hmx_n1_cpu.ps1")
 # D8 minimal experiment CPU contract (Candidate B operand-reuse ordering).
 Invoke-PhoneLmHostPwshScript -Label "HMX D8 minimal experiment CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_d8_sim.ps1")
