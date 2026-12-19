@@ -318,9 +318,15 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     **§8 の Vibe 前置検証 PASS と §9 の所有者の予算承認まで装置には触れない。**
     起草時点のラベルは不変。
   - **Phase B 前置検証は PASS（2026-12-19、29 check・0 fail）。** §8 は満たした。
-    実行可能状態にあり、**セッション予算 1（1 ゲート取得・identity 1 回・
-    条件 run 4・retry 0）を要求中で、所有者の明示的な run 承認待ち。**
-    装置には触れていない。
+    登録 §9 のセッション予算 1（1 ゲート取得・identity 1 回・条件 run 4・retry 0）を
+    要求し、所有者の明示承認を得て Phase D を実行した（次行）。
+  - **D8 本体 run を 1 セッション実行（2026-12-19 11:32 JST）。判定 FALSIFIED。**
+    条件 A は `d8_contract=PASS`（25 共通語一致、`mxclracc=1 mma=3 convert=1
+    store=1`）だったが、`d8_observed_sha256=9c3f35bb…c96a` は 4 参照のどれでもなく
+    `d8_label=D8_CONTROL_ANOMALY`。停止規則で B/C/D は未実行。**臨界区間は初めて
+    実行された。** D8 ラベルは `D8_CONTRACT_FAILED` → `D8_CONTROL_ANOMALY`。
+    `B3_R2_SYNC_UNPROVEN` / `C2 NOT_RUN` は不変。リトライはせず、再解析を登録する。
+    evidence: [d8-body-0x0D1A6007](evidence/d8-body-0x0D1A6007/READINGS.md)
   - **登録済みの検証対象は不変**: 発行順序 18 項目、VTCM オフセット
     `+0/+2048/+4096/+6144/+8192/+10240/+10496/+10752`、fill 形式 `16 x 128 B` と
     mask A=1 B=7 C=3 D=5、Convert `Rs=0x0001`、Store 先 `+8192`、臨界区間の同期禁止、

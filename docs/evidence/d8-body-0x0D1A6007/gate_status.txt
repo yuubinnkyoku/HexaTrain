@@ -1,0 +1,4 @@
+== NPU gate status 2026-12-19 11:35:14 ==
+lock:   HELD project=inkling2-hexagon pid=8644 since=2026-12-19 11:32:37 age=0s src=heartbeat
+token:  inkling2-hexagon pid=8644 at=2026-12-19 11:32:37
+mem:    MemAvailable=10 GB (10691632 kB)

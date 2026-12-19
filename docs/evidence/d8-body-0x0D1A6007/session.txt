@@ -1,0 +1,57 @@
+[gate] MemAvailable=9GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-d8-body expected=hexatrain-d8-body
+D8_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=1
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+D8_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=10443416
+D8_BODY_MEM_OK
+=== 2. deploy ===
+build/d8skel/d8-body.so: 1 file pushed, 0 skipped. 59.2 MB/s (34712 bytes in 0.001s)
+build/d8host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 20.4 MB/s (8128 bytes in 0.000s)
+build/d8host-body/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 82.8 MB/s (43528 bytes in 0.001s)
+=== 3. digest ===
+device_sha256=1820472bc62833e45515b6ffe0ed75fca1197c560f62b0a386657dcadb696fd2
+expected_sha256=1820472bc62833e45515b6ffe0ed75fca1197c560f62b0a386657dcadb696fd2
+device_host_sha256=95fc9a967a95481f16e4ddc283c96bd448d863004c32f7203e58172ea6705869 expected=95fc9a967a95481f16e4ddc283c96bd448d863004c32f7203e58172ea6705869
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+D8_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0d1a6007 dsp_build_id=0x0d1a6007 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+D8_BODY_IDENTITY_OK
+=== 5. the condition sequence A -> B -> C -> D (each once, no retry) ===
+D8_BODY_RUN condition=A q=6 rc=0 file=docs/evidence/d8-body-0x0D1A6007/A-stdout.txt
+D8_A_d8_rpc_status=0
+D8_A_d8_capture=1
+D8_A_d8_host_class=D8_CONTRACT_OK
+D8_A_d8_contract=PASS first_bad=ok
+D8_A_d8_address=0x00000040
+D8_A_d8_failure=0 name=NONE
+D8_A_d8_schema=0x0d8a5003 expected=0x0d8a5003
+D8_A_d8_readback=0x00200004
+D8_A_d8_cleanup=0
+D8_A_d8_results_ok=1
+D8_A_d8_observed_sha256=9c3f35bb960e88a8d36f27bedb5945ac5426ed279fe29b1e8e3efbb427ecb96a
+D8_A_d8_matched=none
+D8_A_d8_label=D8_CONTROL_ANOMALY
+D8_BODY_STOP condition A label 'D8_CONTROL_ANOMALY' is not an allowed terminal class

@@ -1,11 +1,13 @@
-# d8-body-0x0D1A6007 — pre-run build evidence
+# d8-body-0x0D1A6007 — build and run evidence
 
-Status (2026-12-19): **pre-run only — the run has not been executed.** This
-directory belongs to the binding pre-registration
+Status (2026-12-19): **the run was executed (one session) — verdict FALSIFIED.**
+Run record and verdict: [READINGS.md](READINGS.md). This directory belongs to
+the binding pre-registration
 [docs/hmx-v81-d8-body-prereg.md](../../hmx-v81-d8-body-prereg.md): the D8 body
 run (mode 46, critical interval present), stamp `0x0D1A6007`.
 
-No device was contacted to produce anything here.
+This file was written before the run (pre-run build/audit evidence, no device
+contact); the run record is in READINGS.md and the run files are listed there.
 
 ## What is here
 
@@ -69,11 +71,18 @@ audited (a real V81 object, not a text fixture).
 The build/audit commands and their outputs are reproducible from the script;
 the committed audit files are the output for the four conditions.
 
-## Next (binding pre-registration §8 / §9)
+## Run outcome (2026-12-19) — see READINGS.md
 
-- §8: the second reader compares the declaration table literally with the
-  independent model (`d8model.py`) and reports PASS. **Until then no run.**
-- §9: the owner decides the one-session budget after that.
-- After the verdict: add `identity.txt`, `{A,B,C,D}-stdout.txt`, `-slots.csv`,
-  `-meta.csv`, `run_utc.txt`, `gate_status.txt`, `device_dir.txt`, `session.txt`
-  and `READINGS.md` here.
+- Phase B pre-validation PASS: [PREVALIDATION.md](PREVALIDATION.md); §9 budget
+  approved by the owner; Phase D executed.
+- Gate ACQUIRE 11:32:01 JST → RELEASE 11:32:16 JST. Identity PASS, digests
+  matched. Condition A (q=6) ran and returned `d8_contract=PASS` but its digest
+  matched none of the four references: `d8_label=D8_CONTROL_ANOMALY`.
+  The stop rule ended the session after A; **B/C/D were not run**. Verdict
+  **FALSIFIED** per §5. No retry.
+- Post-run files: `READINGS.md`, `identity.txt`, `A-stdout.txt`, `A-slots.csv`,
+  `A-meta.csv`, `run_utc.txt`, `session.txt`, `gate_status.txt` (post-session
+  snapshot), `gate_audit_excerpt.txt`.
+- Not produced because the stop-rule exit skipped the script's evidence block:
+  `device_dir.txt`, an in-lock gate status, and `end_utc` in `run_utc.txt`.
+  No `B-*`/`C-*`/`D-*` files exist (those conditions were not run).

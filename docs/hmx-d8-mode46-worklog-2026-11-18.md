@@ -6136,3 +6136,65 @@ PRE-VALIDATION PASS** を報告した。§8 の条件（第二読者の PASS が
 | D8 | **`D8_CONTRACT_FAILED`** |
 
 **臨界区間は一度も実行されていない。** 本節は装置に触れていない。
+
+## §70 D8 本体 run 実行 — FALSIFIED、初めて臨界区間が走った（2026-12-19 11:32 JST）
+
+所有者の承認（「セッション予算 1 を承認する」）を受けて Phase D を実行した。
+1 ゲート取得・1 セッション・identity 1 回・**条件 A 1 回**で、登録の停止規則
+により A の後で停止。**判定は FALSIFIED**（登録 §5）。リトライはしない。
+
+### §70.1 実行
+
+| 項目 | 値 |
+| --- | --- |
+| gate | `hexatrain-d8-body`、ACQUIRE 11:32:01 JST → RELEASE 11:32:16 JST（監査ログ） |
+| gate wrapper exit | 4（スクリプトの停止規則の exit。GATE_LOST ではない） |
+| identity | `build_id=0x0d1a6007 dsp_build_id=0x0d1a6007 build_id_status=MATCH`、`IDENTITY_OK=PASS` |
+| digest | skel / host / stub すべて一致 |
+| mem pre-flight | 10443416 kB ≥ 1 GB |
+| run | 条件 A (q=6) のみ、rc=0 |
+| 再試行 | なし |
+
+### §70.2 条件 A の結果
+
+- `d8_contract=PASS first_bad=ok`
+- 25 共通語すべて一致、条件別 3 語も一致（typed 宣言どおり）
+- `d8_counts mxclracc=1 mma=3 convert=1 store=1 pack=4 bias=2`
+- `d8_fnv` 登録 4 定数と一致、guard pre/post `f5ebd5c5`、status `0x011fff00`
+- **`d8_observed_sha256=9c3f35bb…c96a`、4 参照のどれでもない**（`d8_matched=none`）
+- **`d8_label=D8_CONTROL_ANOMALY`**
+- 停止規則: 条件 A の label は allowed でない → スクリプト exit 4。**B/C/D は未実行。**
+
+### §70.3 判定とラベル
+
+登録 §5 の **FALSIFIED**（session は valid、条件 A が `D8_CONTROL_ANOMALY` で
+宣言の `safe` を産まなかった）。INVALID ではない（identity / digest /
+build_id MATCH、run 1 回、GATE_LOST なし）。
+
+| ラベル | 前 | 後 |
+| --- | --- | --- |
+| `B3_R2_SYNC_UNPROVEN` | UNPROVEN | **不変**（D8 の数値証拠は無い） |
+| `C2 NOT_RUN` | NOT_RUN | **不変** |
+| D8 | `D8_CONTRACT_FAILED` | **`D8_CONTROL_ANOMALY`**（登録 terminal class。数値の D8 答えは無い） |
+
+**臨界区間は初めて実行された**（mxclracc=1、mma=3、convert=1、store=1、
+guard pre=post、contract PASS）。
+
+### §70.4 evidence の欠損
+
+- スクリプトは停止規則で section 6 に届かず： in-lock の `gate_status`、
+  `device_dir.txt`、`run_utc.txt` の `end_utc` が無い。
+- `gate_status.txt` は 11:35:14 JST の **post-session** snapshot
+  （次の保持者 `inkling2-hexagon`）。
+- `session.txt` は endpoint を `<redacted-endpoint>` に伏字、worktree prefix を除去。
+- `B-*` / `C-*` / `D-*` のファイルは無い（未実行）。
+
+### §70.5 判定外の観察（再解析の手がかり）
+
+登録の crouton store mapping `(s>>1)*64 + o*2 + (s&1)` で並べ替えると、返された
+1,024 スロットは `safe` と **1,023 セル一致**。唯一の差は decoded index 260
+(s=8, o=4)：`safe` 0x26ba vs 観測 0x26bc（u16 値、+2）。**これは判定を変えない**
+（登録の比較は返されたスロット順のダイジェストに対して行われ、FALSIFIED）。
+再解析の手がかりとして記録する。
+
+**判定は FALSIFIED、次の一手は登録どおり再解析（リトライではない）。**
