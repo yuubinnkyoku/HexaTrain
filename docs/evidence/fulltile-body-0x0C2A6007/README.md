@@ -64,3 +64,7 @@ same Phase B record commit (documentation only).
 
 The single rev2 session was then executed and ended
 **`B3_R2_FULL_TILE_SUPPORTED`**. Budget fully consumed; no retry.
+
+**Phase E post-validation: PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). The terminal class is confirmed;
+the §83.6 full-tile mission is complete.

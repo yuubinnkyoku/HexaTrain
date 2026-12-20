@@ -7635,3 +7635,30 @@ STOP_STATUS=0、runner exit0。** pre-gate preflight PASS（L186 `6 49`）。
   歴史ラベルは不変。`PROVEN` は使用しない。
 
 記録: `docs/evidence/fulltile-body-0x0C2A6007/READINGS.md`。
+
+## §102 full-tile rev 2 Phase E 事後検証 PASS（2026-12-20）
+
+Vibe の full-tile rev2 Phase E：**PASS — 全7項目一致**。対象 branch
+`codex/hmx-fulltile-rev2-20261220`、commit `a2f5f41`。装置接触なし。
+
+- 工程 chain: `86727d8→28e7e8b（PhaseA）→ac68412（PhaseB PASS
+  04:31:45Z）→a2f5f41（run記録04:35:01Z）`。gate ACQUIRE04:32:51Zは
+  PhaseB記録の66秒後、run04:32:53Z→04:33:19Zはgate窓内、stop_status0。
+- GitHub の body-slots/body-meta sha256 が PC 実測一致
+  （a67f1e02… /13d892ab…）。6 half の LE pack sha256 が stdout ft_sha
+  6値と一致、inline ft_slots=CSV。
+- 再現性観測（非拘束）: rev2 body-slots.csv は rev1 と byte完全同一。
+  2 build/2 run で数値データ同一。rev1 の数値解釈禁止は不変。
+- metadata56 全 gate一致。独立 censusは allowed-set 配列2048行0不一致・
+  mask P423/B523、observed-vs-allowed 2048行転写0・uses_alt1(P260のみ)。
+  唯一の偏差 P260 pos/recon 0x27D5→0x27D6・+1ULP・d0.1875・in-set、
+  B全exact。numeric再計算 plain0.001307244671105、b30.0007084098271763、
+  ratio1.8453226098、427/597/0 がstdoutと一致、gate PASS。
+- 記録対照: READINGS/worklog§101/research-priorities/commit message と実測
+  一致、転写なし。
+
+**ラベル確定**: rev2 terminal `B3_R2_FULL_TILE_SUPPORTED`。run前
+`B3_R2_SYNC_UNPROVEN` は supply/sync gate通過で判定木の先へ。
+rev1 `B3_R2_OPERAND_SUPPLY_BLOCKED` / C2 / D8 / N1 rev1–3 は歴史不変。
+`PROVEN` 不使用。**§83.6 full-tile mission は rev2 terminal 到達で完了**。
+記録: `docs/evidence/fulltile-body-0x0C2A6007/POSTVALIDATION.md`。

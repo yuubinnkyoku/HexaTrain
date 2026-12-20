@@ -117,4 +117,5 @@ redacted `session.txt` `c5b438b3…f94415`;
 `59bbe889…60d3fd`.
 
 No source, binary, metadata field or label from rev1/rev2 Phase A is
-changed by this run record. Phase E independent post-validation is pending.
+changed by this run record. Phase E independent post-validation: **PASS** —
+see [POSTVALIDATION.md](POSTVALIDATION.md).
