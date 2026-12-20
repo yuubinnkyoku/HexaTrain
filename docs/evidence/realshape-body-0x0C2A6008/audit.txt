@@ -1,0 +1,12 @@
+rs_disasm_audit_static mxclracc=4 mma=8 cvt=6 store=6 vsub=3 syncht=24
+rs_disasm_audit_checks=13 fail=0
+rs_disasm_audit=PASS
+rs_counter_sub S0 plain_calls=0 b3_calls=0 ksteps=1 plain_mma=1 b3_mma=3 mid_tiles=3 prologue_tiles=5 sync=14
+rs_counter_sub S1 plain_calls=4 b3_calls=4 ksteps=2 plain_mma=8 b3_mma=24 mid_tiles=24 prologue_tiles=40 sync=76
+rs_counter_sub S2 plain_calls=1 b3_calls=1 ksteps=1 plain_mma=1 b3_mma=3 mid_tiles=3 prologue_tiles=5 sync=11
+rs_counter_sub S3 plain_calls=1 b3_calls=1 ksteps=1 plain_mma=1 b3_mma=3 mid_tiles=3 prologue_tiles=5 sync=11
+rs_counter_audit_checks=36 fail=0
+rs_counter_audit=PASS
+rs_counter_positive=mode50
+rs_disasm_audit_scope=real_v81_object object=build\d8skel\realshape-body-r1.so
+rs_disasm_audit_evidence=build\rsdisasm

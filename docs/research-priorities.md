@@ -519,6 +519,19 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     [hmx-v81-d8-fastrpc-failure-contract.md](hmx-v81-d8-fastrpc-failure-contract.md) /
     [hmx-d8-mode46-worklog-2026-11-18.md](hmx-d8-mode46-worklog-2026-11-18.md)
 
+- **B3+R2 realshape stage 1（Mode 50）Phase A 登録（2026-12-20）。**
+  branch `codex/hmx-realshape-1-20261220`（`2918362` から）。Mode50 /
+  schema `0x0C2A500B` / stamp `0x0C2A6008`。S0=rev2 32×32 positive
+  control、S1=64×64×64 (4 tile×k2)、S2=dX wgt 転置、S3=dW 両転置。
+  43,008 slots / 112 metadata。S0 policy byte 不変。S1 seed は rev2 の
+  xorshift64 と同 seed/range で 64×64 を新規生成、S2/S3 は frozen truth
+  の転置。boundary counts S0 946 / S1 4075 / S2 912 / S3 1033、
+  boundary digest `0c38e90c…` / allowed `8016f328…` / oracle `ddac24df…`。
+  counter arithmetic loop-aware audit36 PASS（rev1型++ と loop
+  off-by-one の negative 2本 FAIL）、disasm13、independent25、host29
+  PASS、verify Fast PASS。**Phase B 待ち・装置未接触**。
+  [realshape-body-0x0C2A6008/README.md](evidence/realshape-body-0x0C2A6008/README.md)。
+
 ## NOW — Active Queue【最大5件】
 
 1. **評価engine高速化**

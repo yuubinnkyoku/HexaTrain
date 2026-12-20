@@ -68,7 +68,7 @@ enum {
   MODE_IDENTITY = HMX_IDENTITY_MODE,
    /* Full-tile rev1 (mode 49) is the highest mode; must mirror probe_host.c
    * HMX_PROBE_MODE_MAX. */
-  MODE_MAX = 49,
+  MODE_MAX = 50,
 };
 
 typedef struct probe_context {
@@ -1309,6 +1309,8 @@ static int hmx_vtcm_inside_image(const void *p);
 #include "hmx_mode47_c2.h"
 #include "hmx_mode48_n1.h"
 #include "hmx_mode49_ft.h"
+#include "hmx_rs_contract.h"
+#include "hmx_mode50_rs.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1392,6 +1394,12 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_FT_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
+  /* Mode 50 (realshape S0..S3) requires 43,008 result slots and 112 words. */
+  if (mode == HMX_RS_MODE &&
+      (resultsLen != HMX_RS_TOTAL_SLOTS ||
+       metadataLen != HMX_RS_METADATA_LEN)) {
+    return HMX_ERR_ARG;
+  }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
     return HMX_ERR_ARG;
   }
@@ -1413,6 +1421,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   }
   if (mode == HMX_FT_MODE &&
       (q < HMX_FT_Q_FIRST || q > HMX_FT_Q_LAST)) {
+    return HMX_ERR_ARG;
+  }
+  if (mode == HMX_RS_MODE &&
+      (q < HMX_RS_Q_FIRST || q > HMX_RS_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1724,6 +1736,16 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
               } else {
                 execution_error = s49;
               }
+            } else if (mode == HMX_RS_MODE) {
+              /* Realshape (mode 50): S0 positive control, then S1/S2/S3,
+               * each with plain then B3. */
+              const int s50 = run_mode50_realshape(vtcm, results, metadata);
+              if (s50 == 0) {
+                metadata[7] = 1;
+                metadata[8] = HMX_RS_TRIALS;
+              } else {
+                execution_error = s50;
+              }
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);
               run_one(vtcm, 1, (int)q, mode, &results[2], &results[3]);
@@ -1841,6 +1863,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
     }
     if (mode == HMX_FT_MODE && metadata[7] == 1) {
       metadata[HMX_FT_META_CLEANUP] = cleanup_error;
+      return 0;
+    }
+    if (mode == HMX_RS_MODE && metadata[7] == 1) {
+      metadata[HMX_RS_META_CLEANUP] = cleanup_error;
       return 0;
     }
 #if defined(HMX_D8_DIAG)

@@ -7662,3 +7662,48 @@ Vibe の full-tile rev2 Phase E：**PASS — 全7項目一致**。対象 branch
 rev1 `B3_R2_OPERAND_SUPPLY_BLOCKED` / C2 / D8 / N1 rev1–3 は歴史不変。
 `PROVEN` 不使用。**§83.6 full-tile mission は rev2 terminal 到達で完了**。
 記録: `docs/evidence/fulltile-body-0x0C2A6007/POSTVALIDATION.md`。
+
+## §103 B3+R2 realshape stage 1 (Mode 50) Phase A 登録（2026-12-20）
+
+所有者宣言「B3+R2 の学習への組み込み」の段階①（実 matmul 形状検証）を
+新規登録。branch `codex/hmx-realshape-1-20261220`（rev2 priorities head
+`2918362` から）、**Mode 50 / q6 / schema `0x0C2A500B` / stamp
+`0x0C2A6008`**。装置接触なし。1 build /1 session /1 identity /1 body /
+0 retry。
+
+- 1 呼び出しで **S0→S1→S2→S3、各 plain→B3**。S0 は旧 Mode49 handler を
+  そのまま呼ぶ rev2 32×32 positive control。S1 は 64×64、K=64、4 tile×
+  k2。S2 は 32×32 dX（wgt 転置）、S3 は 32×32 dW（両 operand 転置）。
+  結果 **43,008 slots**、metadata **112 words**。VTCM/L2 guard layout は
+  rev2 と同一、`hmx_rs_l2_arena` も同 shape。
+- S1 fixture: rev2 と同じ xorshift64 seed `0xE3C0117E5EEDF00D`・range
+  `4u−2` で 4096 個生成（w then x、anchorなし）。S2/S3 は frozen truth
+  X₀,W₀ から上記転置。S0 policy/7 digest は byte 不変。
+- policy: S0 plain 423 / B3 523; S1 2094/1981; S2 454/458; S3 534/499
+  （total 14,336 policy slots, 43,008 result slots）。boundary digest
+  `0c38e90c…`、allowed digest `8016f328…`、oracle digest
+  `ddac24df…`（full 64 chars in prereg/policy-digests）。
+- counts per sub（total/plain/b3，recon，mid，pro，sync）:
+  S0 04040402/02020101/02020301, 2/32, 3/48, 5/80,14;
+  S1 10102008/08080804/08081804, 8/128, 24/384,40/640,76;
+  S2,S3 04040402/02020101/02020301,2/32,3/48,5/80,11。
+  total sync112、bias_loads4（S0の2 + reacquire後2）。
+- **counter arithmetic 一般化**: `audit_hmx_rs_counters.py` が
+  loop-aware に per-sub delta×反復を列挙（36 checks PASS）。負対照2本:
+  rev1 型 extra++ は midkernel32/4/4で FAIL、S1 loop 5の off-by-one は
+  total sync/各 count FAIL（`audit-negative-counter-*.txt`）。
+  disasm audit13 checks PASS（static templates 4/8/6/6/3/24、bias setbit
+  正負対照）。independent S0–S3 policy audit25 PASS、host selftest29
+  PASS、`rs_cpu=PASS`、`verify.ps1 -Profile Fast` PASS（final total195.6s）。
+- preflight: exact `6 50` 1回、旧 6 49/48/47 absent、bad copies は
+  exit90 gate未取得。skel 138,648B sha256
+  `05717ea366521ead391de5bfe431ba900beea20d1db3ceac8af005d8ec212a11`、
+  host 504,952B sha256
+  `5a121b3f50591ec61aa8411f96aca3d210f5d5615758fd758a570f030889513e`、
+  stub 不変。
+- DSH の Phase A 自己レビューで、Mode50 handler が probe_dsp の generic
+  metadata words0..8 を memset で消す危険を検出し、words9..111だけを
+  zero するよう修正してから final rebuild。PhaseB 未着手。
+
+**Phase B（Vibe 前置検証）待ち。PASSをrepoに記録するまで装置接触禁止。**
+記録: `docs/evidence/realshape-body-0x0C2A6008/README.md`。

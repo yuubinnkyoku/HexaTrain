@@ -1,0 +1,444 @@
+
+build\d8skel\realshape-body-r1.so:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+00006fd8 <hmx_rs_b3_tile>:
+    6fd8: { 	memd(r29+#-0x10) = r17:16; 	allocframe(#0x80) } 
+    6fdc: { 	r17 = memw(r29+#0x90)
+    6fe0:   	r16 = memw(r29+#0xac) } 
+    6fe4: { 	r2 = memw(r29+#0x8c)
+    6fe8:   	memw(r29+#0x44) = r2 } 
+    6fec: { 	r6 = memw(r29+#0x98)
+    6ff0:   	r7 = memw(r29+#0x94) } 
+    6ff4: { 	r2 = memw(r29+#0x88)
+    6ff8:   	memw(r29+#0x38) = r2 } 
+    6ffc: { 	memd(r29+#0x70) = r19:18; 	memd(r29+#0x68) = r21:20 } 
+    7000: { 	memd(r29+#0x60) = r23:22
+    7004:   	memd(r29+#0x58) = r25:24 } 
+    7008: { 	memd(r29+#0x50) = r27:26
+    700c:   	memw(r29+#0x30) = r5 } 
+    7010: { 	memw(r29+#0x34) = r4; 	memw(r29+#0x40) = r3 } 
+    7014: { 	memd(r29+#0x48) = r7:6; 	memw(r29+#0x3c) = r2 } 
+    7018: { 	mxclracc.hf } 
+    701c: { 	immext(#0x640)
+    7020:   	p0 = cmp.gtu(r17,#0x1f); if (!p0.new) jump:t 0x7674 <hmx_rs_b3_tile+0x69c>
+    7024:   	memw(r16+#0x0) += #0x1 } 
+    7028: { 	immext(#0x1f5c0)
+    702c:   	r18 = add(pc,##0x1f5d8)
+    7030:   	r2 = memw(r29+#0xa8)
+    7034:   	memw(r29+#0x18) = r2.new } 
+    7038: { 	p2 = and(p2,!p2)
+    703c:   	r11:10 = combine(r0,r1)
+    7040:   	r19 = #0x0; 	r3:2 = memd(r29+#0x48) } 
+    7044: { 	r21:20 = vaslw(r3:2,#0x5)
+    7048:   	r23 = #0x3c0
+    704c:   	immext(#0x1000180)
+    7050:   	r22 = ##0x1000193 } 
+    7054: { 	r1 = lsr(r17,#0x5)
+    7058:   	r0 = memw(r29+#0xa4)
+    705c:   	memw(r29+#0x1c) = r0.new } 
+    7060: { 	r0 = memw(r29+#0xa0)
+    7064:   	memw(r29+#0x20) = r1 } 
+    7068: { 	immext(#0x22f80)
+    706c:   	r0 = add(pc,##0x22f98)
+    7070:   	r1 = memw(r29+#0x9c)
+    7074:   	memw(r29+#0x24) = r0 } 
+    7078: { 	memw(r29+#0x28) = r1; 	memw(r29+#0x2c) = r0 } 
+    707c: { 	memw(r29+#0x10) = r10
+    7080:   	memw(r29+#0x14) = r11 } 
+    7084: { 	loop1(0x7098,#0x20)
+    7088:   	r25 = asl(r19,#0x5)
+    708c:   	r4 = #0x0; 	r2 = memw(r29+#0x28) } 
+    7090: { 	r2 = addasl(r2,r19,#0x6)
+    7094:   	r3 = memw(r29+#0x2c) } 
+    7098: { 	loop0(0x70ac,#0x20)
+    709c:   	r5 = add(r4,r21) } 
+    70a0: { 	r6 = mpyi(r5,r17)
+    70a4:   	r5 = r3 } 
+    70a8: { 	r6 = addasl(r2,r6,#0x1) } 
+    70ac: { 	r7 = memuh(r6++#0x2)
+    70b0:   	memh(r5++#0x2) = r7.new }  :endloop0
+    70b4: { 	r4 = add(r4,#0x1)
+    70b8:   	r3 = add(r3,#0x40)
+    70bc:   	nop }  :endloop1
+    70c0: { 	immext(#0x22f40)
+    70c4:   	r4 = add(pc,##0x22f40)
+    70c8:   	p0 = or(p2,p2)
+    70cc:   	r3 = #0x0 } 
+    70d0: { 	r5 = #0x0
+    70d4:   	nop
+    70d8:   	nop
+    70dc:   	nop } 
+    70e0: { 	immext(#0x1ed00)
+    70e4:   	r2 = add(pc,##0x1ed20)
+    70e8:   	r6 = extractu(r3,#0x19,#0x6)
+    70ec:   	r7 = mux(p0,#0x2,#0x0) } 
+    70f0: { 	loop0(0x7100,#0x20)
+    70f4:   	r7 |= asl(r6,#0x7)
+    70f8:   	r6 = r4 } 
+    70fc: { 	r7 = add(r2,r7) } 
+    7100: { 	r8 = memuh(r6++#0x2)
+    7104:   	memh(r7++#0x4) = r8.new }  :endloop0
+    7108: { 	p0 = not(p0)
+    710c:   	r4 = add(r4,#0x40)
+    7110:   	r3 = add(r3,#0x20); 	r5 = add(r5,#1) } 
+    7114: { 	p1 = cmp.eq(r5,#0x20)
+    7118:   	if (p1.new) r3 = add(r11,#0x0)
+    711c:   	if (!p1.new) jump:t 0x70e0 <hmx_rs_b3_tile+0x108> } 
+    7120: { 	loop0(0x7124,#0x10) } 
+    7124: { 	v0 = vmem(r2++#0x1) } 
+    7128: { 	vmem(r3+#0x0) = v0 } 
+    712c: { 	r3 = add(r3,#0x80)
+    7130:   	nop }  :endloop0
+    7134: { 	immext(#0x22ec0)
+    7138:   	r3 = add(pc,##0x22ecc)
+    713c:   	r2 = memw(r29+#0x1c)
+    7140:   	memw(r16+#0x24) += #0x1 } 
+    7144: { 	r27 = addasl(r2,r25,#0x1)
+    7148:   	r2 = #0x0
+    714c:   	memw(r16+#0x28) += #0x10 } 
+    7150: { 	loop0(0x7164,#0x20)
+    7154:   	r4 = add(r2,r20) } 
+    7158: { 	r5 = mpyi(r4,r17)
+    715c:   	r4 = r3 } 
+    7160: { 	r5 = addasl(r27,r5,#0x1) } 
+    7164: { 	r6 = memuh(r5++#0x2)
+    7168:   	memh(r4++#0x2) = r6.new }  :endloop0
+    716c: { 	r2 = add(r2,#0x1)
+    7170:   	r3 = add(r3,#0x40) } 
+    7174: { 	p0 = cmp.eq(r2,#0x20)
+    7178:   	if (!p0.new) jump:t 0x7150 <hmx_rs_b3_tile+0x178>
+    717c:   	nop } 
+    7180: { 	immext(#0x22e80)
+    7184:   	r3 = add(pc,##0x22e80)
+    7188:   	nop
+    718c:   	r2 = #0x0; 	r4 = #0x0 } 
+    7190: { 	r5 = asl(r4,#0x1)
+    7194:   	r6 = r3
+    7198:   	r7 = and(r2,r23)
+    719c:   	r12 = add(r2,#0x20) } 
+    71a0: { 	r13 = add(r7,r5)
+    71a4:   	r8 = #0x0
+    71a8:   	r15 = add(r2,#0x1)
+    71ac:   	r9 = memuh(r6++#0x2) } 
+    71b0: { 	r8 = or(r13,and(r8,#0x1))
+    71b4:   	r28 = and(r12,r23)
+    71b8:   	r13 = add(r12,#0x20)
+    71bc:   	r7 = memuh(r6++#0x2) } 
+    71c0: { 	loop0(0x71cc,#0x1e)
+    71c4:   	r14 = add(r15,#0x1)
+    71c8:   	r12 = add(r28,r5) } 
+    71cc: { 	r0 = and(r13,r23)
+    71d0:   	r9:8 = combine(r7,r15)
+    71d4:   	r28 = r14
+    71d8:   	memh(r18+r8<<#0x1) = r9 } 
+    71dc: { 	r8 = or(r12,and(r8,#0x1))
+    71e0:   	r13 = add(r13,#0x20)
+    71e4:   	r14 = add(r14,#0x1)
+    71e8:   	r7 = memuh(r6++#0x2) } 
+    71ec: { 	r15 = r28
+    71f0:   	r12 = add(r0,r5) }  :endloop0
+    71f4: { 	r28 = or(r12,and(r28,#0x1))
+    71f8:   	r4 = add(r4,#0x1)
+    71fc:   	r3 = add(r3,#0x40)
+    7200:   	memh(r18+r8<<#0x1) = r9 } 
+    7204: { 	p0 = cmp.eq(r4,#0x20) } 
+    7208: { 	if (!p0) jump:nt 0x7190 <hmx_rs_b3_tile+0x1b8>
+    720c:   	memh(r18+r28<<#0x1) = r7 } 
+    7210: { 	loop0(0x7218,#0x10)
+    7214:   	r3:2 = combine(r18,r10) } 
+    7218: { 	v1 = vmem(r3++#0x1) } 
+    721c: { 	vmem(r2+#0x0) = v1 } 
+    7220: { 	r2 = add(r2,#0x80)
+    7224:   	nop }  :endloop0
+    7228: { 	immext(#0x22dc0)
+    722c:   	r4 = add(pc,##0x22dd8)
+    7230:   	r3 = #0x0; 	r2 = memw(r29+#0x24) } 
+    7234: { 	r2 = addasl(r2,r25,#0x1)
+    7238:   	memw(r16+#0x24) += #0x1 } 
+    723c: { 	memw(r16+#0x28) += #0x10 } 
+    7240: { 	loop0(0x7254,#0x20)
+    7244:   	r5 = add(r3,r21) } 
+    7248: { 	r6 = mpyi(r5,r17)
+    724c:   	r5 = r4 } 
+    7250: { 	r6 = addasl(r2,r6,#0x1) } 
+    7254: { 	r7 = memuh(r6++#0x2)
+    7258:   	memh(r5++#0x2) = r7.new }  :endloop0
+    725c: { 	r3 = add(r3,#0x1)
+    7260:   	r4 = add(r4,#0x40) } 
+    7264: { 	p0 = cmp.eq(r3,#0x20)
+    7268:   	if (!p0.new) jump:t 0x7240 <hmx_rs_b3_tile+0x268>
+    726c:   	if (p0.new) r4 = #0; 	if (p0.new) r2 = #0 } 
+    7270: { 	immext(#0x22d80)
+    7274:   	r3 = add(pc,##0x22d90)
+    7278:   	p0 = or(p2,p2)
+    727c:   	nop } 
+    7280: { 	immext(#0x1eb80)
+    7284:   	r7 = add(pc,##0x1eb80)
+    7288:   	r5 = extractu(r2,#0x19,#0x6)
+    728c:   	r6 = mux(p0,#0x2,#0x0) } 
+    7290: { 	loop0(0x72a0,#0x20)
+    7294:   	r6 |= asl(r5,#0x7)
+    7298:   	r5 = r3 } 
+    729c: { 	r6 = add(r7,r6) } 
+    72a0: { 	r7 = memuh(r5++#0x2)
+    72a4:   	memh(r6++#0x4) = r7.new }  :endloop0
+    72a8: { 	p0 = not(p0)
+    72ac:   	r3 = add(r3,#0x40)
+    72b0:   	r2 = add(r2,#0x20); 	r4 = add(r4,#1) } 
+    72b4: { 	p1 = cmp.eq(r4,#0x20)
+    72b8:   	immext(#0x800)
+    72bc:   	if (p1.new) r2 = ##0x800
+    72c0:   	if (!p1.new) jump:t 0x7280 <hmx_rs_b3_tile+0x2a8> } 
+    72c4: { 	immext(#0x21400)
+    72c8:   	r24 = add(pc,##0x2143c) } 
+    72cc: { 	immext(#0x1eb00)
+    72d0:   	r1 = add(pc,##0x1eb34)
+    72d4:   	call 0x8280 <__qdsp_memcpy_likely_aligned_min32bytes_mult8bytes>
+    72d8:   	r0 = r24 } 
+    72dc: { 	immext(#0x22d00)
+    72e0:   	r4 = add(pc,##0x22d24)
+    72e4:   	r3 = #0x0; 	r2 = memw(r29+#0x18) } 
+    72e8: { 	r2 = addasl(r2,r25,#0x1)
+    72ec:   	memw(r16+#0x24) += #0x1 } 
+    72f0: { 	memw(r16+#0x28) += #0x10 } 
+    72f4: { 	loop0(0x7308,#0x20)
+    72f8:   	r5 = add(r3,r20) } 
+    72fc: { 	r6 = mpyi(r5,r17)
+    7300:   	r5 = r4 } 
+    7304: { 	r6 = addasl(r2,r6,#0x1) } 
+    7308: { 	r7 = memuh(r6++#0x2)
+    730c:   	memh(r5++#0x2) = r7.new }  :endloop0
+    7310: { 	r3 = add(r3,#0x1)
+    7314:   	r4 = add(r4,#0x40) } 
+    7318: { 	p0 = cmp.eq(r3,#0x20)
+    731c:   	if (!p0.new) jump:t 0x72f4 <hmx_rs_b3_tile+0x31c> } 
+    7320: { 	immext(#0x22cc0)
+    7324:   	r3 = add(pc,##0x22ce0)
+    7328:   	r2 = #0x0; 	r4 = #0x0 } 
+    732c: { 	r5 = asl(r4,#0x1)
+    7330:   	r6 = r3
+    7334:   	r7 = and(r2,r23)
+    7338:   	r12 = add(r2,#0x20) } 
+    733c: { 	r13 = add(r7,r5)
+    7340:   	r8 = #0x0
+    7344:   	r15 = add(r2,#0x1)
+    7348:   	r9 = memuh(r6++#0x2) } 
+    734c: { 	r8 = or(r13,and(r8,#0x1))
+    7350:   	r28 = and(r12,r23)
+    7354:   	r13 = add(r12,#0x20)
+    7358:   	r7 = memuh(r6++#0x2) } 
+    735c: { 	loop0(0x7368,#0x1e)
+    7360:   	r14 = add(r15,#0x1)
+    7364:   	r12 = add(r28,r5) } 
+    7368: { 	r0 = and(r13,r23)
+    736c:   	r9:8 = combine(r7,r15)
+    7370:   	r28 = r14
+    7374:   	memh(r18+r8<<#0x1) = r9 } 
+    7378: { 	r8 = or(r12,and(r8,#0x1))
+    737c:   	r13 = add(r13,#0x20)
+    7380:   	r14 = add(r14,#0x1)
+    7384:   	r7 = memuh(r6++#0x2) } 
+    7388: { 	r15 = r28
+    738c:   	r12 = add(r0,r5) }  :endloop0
+    7390: { 	r28 = or(r12,and(r28,#0x1))
+    7394:   	r4 = add(r4,#0x1)
+    7398:   	r3 = add(r3,#0x40)
+    739c:   	memh(r18+r8<<#0x1) = r9 } 
+    73a0: { 	p0 = cmp.eq(r4,#0x20) } 
+    73a4: { 	immext(#0x800)
+    73a8:   	if (p0) r25 = add(r24,##0x800)
+    73ac:   	if (!p0) jump:nt 0x732c <hmx_rs_b3_tile+0x354>
+    73b0:   	memh(r18+r28<<#0x1) = r7 } 
+    73b4: { 	immext(#0x1f240)
+    73b8:   	r26 = add(pc,##0x1f24c)
+    73bc:   	r2 = #0x800 } 
+    73c0: { 	call 0x8280 <__qdsp_memcpy_likely_aligned_min32bytes_mult8bytes>
+    73c4:   	r1:0 = combine(r26,r25) } 
+    73c8: { 	immext(#0x22c00)
+    73cc:   	r3 = add(pc,##0x22c38)
+    73d0:   	r2 = #0x0
+    73d4:   	memw(r16+#0x24) += #0x1 } 
+    73d8: { 	nop
+    73dc:   	memw(r16+#0x28) += #0x10 } 
+    73e0: { 	loop0(0x73f4,#0x20)
+    73e4:   	r4 = add(r2,r20) } 
+    73e8: { 	r5 = mpyi(r4,r17)
+    73ec:   	r4 = r3 } 
+    73f0: { 	r5 = addasl(r27,r5,#0x1) } 
+    73f4: { 	r6 = memuh(r5++#0x2)
+    73f8:   	memh(r4++#0x2) = r6.new }  :endloop0
+    73fc: { 	r2 = add(r2,#0x1)
+    7400:   	r3 = add(r3,#0x40) } 
+    7404: { 	p0 = cmp.eq(r2,#0x20)
+    7408:   	if (!p0.new) jump:t 0x73e0 <hmx_rs_b3_tile+0x408>
+    740c:   	nop } 
+    7410: { 	immext(#0x22bc0)
+    7414:   	r3 = add(pc,##0x22bf0)
+    7418:   	nop
+    741c:   	r2 = #0x0; 	r4 = #0x0 } 
+    7420: { 	r5 = asl(r4,#0x1)
+    7424:   	r6 = r3
+    7428:   	r7 = and(r2,r23)
+    742c:   	r12 = add(r2,#0x20) } 
+    7430: { 	r13 = add(r7,r5)
+    7434:   	r8 = #0x0
+    7438:   	r15 = add(r2,#0x1)
+    743c:   	r9 = memuh(r6++#0x2) } 
+    7440: { 	r8 = or(r13,and(r8,#0x1))
+    7444:   	r28 = and(r12,r23)
+    7448:   	r13 = add(r12,#0x20)
+    744c:   	r7 = memuh(r6++#0x2) } 
+    7450: { 	loop0(0x7460,#0x1e)
+    7454:   	r14 = add(r15,#0x1)
+    7458:   	r12 = add(r28,r5)
+    745c:   	nop } 
+    7460: { 	r0 = and(r13,r23)
+    7464:   	r9:8 = combine(r7,r15)
+    7468:   	r28 = r14
+    746c:   	memh(r18+r8<<#0x1) = r9 } 
+    7470: { 	r8 = or(r12,and(r8,#0x1))
+    7474:   	r13 = add(r13,#0x20)
+    7478:   	r14 = add(r14,#0x1)
+    747c:   	r7 = memuh(r6++#0x2) } 
+    7480: { 	r15 = r28
+    7484:   	r12 = add(r0,r5) }  :endloop0
+    7488: { 	r28 = or(r12,and(r28,#0x1))
+    748c:   	r4 = add(r4,#0x1)
+    7490:   	r3 = add(r3,#0x40)
+    7494:   	memh(r18+r8<<#0x1) = r9 } 
+    7498: { 	p0 = cmp.eq(r4,#0x20) } 
+    749c: { 	immext(#0x1000)
+    74a0:   	if (p0) r27 = add(r24,##0x1000)
+    74a4:   	if (!p0) jump:nt 0x7420 <hmx_rs_b3_tile+0x448>
+    74a8:   	memh(r18+r28<<#0x1) = r7 } 
+    74ac: { 	r2 = #0x800
+    74b0:   	r1:0 = combine(r26,r27) } 
+    74b4: { 	call 0x8280 <__qdsp_memcpy_likely_aligned_min32bytes_mult8bytes> } 
+    74b8: { 	immext(#0x811d1dc0)
+    74bc:   	r7 = ##-0x7ee2e23c
+    74c0:   	r3 = #0x800
+    74c4:   	r10 = memw(r29+#0x10) } 
+    74c8: { 	r2 = add(r7,#-0x7fff)
+    74cc:   	p0 = cmp.gtu(r3,#0x1)
+    74d0:   	r3 = add(r3,#-0x1)
+    74d4:   	r4 = memub(r26++#0x1) } 
+    74d8: { 	p2 = and(p2,!p2)
+    74dc:   	r2 = xor(r2,r4)
+    74e0:   	r8 = #0x77c
+    74e4:   	r11 = memw(r29+#0x14) } 
+    74e8: { 	loop0(0x74f4,r3)
+    74ec:   	r9 = #0x7ff
+    74f0:   	if (!p0) jump:nt 0x7504 <hmx_rs_b3_tile+0x52c> } 
+    74f4: { 	r2 = mpyi(r2,r22)
+    74f8:   	r3 = memub(r26++#0x1) } 
+    74fc: { 	r2 = xor(r2,r3)
+    7500:   	nop }  :endloop0
+    7504: { 	r3 = mpyi(r2,r22)
+    7508:   	memw(r16+#0x24) += #0x1 } 
+    750c: { 	memw(r16+#0x28) += #0x10 } 
+    7510: { 	syncht } 
+    7514: { 	memw(r16+#0x20) += #0x1 } 
+    7518: { 	activation.hf = mxmem(r11,r8)
+    751c:   	weight.hf = mxmem(r10,r9) } 
+    7520: { 	memw(r16+#0x4) += #0x1 } 
+    7524: { 	memw(r16+#0x14) += #0x1 } 
+    7528: { 	syncht } 
+    752c: { 	loop0(0x7538,#0x10)
+    7530:   	r4 = r10
+    7534:   	memw(r16+#0x20) += #0x1 } 
+    7538: { 	v2 = vmem(r25++#0x1) } 
+    753c: { 	vmem(r4+#0x0) = v2 } 
+    7540: { 	r4 = add(r4,#0x80)
+    7544:   	nop }  :endloop0
+    7548: { 	memw(r16+#0x2c) += #0x1 } 
+    754c: { 	memw(r16+#0x30) += #0x10 } 
+    7550: { 	syncht } 
+    7554: { 	memw(r16+#0x20) += #0x1 } 
+    7558: { 	activation.hf = mxmem(r11,r8)
+    755c:   	weight.hf = mxmem(r10,r9) } 
+    7560: { 	memw(r16+#0x4) += #0x1 } 
+    7564: { 	memw(r16+#0x14) += #0x1 } 
+    7568: { 	syncht } 
+    756c: { 	loop0(0x7578,#0x10)
+    7570:   	r4 = r11
+    7574:   	memw(r16+#0x20) += #0x1 } 
+    7578: { 	v3 = vmem(r24++#0x1) } 
+    757c: { 	vmem(r4+#0x0) = v3 } 
+    7580: { 	r4 = add(r4,#0x80)
+    7584:   	nop }  :endloop0
+    7588: { 	loop0(0x7590,#0x10)
+    758c:   	r4 = r10 } 
+    7590: { 	v4 = vmem(r27++#0x1) } 
+    7594: { 	vmem(r4+#0x0) = v4 } 
+    7598: { 	r4 = add(r4,#0x80)
+    759c:   	nop }  :endloop0
+    75a0: { 	r4 = #0x20
+    75a4:   	memw(r16+#0x2c) += #0x2 } 
+    75a8: { 	memw(r16+#0x30) += r4 } 
+    75ac: { 	syncht } 
+    75b0: { 	immext(#0x21140)
+    75b4:   	r4 = add(pc,##0x21150)
+    75b8:   	r5 = #0x800
+    75bc:   	memw(r16+#0x38) = r3 } 
+    75c0: { 	r4 = add(r4,#0x1000)
+    75c4:   	r3 = add(r7,#-0x7fff)
+    75c8:   	memw(r16+#0x20) += #0x1 } 
+    75cc: { 	p0 = cmp.gtu(r5,#0x1)
+    75d0:   	r5 = add(r5,#-0x1)
+    75d4:   	r6 = memub(r4++#0x1) } 
+    75d8: { 	loop0(0x75e4,r5)
+    75dc:   	r3 = xor(r3,r6)
+    75e0:   	if (!p0) jump:nt 0x75f4 <hmx_rs_b3_tile+0x61c> } 
+    75e4: { 	r3 = mpyi(r3,r22)
+    75e8:   	r5 = memub(r4++#0x1) } 
+    75ec: { 	r3 = xor(r3,r5)
+    75f0:   	nop }  :endloop0
+    75f4: { 	r4 = mpyi(r3,r22)
+    75f8:   	r5 = r10
+    75fc:   	r6 = #0x800
+    7600:   	memw(r16+#0x3c) = r4.new } 
+    7604: { 	r4 = add(r7,#-0x7fff)
+    7608:   	p0 = cmp.gtu(r6,#0x1)
+    760c:   	r6 = add(r6,#-0x1)
+    7610:   	r0 = memub(r5++#0x1) } 
+    7614: { 	loop0(0x7620,r6)
+    7618:   	r4 = xor(r4,r0)
+    761c:   	if (!p0) jump:nt 0x7630 <hmx_rs_b3_tile+0x658> } 
+    7620: { 	r4 = mpyi(r4,r22)
+    7624:   	r6 = memub(r5++#0x1) } 
+    7628: { 	r4 = xor(r4,r6)
+    762c:   	nop }  :endloop0
+    7630: { 	r5 = mpyi(r4,r22)
+    7634:   	p0 = cmp.eq(r2,r3); if (!p0.new) jump:nt 0x7648 <hmx_rs_b3_tile+0x670>
+    7638:   	memw(r16+#0x40) = r5.new } 
+    763c: { 	p0 = cmp.eq(r2,r4)
+    7640:   	jump 0x764c <hmx_rs_b3_tile+0x674>
+    7644:   	if (!p0.new) memw(r16+#0x34) = #0x1 } 
+    7648: { 	memw(r16+#0x34) = #0x1 } 
+    764c: { 	activation.hf = mxmem(r11,r8)
+    7650:   	weight.hf = mxmem(r10,r9) } 
+    7654: { 	memw(r16+#0x4) += #0x1 } 
+    7658: { 	memw(r16+#0x14) += #0x1 } 
+    765c: { 	syncht } 
+    7660: { 	r19 = add(r19,#0x1)
+    7664:   	r2 = memw(r29+#0x20)
+    7668:   	memw(r16+#0x20) += #0x1 } 
+    766c: { 	immext(#0xfffffa00)
+    7670:   	p0 = cmp.eq(r19,r2); if (!p0.new) jump:t 0x7084 <hmx_rs_b3_tile+0xac> } 
+    7674: { 	r2 = memw(r29+#0x34); 	r1:0 = memd(r29+#0x48) } 
+    7678: { 	r7:6 = vaslw(r1:0,#0x5)
+    767c:   	r0 = memw(r29+#0x44); 	r4 = memw(r29+#0x3c) } 
+    7680: { 	r1 = memw(r29+#0x40); 	r3 = memw(r29+#0x30) } 
+    7684: { 	r5 = memw(r29+#0x38); 	memw(r29+#0x8) = r6 } 
+    7688: { 	memw(r29+#0xc) = r16; 	memw(r29+#0x0) = r17 } 
+    768c: { 	call 0x76b0 <hmx_rs_convert_and_read>
+    7690:   	memw(r29+#0x4) = r7 } 
+    7694: { 	r17:16 = memd(r29+#0x78); 	r19:18 = memd(r29+#0x70) } 
+    7698: { 	r21:20 = memd(r29+#0x68); 	r23:22 = memd(r29+#0x60) } 
+    769c: { 	r25:24 = memd(r29+#0x58)
+    76a0:   	r27:26 = memd(r29+#0x50) } 
+    76a4: { 	dealloc_return } 
+    76a8: { 	nop
+    76ac:   	nop } 

@@ -279,7 +279,10 @@ def main():
     print("hmx_ft_allowed_sets_sha=%s" % allowed_sha)
     print("hmx_ft_oracle_sha=%s" % sha(struct.pack("<1024d", *oracle)))
     print("hmx_ft_generator=PASS")
-    return 0
+    # Realshape stage-1 extension: S1-S3 fixtures/policy live in the
+    # companion generator, which imports this file's frozen helpers.
+    from gen_hmx_rs_policy import main as gen_hmx_rs_main
+    return gen_hmx_rs_main()
 
 
 if __name__ == "__main__":
