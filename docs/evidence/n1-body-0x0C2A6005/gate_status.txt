@@ -1,0 +1,4 @@
+== NPU gate status 2026-12-20 09:15:59 ==
+lock:   HELD project=hexatrain-n1-acc-probe pid=547 since=2026-12-20 09:15:23 age=1s src=heartbeat
+token:  hexatrain-n1-acc-probe pid=547 at=2026-12-20 09:15:23
+mem:    MemAvailable=6 GB (7152384 kB)

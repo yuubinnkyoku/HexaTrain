@@ -446,6 +446,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     正規化差分確認、科学データ不変、監査37 PASS / rev2 負対照 fail6、
     preflight／hash 一致。Phase D 1 session / retry0 を実行可能。
     [n1-body-0x0C2A6005/PREVALIDATION.md](evidence/n1-body-0x0C2A6005/PREVALIDATION.md)。
+  - **N1 rev3 Phase D 1 session → `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`。**
+    `|1u` 修正で正 half 取得（B1 cell260=0x27D6、C2 rev4 再現）。
+    28 boundary-only M0 mismatch / non-boundary 0（m0=m1=28, m2=57,
+    m3=61）。全28件が positive half・+1 ULP・d=0.1875 ULP だが単純な
+    距離 threshold なし（B2/B3/B7 の同時 d は全一致、B6 同一 exact 値で
+    27/32 のみ上振れ）。予算全消費・retry0。
+    [n1-body-0x0C2A6005/READINGS.md](evidence/n1-body-0x0C2A6005/READINGS.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

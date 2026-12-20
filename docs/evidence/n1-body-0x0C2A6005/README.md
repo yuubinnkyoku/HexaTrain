@@ -1,14 +1,19 @@
 # n1-body-0x0C2A6005 — N1 revision 3 build and pre-run evidence
 
-Status (2026-12-20): **Phase A pre-run evidence only — no device has been
-contacted for this rev3 registration.** Binding registration:
+Status (2026-12-20): **pre-run evidence plus the single rev3 run record.**
+The run ended **`N1_ACC_BOUNDARY_DEVIATION_UNMODELED`** (contract PASS; no
+retry). Binding registration:
 [docs/hmx-v81-n1-acc-probe-device-prereg.md](../../hmx-v81-n1-acc-probe-device-prereg.md)
 (revision 3, §17), contract:
 [docs/hmx-v81-n1-acc-probe-device-evidence-contract.md](../../hmx-v81-n1-acc-probe-device-evidence-contract.md)
-(§9). The single run is forbidden until Phase B PASS is recorded.
+(§9). The single run was forbidden until Phase B PASS was recorded (it was).
 
 **Phase B pre-validation is PASS — prereg §17.3 all six items:** see
 [PREVALIDATION.md](PREVALIDATION.md). The §17.3 gate condition is recorded.
+
+**Run (2026-12-20): `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`** — contract
+PASS, all seven conditions executed, 28 boundary-only M0 mismatches, zero
+non-boundary mismatches; see [READINGS.md](READINGS.md).
 
 Revision 3 is a **new registration** after rev2's `N1_ACC_UNMODELED` and the
 offline audit (`b5a890f`) that found the rev2 implementation bug. Same
@@ -64,9 +69,10 @@ the overwritten shape4. Rev3's actual disassembly has
   FAIL=0 SKIP=21) after the first attempt hit a Gradle daemon connection
   failure (infrastructure; unit-tests FAIL with no source change).
 
-## Next
+## Stop
 
-Vibe's independent Phase B (branch/push, unchanged scientific data, the
-one-line fix, real-disasm setbit, enhanced audit positive/negative records,
-runner preflight, hashes). **No device contact until its PASS is recorded.**
-Rev3 budget: 1 build / 1 session / 1 attempt / 0 retry.
+The single rev3 session was executed after Phase B PASS. It ended
+`N1_ACC_BOUNDARY_DEVIATION_UNMODELED`; rev3 budget is fully consumed, no
+retry. Rev2 remains `N1_ACC_UNMODELED`, rev1 remains `N1_CONTRACT_FAILED`.
+See [READINGS.md](READINGS.md); Phase E independent post-validation is
+pending.

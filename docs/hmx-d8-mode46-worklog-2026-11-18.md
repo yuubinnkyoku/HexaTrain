@@ -7286,3 +7286,63 @@ Vibe の N1 rev3 Phase B 前置検証：**PASS — prereg §17.3 全6ゲート�
 gate.sh で包まない）。ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2
 `C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED` / rev1
 `N1_CONTRACT_FAILED` / rev2 `N1_ACC_UNMODELED`。
+
+## §93 N1 rev 3 Phase D run — `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`（2026-12-20 09:15 JST）
+
+Phase B PASS 記録（§92）後、N1 rev3 の唯一の session を実行した。
+**gate 1 / session 1 / identity 1 / body 1 / retry 0、STOP_STATUS=0、
+runner exit 0。** pre-gate 引数検査 PASS（L183 の `6 48`、旧引数 absent）。
+
+- gate ACQUIRE 09:15:24 JST → RELEASE 09:16:17 JST、pid 547。
+  snapshot: `lock: HELD project=hexatrain-n1-acc-probe pid=547` /
+  `token: ... pid=547` / `mem: MemAvailable=6 GB (7152384 kB)`。
+- identity `online_endpoints=2`、serialno 324753221196、build_id
+  `0x0c2a6005` MATCH、deploy 3 digest一致、`mem_available_kb=7181628`。
+- run_utc start 00:15:27Z → end 00:16:10Z、stop_status=0。
+- body q=6 mode=48、host exit 0、rpc_status=0、capture=1、cleanup=0。
+
+### §93.1 結果
+
+- `n1_contract=PASS first_bad=ok`、schema `0x0c2a5008`。
+- `n1_counts mxclracc=7 mma=7 convert=14 store=14 conditions=7 readbacks=14
+  bias_sets=2 bias_loads=2`。
+- guards vtcm=0x3 l2=0x3 untouched=1、echo 0x5a5a/0x5a5a、failure=0、
+  address_gate0x1f、cleanup=0、results_ok=1。
+- FNV act `0xb750a99e` / wgt `0x4003881f` 一致、wtail pre/post 0xa7b537c5、
+  build_id echo 0x0c2a6005×2。
+- `n1_observation model_mismatch_slots m0=28 m1=28 m2=57 m3=61`
+  （cells も同じ）。`n1_boundary_mismatch_slots=28
+  nonboundary_mismatch_slots=0`、`n1_matching_models=0`。
+- **`n1_label=N1_ACC_BOUNDARY_DEVIATION_UNMODELED`**。
+
+§8 の第一一致: exact でない（m0 28）→ one model でない（0）→ **全 M0
+mismatch が boundary mask 内**（boundary 28 / nonboundary 0）→
+`N1_ACC_BOUNDARY_DEVIATION_UNMODELED`。**成功した `|1u` 修正により正 half が
+初めて実機で取得でき、C2 rev4 の B1 cell260=0x27D6 を再現した**
+（observed B1 pos sha=`8bf9e961…`）。negative half は 7,168/7,168 slot が
+M0 と一致。
+
+### §93.2 内訳（per-cell 表: `observed-vs-model.csv`）
+
+条件別 mismatch slots (全4模型): B1 [1,1,1,1]、B2/B3/B4/B5 0、
+B6 [27,27,24,28]、B7 [0,0,32,32]。
+**全 28 件の M0 mismatch は positive half のみ、すべて +1 ULP**
+（0x27D5→0x27D6）。内訳は B1 cell260 の1件と B6 diagonal 32件中27件。
+B6 の残り5件（s=1,5,11,15,24）は M0 のまま。全28件の境界距離は
+**d=0.1875 ULP**。ただし同じ d=0.1875 でも B2 の4列・B3 の8列・B7 の8列
+（各行繰り返し）はすべて M0 一致であり、**距離だけの単純 threshold は
+見えていない**。同一 exact 値でも B6 の順列で27/32が上がるため、
+順序依存の boundary 偏差として記録する。C2 B1 の再現は得た。
+full-tile の数値期待値政策は今後この boundary-unmodeled データを使う。
+
+### §93.3 予算・ラベル
+
+- **7/7 条件を実行**。`mxclracc=7 mma=7 convert=14 store=14`。
+- **予算: build 1 / gate 1 / session 1 / identity 1 / body invocation 1 /
+  retry 0 — rev3 上限を全消費。** 再実行しない。
+- ラベル: `B3_R2_SYNC_UNPROVEN` / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` /
+  D8 `D8_NO_VIOLATION_OBSERVED` / rev1 `N1_CONTRACT_FAILED` / rev2
+  `N1_ACC_UNMODELED` は不変。**rev3 N1:
+  `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`**。
+
+記録: `docs/evidence/n1-body-0x0C2A6005/READINGS.md` と run 一式。
