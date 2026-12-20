@@ -7707,3 +7707,39 @@ rev1 `B3_R2_OPERAND_SUPPLY_BLOCKED` / C2 / D8 / N1 rev1–3 は歴史不変。
 
 **Phase B（Vibe 前置検証）待ち。PASSをrepoに記録するまで装置接触禁止。**
 記録: `docs/evidence/realshape-body-0x0C2A6008/README.md`。
+
+## §104 realshape stage 1 Phase B 前置検証 PASS（2026-12-20）
+
+Vibe の独立 Phase B：**PASS — 全項目一致、blocker なし**。対象 branch
+`codex/hmx-realshape-1-20261220`、commit `0d0adc9`（parent `2918362`、
+48 files +38441/−5）。装置接触なし。
+
+- lineage、skel 138,648B `05717ea3…`、host `5a121b3f…`、stub 不変、
+  boundary `0c38e90c…`、allowed `8016f328…`、oracle `ddac24df…` を
+  GitHub blob から直接再計算して一致。
+- Vibe の完全独立再構築 **55 checks 0 fail**: input_truth を PRNG から
+  再生成、S1 fixture、S2/S3 転置、S1〜S3 oracle の truth double からの
+  再計算（DSH independent test 初回の未検証部分）、14,336 policy slot
+  byte 一致、boundary counts 423/523・2094/1981・454/458・534/499、
+  CPU ratio 4値、FNV 12値、S3_ahi==S2_whi も一致。
+- ハンドラ schedule を source から独立列挙: plain sync=2k+1、
+  B3 sync=6k+2、mid=3k、pro=5k。S1 4 tiles×k2 の mid24/384、
+  pro40/640、sync76、total112 と packed counts が一致。実 disasm の
+  static template 4/8/6/6/3/24、bias loads4、setbit `|1u` も一致。
+- 負の対照 3本（rev1型++ → mid32/4/4 FAIL、loop off-by-one FAIL、
+  bias setbit削除 FAIL）、preflight 6 50 厳密1回・bad 49/48/47 は
+  exit90。監査 loop model が Vibe 独立列挙と一致。
+- 文書・ラベル・`PROVEN`禁止の確認すべて一致。pre-run label
+  `B3_R2_REALSHAPE_SYNC_UNPROVEN`、歴史ラベル不変。
+- **CRLF 指摘の処理**（非ブロッキング）: `policy-digests.csv` の
+  hmx_rs_cases.h / expected.h 値 `53171c1e…`/`5abba352…` は Windows
+  CRLF 作業ツリーの bytes。GitHub LF blob は
+  `0f7192fa9463bbfe3b2daa8a6198c3e31f8c0b1cd5d42d5eb445086258341bff` /
+  `844047b4ad7e30f4b0ee555a1d338a7b9cbde7a6b754c2accd07903382dc16a3`。
+  PREVALIDATION.md に両規約を明記（contract gate はこの2 digest を
+  直接使わない）。
+
+記録: `docs/evidence/realshape-body-0x0C2A6008/PREVALIDATION.md`。
+これで realshape stage 1 の唯一の session を実行可能。§0 gate project
+`hexatrain-realshape-1`、`--min-mem 1`、timeoutなし。
+1 build /1 session /1 identity /1 body /0 retry。
