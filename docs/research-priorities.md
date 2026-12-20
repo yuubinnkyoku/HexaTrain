@@ -492,8 +492,26 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     contract PASS、stream_counts 3/48 復帰、全 6144 slot in-set。
     唯一の boundary 偏差は P cell260 pos/recon の in-set +1 ULP
     (d=0.1875、out_neg 不変)、B は全 exact。ratio1.845322610、worsened0。
-    予算全消費・retry0。Phase E 待ち。
+    予算全消費・retry0。
     [fulltile-body-0x0C2A6007/READINGS.md](evidence/fulltile-body-0x0C2A6007/READINGS.md)。
+  - **full-tile rev2 Phase E 事後検証 PASS（commit `45d866c`・2026-12-20）。**
+    `B3_R2_FULL_TILE_SUPPORTED` 確定。工程 chain・三点 hash・6 half
+    ft_sha・metadata 56語・独立 census（唯一の偏差は P cell260 の
+    registered alt・in-set）・numeric 再計算（recon/64 vs oracle・
+    ratio 1.845322610・improved/equal/worsened 427/597/0）・記録対照の
+    全7項目一致。rev2 body-slots は rev1 と byte 同一（2 build/2 run
+    の再現性観測・非拘束）。§83.6 full-tile mission は完了・rev2 は
+    クローズ・予算消費済み。
+    [fulltile-body-0x0C2A6007/POSTVALIDATION.md](evidence/fulltile-body-0x0C2A6007/POSTVALIDATION.md)。
+  - **次の目標:「B3+R2 の学習への組み込み」（2026-12-20、所有者宣言）。**
+    full-tile 検証で確立した B3+R2（誤差 1/1.85・worsened 0・全 slot
+    in-set）を学習カーネルへ展開する。段階案: ①実 matmul 形状
+    （forward/backward・転置含む）での B3+R2 カーネルと supply/sync
+    ゲート再検証 ②HTP matmul の系統 bias（回帰の傾き・切片）測定
+    ③勾配蓄積を含む学習 step での誤差蓄積評価 ④実モデル（PhoneLM 等）
+    への適用。N1 累積器の `N1_ACC_BOUNDARY_DEVIATION_UNMODELED` は
+    長期学習での効きが未評価のため設計留保として明記。prereg・予算・
+    `PROVEN` 禁止の規約は既存どおり。最初の prereg の具体化は次回選定で。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /
