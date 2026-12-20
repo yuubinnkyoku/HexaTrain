@@ -488,6 +488,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     independent20・host35 PASS、verify Fast PASS。**Phase B 待ち・
     装置未接触**。
     [fulltile-body-0x0C2A6007/README.md](evidence/fulltile-body-0x0C2A6007/README.md)。
+  - **full-tile rev2 Phase D 1 session → `B3_R2_FULL_TILE_SUPPORTED`。**
+    contract PASS、stream_counts 3/48 復帰、全 6144 slot in-set。
+    唯一の boundary 偏差は P cell260 pos/recon の in-set +1 ULP
+    (d=0.1875、out_neg 不変)、B は全 exact。ratio1.845322610、worsened0。
+    予算全消費・retry0。Phase E 待ち。
+    [fulltile-body-0x0C2A6007/READINGS.md](evidence/fulltile-body-0x0C2A6007/READINGS.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

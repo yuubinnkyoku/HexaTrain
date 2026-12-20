@@ -7602,3 +7602,36 @@ Vibe の full-tile rev2 Phase B：**PASS — 全項目**。対象 branch
 `hexatrain-fulltile-rev2`、`--min-mem 1`、timeoutなし。
 1 build / 1 session / 1 attempt / 0 retry。`B3_R2_SYNC_UNPROVEN` は
 run前ラベルとして維持。
+
+## §101 full-tile rev 2 Phase D run — `B3_R2_FULL_TILE_SUPPORTED`（2026-12-20 13:32 JST）
+
+Phase B PASS 記録（§100、ac68412）後、full-tile rev2 の唯一の session を
+実行した。**1 gate / 1 session / 1 identity / 1 body / retry 0、
+STOP_STATUS=0、runner exit0。** pre-gate preflight PASS（L186 `6 49`）。
+
+- gate ACQUIRE13:32:51JST → RELEASE13:33:20JST pid1737、
+  snapshot `lock: HELD project=hexatrain-fulltile-rev2 pid=1737`、
+  `MemAvailable=9 GB (9573824 kB)`、`mem_available_kb=9538268`。
+- identity build_id0x0c2a6007 MATCH、deploy3digest一致、serialno324753221196。
+  run_utc start04:32:53Z end04:33:19Z stop_status0。
+- `ft_contract=PASS first_bad=ok`、schema0x0c2a500a、
+  `ft_stream midkernel_tiles=3 midkernel_vectors=48`:
+  rev1 counter bug fixed。
+- counts total2/4/4/4、P1/1/2/2、B1/3/2/2、recon2/32、biasloads2、
+  guards3/3 untouched1 sentinel0 address gate0x1f cleanup0。
+  operand_log0x46543001/2/3、restore FNV0x8b88609f match1、FNV6値一致、sync14。
+- `ft_observation`: out_of_set0、nonboundary0、both_nonzero0、
+  subnormal0。**唯一の boundary 偏差は P cell260 (s8,o4)**:
+  out_pos 0x27D5→0x27D6、out_recon 0x27D5→0x27D6、out_neg0 不変。
+  **+1 ULP / d=0.1875 / registered alt in-set**。P boundary423中
+  exact422・alt1、B boundary523全exact。全6144 slot in-set。
+- `ft_numeric`: plain_mae0.00130724467111、b3_mae0.000708409827176、
+  ratio1.845322610（gate≥1.80）、improved/equal/worsened=427/597/0。
+  → 判定木最終分岐 **`ft_label=B3_R2_FULL_TILE_SUPPORTED`**。
+- **予算: build1 / gate1 / session1 / identity1 / body1 / retry0 — 全消費。
+  再実行なし。**
+- run前ラベルは `B3_R2_SYNC_UNPROVEN`。本runの terminal は
+  `B3_R2_FULL_TILE_SUPPORTED`。C2 / D8 / N1 rev1–3 / full-tile rev1 の
+  歴史ラベルは不変。`PROVEN` は使用しない。
+
+記録: `docs/evidence/fulltile-body-0x0C2A6007/READINGS.md`。

@@ -1,0 +1,3 @@
+subcase,decoded_cell,s,o,branch,base,observed,direction_ulp,d_ulp,in_set
+P,260,8,4,out_pos,0x27D5,0x27D6,+1,0.1875,in_set
+P,260,8,4,out_recon,0x27D5,0x27D6,+1,0.1875,in_set

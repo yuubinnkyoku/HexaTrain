@@ -1,0 +1,110 @@
+ft_runner_preflight=PASS
+ft_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 49
+ft_runner_preflight_checked_line=186:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 49" > "$F" 2>&1
+ft_runner_preflight_old_mode_arguments=absent
+[gate] MemAvailable=9GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-fulltile-rev2 expected=hexatrain-fulltile-rev2
+FT_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=2
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=2)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+FT_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=9538268
+FT_BODY_MEM_OK
+=== 2. deploy ===
+<worktree>/build/d8skel/fulltile-body-r2.so: 1 file pushed, 0 skipped. 36.5 MB/s (84952 bytes in 0.002s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 11.1 MB/s (8128 bytes in 0.001s)
+<worktree>/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 55.5 MB/s (221992 bytes in 0.004s)
+=== 3. digest ===
+device_sha256=83f28b4407220676e45944a58d4fd02d50fb18a41e350b780457798b18847ba3
+expected_sha256=83f28b4407220676e45944a58d4fd02d50fb18a41e350b780457798b18847ba3
+device_host_sha256=6cd77f739a9df5dabe90e6067bf7fb8e920f16fd3ee2a84860819ea23abe7cda expected=6cd77f739a9df5dabe90e6067bf7fb8e920f16fd3ee2a84860819ea23abe7cda
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+FT_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6007 dsp_build_id=0x0c2a6007 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+FT_BODY_IDENTITY_OK
+=== 5. FT body (q=6, mode=49), one run, no retry ===
+FT_BODY_RUN rc=0 file=<worktree>/docs/evidence/fulltile-body-0x0C2A6007/body-stdout.txt
+FT_BODY_ft_rpc_status=0
+FT_BODY_ft_capture=1
+FT_BODY_ft_contract=PASS first_bad=ok
+FT_BODY_ft_selector mode=49 q_echo=6 subcases=2
+FT_BODY_ft_schema=0x0c2a500a expected=0x0c2a500a
+FT_BODY_ft_counts total mxclracc=2 mma=4 convert=4 store=4
+FT_BODY_ft_counts_p mxclracc=1 mma=1 convert=2 store=2
+FT_BODY_ft_counts_b mxclracc=1 mma=3 convert=2 store=2
+FT_BODY_ft_recon loops=2 vectors=32
+FT_BODY_ft_rs=0x0001,0x1000 bias_sets=0,1 bias_loads=2
+FT_BODY_ft_guards vtcm=0x3 l2=0x3 untouched=1 sentinel_hits=0
+FT_BODY_ft_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+FT_BODY_ft_failure=0 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0 results_ok=1
+FT_BODY_ft_build_id dsp=0x0c2a6007 dsp2=0x0c2a6007 host_expected=0x0c2a6007
+FT_BODY_ft_operand_log 0x46543001,0x46543002,0x46543003 len=3
+FT_BODY_ft_restore fnv_pre=0x8b88609f fnv_post=0x8b88609f wgt=0x8b88609f match=1
+FT_BODY_ft_stream midkernel_tiles=3 midkernel_vectors=48 prologue_tiles=5 prologue_vectors=80 sync_count=14
+FT_BODY_ft_fnv p_act=0xc6231266 p_wgt=0x8b88609f ahi=0xc6231266 alo=0x3b2d22d2 whi=0x8b88609f wlo=0xa66af695
+FT_BODY_ft_subcase sub=P boundary_cells=423 boundary_out_of_set=0 boundary_alt_pos=1 boundary_alt_recon=1 boundary_alt_any=1 boundary_exact=422 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero=0 subnormal_bad=0 other_bad=0
+FT_BODY_ft_sha sub=P half=pos 8bf9e9616e904d3eff13e00361ec04eb37f966553313e525b9d5a7646c3e513c
+FT_BODY_ft_sha sub=P half=neg 3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309
+FT_BODY_ft_sha sub=P half=recon e87cbf162f8343da0bf254d9f1be4316dcf3443b3214818eb05d9da866fcb517
+FT_BODY_ft_subcase sub=B boundary_cells=523 boundary_out_of_set=0 boundary_alt_pos=0 boundary_alt_recon=0 boundary_alt_any=0 boundary_exact=523 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero=0 subnormal_bad=0 other_bad=0
+FT_BODY_ft_sha sub=B half=pos 06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d
+FT_BODY_ft_sha sub=B half=neg a0f3984357bd7481c1f0402ca4a38d06c3af918955ceafabbb0b0ddb1c29bab2
+FT_BODY_ft_sha sub=B half=recon a18984c771614d677d2314bb21193797dcfbb7cd1b45e86aaebac7c4deeff9a5
+FT_BODY_ft_observation boundary_out_of_set_cells=0 boundary_out_of_set_slots=0 boundary_alt_any_cells=1 boundary_alt_pos_cells=1 boundary_alt_recon_cells=1 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero_cells=0 subnormal_bad_cells=0 other_bad_cells=0
+FT_BODY_ft_numeric plain_mae=0.00130724467111 b3_mae=0.000708409827176 ratio=1.845322610 improved=427 equal=597 worsened=0
+FT_BODY_ft_label=B3_R2_FULL_TILE_SUPPORTED
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 471
+drwxr-xr-x 1 yuubi yuubi     0 Dec 20 13:33 .
+drwxr-xr-x 1 yuubi yuubi     0 Dec 20 13:07 ..
+-rw-r--r-- 1 yuubi yuubi  2442 Dec 20 13:31 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi  2980 Dec 20 13:31 README.md
+-rw-r--r-- 1 yuubi yuubi 89982 Dec 20 13:07 allowed-sets.csv
+-rw-r--r-- 1 yuubi yuubi 24576 Dec 20 13:07 allowed-sets.serialized
+-rw-r--r-- 1 yuubi yuubi   169 Dec 20 13:08 audit-negative-bias.txt
+-rw-r--r-- 1 yuubi yuubi   250 Dec 20 13:08 audit-negative-counter.txt
+-rw-r--r-- 1 yuubi yuubi   505 Dec 20 13:08 audit.txt
+-rw-r--r-- 1 yuubi yuubi   330 Dec 20 13:33 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi 28429 Dec 20 13:33 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi 32557 Dec 20 13:33 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi 28639 Dec 20 13:07 boundary-band.csv
+-rw-r--r-- 1 yuubi yuubi  2048 Dec 20 13:07 boundary-band.serialized
+-rw-r--r-- 1 yuubi yuubi   110 Dec 20 13:33 device_dir.txt
+-rw-r--r-- 1 yuubi yuubi 24323 Dec 20 13:08 disasm-handler.txt
+-rw-r--r-- 1 yuubi yuubi   246 Dec 20 13:33 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi   112 Dec 20 13:08 host.sha256
+-rw-r--r-- 1 yuubi yuubi   773 Dec 20 13:33 identity.txt
+-rw-r--r-- 1 yuubi yuubi  5167 Dec 20 13:08 nm.txt
+-rw-r--r-- 1 yuubi yuubi   607 Dec 20 13:07 policy-digests.csv
+-rw-r--r-- 1 yuubi yuubi   440 Dec 20 13:08 preflight-bad47.txt
+-rw-r--r-- 1 yuubi yuubi   440 Dec 20 13:08 preflight-bad48.txt
+-rw-r--r-- 1 yuubi yuubi   359 Dec 20 13:08 preflight-pass.txt
+-rw-r--r-- 1 yuubi yuubi    91 Dec 20 13:33 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi  5619 Dec 20 13:33 session.txt
+-rw-r--r-- 1 yuubi yuubi 84952 Dec 20 13:33 skel.bin
+-rw-r--r-- 1 yuubi yuubi    89 Dec 20 13:33 skel.sha256
+-rw-r--r-- 1 yuubi yuubi   111 Dec 20 13:08 stub.sha256
+FT_BODY_SESSION_COMPLETE STOP_STATUS=0

@@ -1,16 +1,23 @@
 # fulltile-body-0x0C2A6007 — full-tile rev2 build / pre-run evidence
 
-Status (2026-12-20): **Phase A registration; no device contact for rev2.**
+Status (2026-12-20): **Phase A registration, Phase B PASS, and the single
+run record. Terminal `B3_R2_FULL_TILE_SUPPORTED`; no retry.**
 Binding prereg:
 [docs/hmx-v81-fulltile-device-prereg-rev2.md](../../hmx-v81-fulltile-device-prereg-rev2.md);
 contract:
 [docs/hmx-v81-fulltile-device-evidence-contract-rev2.md](../../hmx-v81-fulltile-device-evidence-contract-rev2.md).
 **Mode 49**, schema **`0x0C2A500A`**, stamp **`0x0C2A6007`**.
 
+**Run (2026-12-20): `B3_R2_FULL_TILE_SUPPORTED`** — contract PASS, all
+6,144 result slots in registered allowed sets; one in-set P cell260
+boundary alt (+1 ULP, d=0.1875), zero out-of-set, ratio 1.845322610,
+worsened 0. See [READINGS.md](READINGS.md).
+
 Rev2 reuses rev1's frozen scientific arrays and boundary policy
 byte-for-byte and fixes only the one-line `midkernel_tiles` counter bug.
 Rev1 evidence (`fulltile-body-0x0C2A6006/`) is unchanged. The old rev1
-terminal is `B3_R2_OPERAND_SUPPLY_BLOCKED`; no new outcome exists yet.
+terminal is `B3_R2_OPERAND_SUPPLY_BLOCKED`. Rev2's terminal is
+`B3_R2_FULL_TILE_SUPPORTED`.
 
 ## Files
 
@@ -54,3 +61,6 @@ project `hexatrain-fulltile-rev2`.
 **Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
 The contract header comment's stale rev1 prereg path is corrected in the
 same Phase B record commit (documentation only).
+
+The single rev2 session was then executed and ended
+**`B3_R2_FULL_TILE_SUPPORTED`**. Budget fully consumed; no retry.
