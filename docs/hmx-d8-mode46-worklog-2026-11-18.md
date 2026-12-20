@@ -7346,3 +7346,40 @@ full-tile の数値期待値政策は今後この boundary-unmodeled データ�
   `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`**。
 
 記録: `docs/evidence/n1-body-0x0C2A6005/READINGS.md` と run 一式。
+
+## §94 N1 rev 3 Phase E 事後検証 PASS（2026-12-20 09:51 JST）
+
+Vibe の N1 rev3 Phase E 事後検証：**PASS**。`9371a7a`（Phase B PASS 記録）と
+`9e39b83`（Phase D 記録）を §78 転写なし方式で検証。装置接触なし。
+
+- 本地 evidence: `body-slots.csv` 51,349B sha256 `801e7f72…f67969b9`
+  （14,336値、max26,468）。`body-meta.csv` 32語は rev2 と w9/w24（stamp
+  0x0C2A6005）・w23（schema 0x0C2A5008）のみ異なり他29語同一。
+  preflight PASS / STOP_STATUS=0。14 observed digest は stdout と一致。
+- GitHub: Phase B PASS commit `9371a7a` の時刻 **00:15:04Z** は gate
+  ACQUIRE 09:15:24 JST（00:15:24Z）の20秒前。`9e39b83` は branch head・
+  evidence一式16ファイル。body-slots.csv の GitHub blob sha256 == 本地
+  実測 == server 分析。cases/expected は local CRLF vs GitHub LF の差のみで
+  LF正規化後 hash 一致（`b7e2e83d…` / `564e781c…`）。
+- 独立模型再構築: 期待配列 57,344/57,344 値、境界 mask 7,168/7,168、
+  expected 56 digest 全一致。observed 14 digest も一致。
+- per-cell: mismatch slots [28,28,57,61]、matching_models=0、M0 boundary/
+  non-boundary28/0、negative half 7,168/7,168 完全一致。28件は全 positive
+  half +1ULP（0x27D5→0x27D6）・d=0.1875、B1 cell260 + B6 diagonal27/32、
+  残りs=1,5,11,15,24はM0一致。同じdのB2 128・B3 256・B7 256セルは
+  全 M0 一致 → **順序依存の boundary deviation を数値確定**。
+- 知見: B1 正 half は **M3 と 1024/1024 完全一致**（cell260含む）。
+  B6 正 half の一致は M0/M1 997・M2 1000・M3 996 /1024、B7 は M0/M1 のみ。
+  単一模型は全条件を説明できず matching_models=0 と整合。
+- SHA-256 検証実装の前回問題は cbrt 精度ではなく Int32Array の符号付き
+  比較（≥2^31 の K 値）。BigInt 整数立方根（icbrt(p<<96) − icbrt(p)<<32）
+  と `>>>0` 比較で再構築し、506KB の expected header hash 一致を確認。
+- 分類: §8 の字面どおり exactでない → 単一模型でない → 全 M0 mismatch
+  が境界内 → **`N1_ACC_BOUNDARY_DEVIATION_UNMODELED`** 確定。
+
+**確定ラベル**: `B3_R2_SYNC_UNPROVEN` / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED`
+/ D8 `D8_NO_VIOLATION_OBSERVED` / rev1 `N1_CONTRACT_FAILED` / rev2
+`N1_ACC_UNMODELED` は不変。**rev3 N1:
+`N1_ACC_BOUNDARY_DEVIATION_UNMODELED`（Phase E 検証済み）**。
+記録: `docs/evidence/n1-body-0x0C2A6005/POSTVALIDATION.md`。
+rev3 はクローズ・予算消費済み。次の full-tile 再登録の Phase A 指示書待ち。

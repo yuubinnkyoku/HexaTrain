@@ -453,6 +453,11 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     距離 threshold なし（B2/B3/B7 の同時 d は全一致、B6 同一 exact 値で
     27/32 のみ上振れ）。予算全消費・retry0。
     [n1-body-0x0C2A6005/READINGS.md](evidence/n1-body-0x0C2A6005/READINGS.md)。
+  - **N1 rev3 Phase E 事後検証 PASS。** `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`
+    確定。期待配列 57,344 と mask 7,168 の独立再構築、per-cell 28件
+    (positive only, +1 ULP, d=0.1875)、順序依存 boundary deviation、
+    B1 正 half=M3 1024/1024 を数値確認。rev3 はクローズ・予算消費済み。
+    [n1-body-0x0C2A6005/POSTVALIDATION.md](evidence/n1-body-0x0C2A6005/POSTVALIDATION.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

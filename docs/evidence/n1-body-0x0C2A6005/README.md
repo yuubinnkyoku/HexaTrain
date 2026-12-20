@@ -15,6 +15,10 @@ retry). Binding registration:
 PASS, all seven conditions executed, 28 boundary-only M0 mismatches, zero
 non-boundary mismatches; see [READINGS.md](READINGS.md).
 
+**Phase E post-validation: PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md).
+`N1_ACC_BOUNDARY_DEVIATION_UNMODELED` is confirmed.
+
 Revision 3 is a **new registration** after rev2's `N1_ACC_UNMODELED` and the
 offline audit (`b5a890f`) that found the rev2 implementation bug. Same
 question, battery, models, digests and classifier; new branch/schema/stamp/
@@ -74,5 +78,5 @@ the overwritten shape4. Rev3's actual disassembly has
 The single rev3 session was executed after Phase B PASS. It ended
 `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`; rev3 budget is fully consumed, no
 retry. Rev2 remains `N1_ACC_UNMODELED`, rev1 remains `N1_CONTRACT_FAILED`.
-See [READINGS.md](READINGS.md); Phase E independent post-validation is
-pending.
+See [READINGS.md](READINGS.md); Phase E post-validation PASS
+(POSTVALIDATION.md).
