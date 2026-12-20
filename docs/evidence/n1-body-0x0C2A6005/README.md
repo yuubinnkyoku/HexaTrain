@@ -7,6 +7,9 @@ contacted for this rev3 registration.** Binding registration:
 [docs/hmx-v81-n1-acc-probe-device-evidence-contract.md](../../hmx-v81-n1-acc-probe-device-evidence-contract.md)
 (§9). The single run is forbidden until Phase B PASS is recorded.
 
+**Phase B pre-validation is PASS — prereg §17.3 all six items:** see
+[PREVALIDATION.md](PREVALIDATION.md). The §17.3 gate condition is recorded.
+
 Revision 3 is a **new registration** after rev2's `N1_ACC_UNMODELED` and the
 offline audit (`b5a890f`) that found the rev2 implementation bug. Same
 question, battery, models, digests and classifier; new branch/schema/stamp/

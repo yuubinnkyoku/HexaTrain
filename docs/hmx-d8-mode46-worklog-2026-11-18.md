@@ -7252,3 +7252,37 @@ rev2 は `N1_ACC_UNMODELED`（Phase E PASS 済み）、その後のオフライ�
 ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2 `C2_MINIMAL_SEQUENCE_SUPPORTED` /
 D8 `D8_NO_VIOLATION_OBSERVED` / rev1 N1 `N1_CONTRACT_FAILED` /
 rev2 N1 `N1_ACC_UNMODELED`。
+
+## §92 N1 rev 3 Phase B 前置検証 PASS を記録（2026-12-20 09:14 JST）
+
+Vibe の N1 rev3 Phase B 前置検証：**PASS — prereg §17.3 全6ゲート項目**。
+対象 branch `codex/hmx-n1-rev3-20261220`、commit `cb05487`（parent
+`b5a890f`）。装置接触なし、ゲート取得なし。
+
+- GitHub: `cb05487` head / push済み、lineage
+  `cb05487→b5a890f→2b1bfb7→a47ac86→ac6d10d→77898e1`。25変更ファイルに
+  rev1/rev2/C2 evidence の改変なし。
+- `|1u` 修正を確定: `hmx_mode48_n1.h:129` は C2 rev4 形式で、機能的
+  ソース差分は当該1行のみ。アドレスを除いた rev2→rev3 disasm 差分は
+  `setbit(r20,#0x0)` 挿入 + 2本目 bias load の register r20→r2 +
+  assembler padding（loop0 nop 1本、tail nop 2→0）のみ。store/readback
+  経路・条件テンプレート・counts は同一。loop head 0x3188→0x3190 は
+  setbit+nopで説明。
+- 科学データ: cases `946026db…fdb2f444`、expected `170cd6f0…91da5c01`、
+  expected-digests.csv `4510976d…d446e6` が rev1/rev2 と同一。
+- 監査: rev3 実オブジェクト **37 checks fail=0**、rev2 **fail=6** で
+  `FAIL bias1_set_index_setbit_0` を含む。preflight PASS/FAIL も記録一致。
+  runner に旧 argument 文字列なし。
+- ビルド: skel `915b2cb0…63c3b` 67,800B、host `24e7909d…f337d`
+  184,304B、stub 不変。skel の stamp 0xc2a6005 二重 echo と schema
+  0xc2a5008 を確認。
+- prereg §17 / contract §9 / budget 1 build・1 session・1 attempt・retry0
+  が整合。GitHub API の rate-limit 後は、GitHub で確認済みの commit 構造と
+  clean/pushed worktree のファイル群を照合（同一 head）。
+
+記録: `docs/evidence/n1-body-0x0C2A6005/PREVALIDATION.md`。
+これで §17.3 条件を満たし、N1 rev3 の唯一の session を実行可能。
+起動は `bash scripts/run_n1_body.sh` を直接（自己検査→自己 gate、外側から
+gate.sh で包まない）。ラベル不変: `B3_R2_SYNC_UNPROVEN` / C2
+`C2_MINIMAL_SEQUENCE_SUPPORTED` / D8 `D8_NO_VIOLATION_OBSERVED` / rev1
+`N1_CONTRACT_FAILED` / rev2 `N1_ACC_UNMODELED`。

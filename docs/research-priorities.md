@@ -442,6 +442,10 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     対照は `FAIL bias1_set_index_setbit_0`。Phase A 完了、**Phase B 待ち・
     装置未接触**。
     [n1-body-0x0C2A6005/README.md](evidence/n1-body-0x0C2A6005/README.md)。
+  - **N1 rev3 Phase B PASS（§17.3 全6項目）。** `|1u` 修正の実 disasm
+    正規化差分確認、科学データ不変、監査37 PASS / rev2 負対照 fail6、
+    preflight／hash 一致。Phase D 1 session / retry0 を実行可能。
+    [n1-body-0x0C2A6005/PREVALIDATION.md](evidence/n1-body-0x0C2A6005/PREVALIDATION.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /
