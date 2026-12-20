@@ -472,6 +472,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     vs 登録3; DSH bookkeeping bug)。no numeric interpretation / retry0。
     `B3_R2_SYNC_UNPROVEN` は pre-run ラベルのまま。予算消費済み。
     [fulltile-body-0x0C2A6006/READINGS.md](evidence/fulltile-body-0x0C2A6006/READINGS.md)。
+  - **full-tile rev1 Phase E 事後検証 PASS。** 失敗シグネチャ・分類・
+    counter算術原因・three-point hash・6,144 values LE pack digest 一致。
+    terminal `B3_R2_OPERAND_SUPPLY_BLOCKED` 確定、`B3_R2_SYNC_UNPROVEN`
+    は run 前ラベル。オフライン census は全 cell 登録政策内（P pos/recon
+    cell260 alt のみ、B strict exact）だが分類は救済しない。rev2 は
+    `++midkernel_tiles` の余分1回削除が唯一の修正。
+    [fulltile-body-0x0C2A6006/POSTVALIDATION.md](evidence/fulltile-body-0x0C2A6006/POSTVALIDATION.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

@@ -7501,3 +7501,36 @@ contract gate `stream_counts` が fail-first のため、この run は数値
   他のラベル（C2, D8, N1 rev1–3）不変。
 
 記録: `docs/evidence/fulltile-body-0x0C2A6006/READINGS.md`。
+
+## §98 full-tile rev 1 Phase E 事後検証 PASS（2026-12-20）
+
+Vibe の full-tile rev1 Phase E：**PASS — 全項目一致**。対象は branch
+`codex/hmx-fulltile-rev1-20261220`、commit `f258e52`（Phase D cfdac63、
+Phase B de03978）。装置接触なし。
+
+- 失敗シグネチャ・分類: `ft_contract=FAIL first_bad=stream_counts` /
+  `midkernel_tiles=4`（要求3）/ vectors48 / prologue5・80 / sync14。
+  他 gates は合格表示、observation 未計算（ft_subcase/ft_numeric
+  ゼロ初期値）。prereg の判定どおり **`B3_R2_OPERAND_SUPPLY_BLOCKED`**
+  で正しい。
+- 原因のコード実証: Wlo 後1、Alo+Whi 後 `++midkernel_tiles; +=2` で4。
+  実転送3・vector48 は正しい。DSH 説明と一致。
+- Phase B PASS の de03978 は ACQUIRE の34秒前。予算全消費・STOP_STATUS=1・
+  GATE_LOSTなし。
+- PC 復旧後、本地 sha256sum と GitHub 内容 sha256 が body-slots/meta で
+  一致。READINGS の4 hash も一致。6,144 values の LE pack sha256 が
+  stdout の ft_sha 6値とすべて一致。記録文書の転写一致も確認。
+- **オフライン census（登録分類外・ラベル不影響）**: P pos 1/1024
+  cell260 0x27D5→0x27D6（in-set alt）、P neg 0、P recon 1/1024 cell260
+  →0x27D6 in-set、B は全 half 0/1024（cell260 0x26BC 含む strict）;
+  非band0・out-of-set0。捕捉データは登録政策内で N1 rev3 予測と整合。
+  ただし contract fail-closed のため **run の分類は supply blocked のまま**
+  （post-hoc 救済なし）。
+- 次回 rev2 は余分な `++midkernel_tiles;` の削除（1→3）のみを新規登録。
+  カウンタ算術は静的 disasm 監査では見えない → CPU 単体検査または
+  `stream_counts` 負対照を将来監査に追加する教訓を記録。
+
+記録: `docs/evidence/fulltile-body-0x0C2A6006/POSTVALIDATION.md`。
+ラベル: full-tile rev1 terminal `B3_R2_OPERAND_SUPPLY_BLOCKED`（不変）、
+`B3_R2_SYNC_UNPROVEN` は run 前ラベルのまま。C2 / D8 / N1 rev1–3 不変。
+`PROVEN` 禁止を維持。

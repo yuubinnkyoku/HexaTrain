@@ -70,4 +70,5 @@ The one full-tile rev1 session was executed after Phase B PASS. It ended
 **`B3_R2_OPERAND_SUPPLY_BLOCKED`** at the contract `stream_counts` gate
 (`midkernel_tiles=4` reported vs registered 3; a DSH counter bookkeeping
 bug). **No numeric interpretation, no retry; budget consumed.** See
-[READINGS.md](READINGS.md). Phase E independent post-validation is pending.
+[READINGS.md](READINGS.md). Phase E independent post-validation PASS
+([POSTVALIDATION.md](POSTVALIDATION.md)); the terminal class is confirmed.

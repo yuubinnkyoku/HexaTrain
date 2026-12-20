@@ -114,4 +114,7 @@ no re-run in this branch.
   `D8_NO_VIOLATION_OBSERVED`, rev1 N1 `N1_CONTRACT_FAILED`, rev2 N1
   `N1_ACC_UNMODELED`, rev3 N1 `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`.
 
-Phase E independent post-validation is pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). The terminal class
+`B3_R2_OPERAND_SUPPLY_BLOCKED` is confirmed; the recorded offline census is
+planning-only and does not change the classification.
