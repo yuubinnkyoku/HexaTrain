@@ -136,6 +136,9 @@ Invoke-PhoneLmHostPwshScript -Label "HMX C2 revision 3 CPU contract" `
 # N1 (Mode 48) accumulator-probe battery and host contract gate.
 Invoke-PhoneLmHostPwshScript -Label "HMX N1 accumulator-probe CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_n1_cpu.ps1")
+# Full-tile rev1 (Mode 49) boundary-policy/classifier CPU gate.
+Invoke-PhoneLmHostPwshScript -Label "HMX full-tile rev1 CPU contract" `
+    -ScriptPath (Join-Path $Root "scripts\run_hmx_ft_cpu.ps1")
 # D8 minimal experiment CPU contract (Candidate B operand-reuse ordering).
 Invoke-PhoneLmHostPwshScript -Label "HMX D8 minimal experiment CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_d8_sim.ps1")

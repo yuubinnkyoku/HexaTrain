@@ -7383,3 +7383,59 @@ Vibe の N1 rev3 Phase E 事後検証：**PASS**。`9371a7a`（Phase B PASS 記�
 `N1_ACC_BOUNDARY_DEVIATION_UNMODELED`（Phase E 検証済み）**。
 記録: `docs/evidence/n1-body-0x0C2A6005/POSTVALIDATION.md`。
 rev3 はクローズ・予算消費済み。次の full-tile 再登録の Phase A 指示書待ち。
+
+## §95 次実験 full-tile rev 1 の新規登録と Phase A（2026-12-20）
+
+Vibe の full-tile rev 1 指示書（§83.6 履行）を登録した。**新 Mode 49**、
+**schema `0x0C2A5009` / stamp `0x0C2A6006`**、branch
+`codex/hmx-fulltile-rev1-20261220`（rev3 head `401da92` から）。
+装置接触なし。**1 build / 1 session / 1 attempt / 0 retry**。
+
+### §95.1 N1 反映の期待値政策
+
+- 非境界 cell は exact-double baseline に strict、境界は
+  `bdist(64|acc_exact|)<=0.25` の mask で per-cell 許容集合:
+  out_pos ∈ {RN16(64 acc), +1 ULP}, out_neg strict, out_recon は pos
+  候補から計算した集合。
+- 境界 count **P=423 / B=523**（overlap226、P only197、B only297）。
+  P の recon 2候補211、B 283。
+- canonical digests: boundary
+  `e251d3aa31a2fb31da10e4f0a68a427b6d80a3c92efbf25eabd1c5c8f4c55e07`、
+  allowed-sets `ce89e427e2e0aaf255646b1fc6a024b332e5ab558538bab477e6c2a8c71696e3`。
+  6 個の凍結 CPU digest は不変。旧 f32-chain expected recon は
+  "provenance / regression anchor" で、device の bit gate ではない
+  （cell260 の1 cell だけ exact baseline と差、P 旧値は許容集合外）。
+- 新 label `B3_R2_BOUNDARY_DEVIATION_OUT_OF_SET` と更新判定手順を登録。
+
+### §95.2 Mode 49 実装
+
+- `hmx_mode49_ft.h` を新設。新 contract `hmx_ft_contract.h`、host
+  classifier `hmx_ft_host.h`、生成 `hmx_ft_cases.h`/`hmx_ft_expected.h`。
+- Subcase P (1 MMA) → B (3 MMA) の逐次 streaming。VTCM CPU prereg map を
+  維持し 1,536B margin に VTCM guard 2×128B + untouched zero 1,280B。
+  L2 stage 6,144B + guard 2×128B。bias1_reg は N1 同様 `|1u`。
+- counts: mxclracc2 / mma4 (P1,B3) / convert4 / store4 / vsub2 loop
+  (32 vectors) / bias loads2 / sync14。`B3_R2_SYNC_UNPROVEN` は run 前
+  ラベルのまま；本試験の supply/sync gate 通過で次へ進む。
+- static disasm audit 25 checks PASS。bias index 負対照は setbit を
+  除去した text で `FAIL bias1_set_index_setbit_0`。rev3 の N1 bias
+  audit と同型。
+
+### §95.3 validation / boundary
+
+- independent Python policy audit 20 checks PASS（全2048 cell 再構築、
+  mask/candidates digest、one-cell negative control DETECTED）。
+- host contract/classifier selftest 35 checks PASS。
+- `run_hmx_ft_cpu.ps1` `ft_cpu=PASS`; `verify.ps1 -Profile Fast` **PASS**
+  (total 296.1s, PASS=10 FAIL=0 SKIP=21, host-fast-contract 228.3s)。
+- `run_fulltile_body.sh` pre-gate 自己検査: mode49実行行1回、old
+  argument 6 47/48 absent。bad copies (6 48, 6 47) は exit90 gate未取得。
+- build 成果: skel 84,856B sha256
+  `7e77438964104534ee13bef5501fb683c73c33643210a7d7caae423d8edbf2c5`;
+  host 222,040B sha256
+  `50f6de46623260d2c32acb0e64d7e5441672443fe5e72c919afa23beff502c54`;
+  stub 不変。
+- **Phase B（Vibe 前置検証）待ち。PASS を repo に記録するまで装置接触
+  禁止。** 本ターンの装置接触・gate 取得はゼロ。
+
+記録: `docs/evidence/fulltile-body-0x0C2A6006/README.md`。

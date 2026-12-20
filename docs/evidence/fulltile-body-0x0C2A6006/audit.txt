@@ -1,0 +1,5 @@
+ft_disasm_audit mxclracc=2 mma=4 convert=4 store=4 vsub=2 syncht=14 bias_loads=2
+ft_disasm_audit_checks=25 fail=0
+ft_disasm_audit=PASS
+ft_disasm_audit_scope=real_v81_object symbol=run_mode49_fulltile object=build\d8skel\fulltile-body-r1.so
+ft_disasm_audit_evidence=build\ftdisasm

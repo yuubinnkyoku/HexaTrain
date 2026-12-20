@@ -22,13 +22,14 @@
 #include "hmx_mode47.h"
 #include "hmx_mode47_host.h"
 #include "hmx_n1_host.h"
+#include "hmx_ft_host.h"
 
 /* Phase D mode range (extra4 nibble sweep + bias readback) is 31..39;
  * HMX_PROBE_MODE_MAX mirrors MODE_MAX in probe_dsp.c
  * (45 = R2 S1/S2 retained-ACC two-convert export, 44 = E-3D,
  * 43 = E-3C1R, 42 = E-3C1, 41 = B-2, 40 = B-1). */
 enum { HMX_PHASE_D_MODE_MIN = 31, HMX_PHASE_D_MODE_MAX = 39,
-       HMX_PROBE_MODE_MAX = 48 };
+       HMX_PROBE_MODE_MAX = 49 };
 
 /* Per-mode operand a. Must mirror run_one() in probe_dsp.c: the
  * zero-residual controls (21/22) and the mode-37 exact-zero control run
@@ -196,7 +197,7 @@ int main(int argc, char **argv) {
       mode = atoi(argv[arg_index]);
     } else {
       fprintf(stderr,
-              "usage: %s [q=6..10] [mode=0..47] [-strict-build-id]\n",
+              "usage: %s [q=6..10] [mode=0..49] [-strict-build-id]\n",
               argv[0]);
       return exit_with(2);
     }
@@ -204,7 +205,7 @@ int main(int argc, char **argv) {
   }
   if (q < 6 || q > 10 || mode < 0 || mode > HMX_PROBE_MODE_MAX) {
     fprintf(stderr,
-            "usage: %s [q=6..10] [mode=0..47] [-strict-build-id]\n",
+            "usage: %s [q=6..10] [mode=0..49] [-strict-build-id]\n",
             argv[0]);
     return exit_with(2);
   }
@@ -243,6 +244,11 @@ int main(int argc, char **argv) {
     fprintf(stderr, "mode 48 requires q=6 (N1), got q=%d\n", q);
     return exit_with(2);
   }
+  if (mode == HMX_FT_MODE &&
+      (q < HMX_FT_Q_FIRST || q > HMX_FT_Q_LAST)) {
+    fprintf(stderr, "mode 49 requires q=6 (full-tile), got q=%d\n", q);
+    return exit_with(2);
+  }
   // Same CDSP/unsigned-PD policy as the existing HexaTrain HVX device probe.
   struct remote_dsp_capability arch = {CDSP_DOMAIN_ID, 6, 0};
   int status = remote_handle_control(DSPRPC_GET_DSP_INFO, &arch, sizeof(arch));
@@ -269,12 +275,14 @@ int main(int argc, char **argv) {
    * modes 0..44 only use metadata[0..8]. */
   const int result_capacity =
       (mode == HMX_MODE47_MODE) ? HMX_MODE47_RESULT_SLOTS
+      : (mode == HMX_FT_MODE) ? HMX_FT_RESULT_SLOTS
       : (mode == HMX_N1_MODE) ? HMX_N1_RESULT_SLOTS
                                : ((mode == HMX_MODE46_MODE)
                                       ? HMX_MODE46_RESULT_SLOTS
                                       : HMX_MODE45_RESULT_SLOTS);
   const int meta_capacity =
       (mode == HMX_MODE47_MODE) ? HMX_MODE47_METADATA_LEN
+      : (mode == HMX_FT_MODE) ? HMX_FT_METADATA_LEN
       : (mode == HMX_N1_MODE) ? HMX_N1_METADATA_LEN
                                : ((mode == HMX_MODE46_MODE)
                                       ? HMX_MODE46_METADATA_LEN
@@ -409,6 +417,10 @@ int main(int argc, char **argv) {
   static int n1_slots[HMX_N1_RESULT_SLOTS];
   static int n1_meta[HMX_N1_METADATA_LEN];
   int n1_capture = 0;
+  /* Full-tile rev1 (mode 49) raw capture: P then B, 6,144 slots, 56 words. */
+  static int ft_slots[HMX_FT_RESULT_SLOTS];
+  static int ft_meta[HMX_FT_METADATA_LEN];
+  int ft_capture = 0;
   /* Host-embedded HMX_PROBE_BUILD_ID, NOT the DSP identity echo: the mode 45
    * evidence check must compare the DSP's metadata[24] echo against the build
    * the host was compiled with, otherwise a stale DSP image would only be
@@ -807,7 +819,8 @@ int main(int argc, char **argv) {
                    : (mode == HMX_MODE45_MODE) ? HMX_MODE45_TRIALS
                    : (mode == HMX_MODE46_MODE) ? HMX_MODE46_TRIALS
                    : (mode == HMX_MODE47_MODE) ? HMX_MODE47_TRIALS
-                   : (mode == HMX_N1_MODE) ? HMX_N1_TRIALS : 2;
+                   : (mode == HMX_N1_MODE) ? HMX_N1_TRIALS
+                   : (mode == HMX_FT_MODE) ? HMX_FT_TRIALS : 2;
   int pass = status == 0 && meta[0] == HMX_IDENTITY_MAGIC &&
              meta[1] == HMX_IDENTITY_EXPECTED_ARCH && meta[4] == 0 &&
              meta[6] == 0 && meta[7] == 1 && meta[8] == expected_trials;
@@ -1278,6 +1291,13 @@ int main(int argc, char **argv) {
     for (i = 0; i < HMX_N1_METADATA_LEN; ++i) n1_meta[i] = meta[i];
     n1_capture = 1;
   }
+  if (mode == HMX_FT_MODE) {
+    /* Full-tile raw capture: before rpcmem_free, regardless of rpc status. */
+    int i;
+    for (i = 0; i < HMX_FT_RESULT_SLOTS; ++i) ft_slots[i] = result[i];
+    for (i = 0; i < HMX_FT_METADATA_LEN; ++i) ft_meta[i] = meta[i];
+    ft_capture = 1;
+  }
 
   rpcmem_free(result);
   rpcmem_free(meta);
@@ -1468,6 +1488,12 @@ int main(int argc, char **argv) {
   if (mode == HMX_N1_MODE) {
     /* N1 (mode 48) accumulator-probe evidence and verdict. */
     pass = hmx_n1_report(status, n1_slots, n1_meta, n1_capture, q,
+                         HMX_PROBE_BUILD_ID, close_status);
+  }
+
+  if (mode == HMX_FT_MODE) {
+    /* Full-tile rev1 (mode 49) P then B evidence and verdict. */
+    pass = hmx_ft_report(status, ft_slots, ft_meta, ft_capture, q,
                          HMX_PROBE_BUILD_ID, close_status);
   }
 

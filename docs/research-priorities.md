@@ -457,7 +457,16 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     確定。期待配列 57,344 と mask 7,168 の独立再構築、per-cell 28件
     (positive only, +1 ULP, d=0.1875)、順序依存 boundary deviation、
     B1 正 half=M3 1024/1024 を数値確認。rev3 はクローズ・予算消費済み。
-    [n1-body-0x0C2A6005/POSTVALIDATION.md](evidence/n1-body-0x0C2A6005/POSTVALIDATION.md)。
+[n1-body-0x0C2A6005/POSTVALIDATION.md](evidence/n1-body-0x0C2A6005/POSTVALIDATION.md)。
+  - **full-tile rev 1 を新規登録（2026-12-20、§83.6）。**
+    new Mode 49 / schema `0x0C2A5009` / stamp `0x0C2A6006`、branch
+    `codex/hmx-fulltile-rev1-20261220`。N1 rev3 反映の per-cell 境界
+    許容集合（P423 / B523 bands、boundary digest
+    `e251d3aa…` / allowed digest `ce89e427…`）を登録。旧 f32-chain
+    expected は provenance で gate から外す。static disasm 25 checks PASS、
+    independent20 / host selftest35 PASS、verify Fast PASS。
+    **Phase B 待ち・装置未接触**。
+    [fulltile-body-0x0C2A6006/README.md](evidence/fulltile-body-0x0C2A6006/README.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /
