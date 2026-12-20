@@ -1,0 +1,2 @@
+[2026-12-21 00:34:56] ACQUIRE project=hexatrain-realshape-1 pid=16289 ownerid=16289.1797779986
+[2026-12-21 00:35:28] RELEASE project=hexatrain-realshape-1 pid=16289

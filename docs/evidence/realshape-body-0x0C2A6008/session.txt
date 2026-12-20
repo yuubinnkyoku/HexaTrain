@@ -1,0 +1,138 @@
+rs_runner_preflight=PASS
+rs_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 50
+rs_runner_preflight_checked_line=189:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 50" > "$F" 2>&1
+rs_runner_preflight_old_mode_arguments=absent
+[gate] MemAvailable=9GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-realshape-1 expected=hexatrain-realshape-1
+RS_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=1
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=1)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+RS_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=10220252
+RS_BODY_MEM_OK
+=== 2. deploy ===
+<worktree>/build/d8skel/realshape-body-r1.so: 1 file pushed, 0 skipped. 14.7 MB/s (138648 bytes in 0.009s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 4.2 MB/s (8128 bytes in 0.002s)
+<worktree>/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 57.3 MB/s (504952 bytes in 0.008s)
+=== 3. digest ===
+device_sha256=05717ea366521ead391de5bfe431ba900beea20d1db3ceac8af005d8ec212a11
+expected_sha256=05717ea366521ead391de5bfe431ba900beea20d1db3ceac8af005d8ec212a11
+device_host_sha256=5a121b3f50591ec61aa8411f96aca3d210f5d5615758fd758a570f030889513e expected=5a121b3f50591ec61aa8411f96aca3d210f5d5615758fd758a570f030889513e
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+RS_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6008 dsp_build_id=0x0c2a6008 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+RS_BODY_IDENTITY_OK
+=== 5. RS body (q=6, mode=50), one run, no retry ===
+RS_BODY_RUN rc=8 file=<worktree>/docs/evidence/realshape-body-0x0C2A6008/body-stdout.txt
+RS_BODY_rs_rpc_status=0
+RS_BODY_rs_capture=1
+RS_BODY_rs_contract=FAIL first_bad=guard first_bad_sub=-1
+RS_BODY_rs_selector mode=50 q_echo=6 subcases=4 variants=2
+RS_BODY_rs_schema=0x0c2a500b expected=0x0c2a500b
+RS_BODY_rs_guards vtcm=0x3 l2=0x0 untouched=1 sentinel_hits=0
+RS_BODY_rs_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+RS_BODY_rs_failure=1 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0 results_ok=1
+RS_BODY_rs_build_id dsp=0x0c2a6008 dsp2=0x0c2a6008 host_expected=0x0c2a6008
+RS_BODY_rs_bias loads=4 sets=0x0100 rs_pair=0x10000001 bias0=10240 bias1=10496
+RS_BODY_rs_operand_log 0x46543001,0x46543002,0x46543003 len=3
+RS_BODY_rs_restore fnv_pre=0xc6231266 fnv_post=0xc6231266 wgt=0xc6231266 match=1 total_sync=112
+RS_BODY_rs_sub sub=S0 cells=1024 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=14 fnv=0xc6231266,0x3b2d22d2,0x8b88609f,0xa66af695
+RS_BODY_rs_sub_ok sub=S0 ok=0 counts_ok=1 fnv_ok=1 sync_ok=0 first_bad_sub=-1
+RS_BODY_rs_sub sub=S1 cells=4096 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=76 fnv=0xcf29341f,0x1c4fe1dc,0x88fa0297,0x77747430
+RS_BODY_rs_sub_ok sub=S1 ok=0 counts_ok=1 fnv_ok=1 sync_ok=0 first_bad_sub=-1
+RS_BODY_rs_sub sub=S2 cells=1024 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x450f54b6,0x211ed97e,0xf525e8cb,0x9f4dee05
+RS_BODY_rs_sub_ok sub=S2 ok=0 counts_ok=1 fnv_ok=1 sync_ok=0 first_bad_sub=-1
+RS_BODY_rs_sub sub=S3 cells=1024 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xf525e8cb,0x9f4dee05,0x4d34a24a,0xb8bd5a22
+RS_BODY_rs_sub_ok sub=S3 ok=0 counts_ok=1 fnv_ok=1 sync_ok=0 first_bad_sub=-1
+RS_BODY_rs_subcase sub=S0 boundary_cells=0 boundary_out_of_set=0 boundary_alt_pos=0 boundary_alt_recon=0 boundary_alt_any=0 boundary_exact=0 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero=0 subnormal_bad=0 other_bad=0
+RS_BODY_rs_numeric sub=S0 plain_mae=0 b3_mae=0 ratio=0.000000000 improved=0 equal=0 worsened=0 sub_label=B3_R2_REALSHAPE_NUMERICAL_BLOCKED
+RS_BODY_rs_sha sub=S0 variant=plain half=pos 8bf9e9616e904d3eff13e00361ec04eb37f966553313e525b9d5a7646c3e513c
+RS_BODY_rs_sha sub=S0 variant=plain half=neg 3fcddb24e66920f21ff2818aea0f3003f344ac006b546047e3151e6bce1a3309
+RS_BODY_rs_sha sub=S0 variant=plain half=recon e87cbf162f8343da0bf254d9f1be4316dcf3443b3214818eb05d9da866fcb517
+RS_BODY_rs_sha sub=S0 variant=b3 half=pos 06e042bcc5b876ecae38cbf48b068b9e887a63951eba2da3f086bab4a81ac38d
+RS_BODY_rs_sha sub=S0 variant=b3 half=neg a0f3984357bd7481c1f0402ca4a38d06c3af918955ceafabbb0b0ddb1c29bab2
+RS_BODY_rs_sha sub=S0 variant=b3 half=recon a18984c771614d677d2314bb21193797dcfbb7cd1b45e86aaebac7c4deeff9a5
+RS_BODY_rs_subcase sub=S1 boundary_cells=0 boundary_out_of_set=0 boundary_alt_pos=0 boundary_alt_recon=0 boundary_alt_any=0 boundary_exact=0 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero=0 subnormal_bad=0 other_bad=0
+RS_BODY_rs_numeric sub=S1 plain_mae=0 b3_mae=0 ratio=0.000000000 improved=0 equal=0 worsened=0 sub_label=B3_R2_REALSHAPE_NUMERICAL_BLOCKED
+RS_BODY_rs_sha sub=S1 variant=plain half=pos 2508beecc6eb960942a7f5b2149787de42f685faf71b6397ddefcf8b42f1f313
+RS_BODY_rs_sha sub=S1 variant=plain half=neg 6a0b721d3528567b758aab850361526f17048cce60f8e454e2dfb81d40af9f1e
+RS_BODY_rs_sha sub=S1 variant=plain half=recon 1e9a0153362bce5c716c92e28b83e1396da385a20ac0a7631f108ed21659a3a6
+RS_BODY_rs_sha sub=S1 variant=b3 half=pos 544bd142296395425aea8f07c0a174a086f7e2b5793afc1e648c1bfed3e64bed
+RS_BODY_rs_sha sub=S1 variant=b3 half=neg f4ed0228654c14fed9b7e105dfff3c7dc837fefca4bf370cfd494c44bf960588
+RS_BODY_rs_sha sub=S1 variant=b3 half=recon d809721a3f2cff4d0e354fb08113b785b5fd3982da4a9096aadfb1efaaaf45d8
+RS_BODY_rs_subcase sub=S2 boundary_cells=0 boundary_out_of_set=0 boundary_alt_pos=0 boundary_alt_recon=0 boundary_alt_any=0 boundary_exact=0 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero=0 subnormal_bad=0 other_bad=0
+RS_BODY_rs_numeric sub=S2 plain_mae=0 b3_mae=0 ratio=0.000000000 improved=0 equal=0 worsened=0 sub_label=B3_R2_REALSHAPE_NUMERICAL_BLOCKED
+RS_BODY_rs_sha sub=S2 variant=plain half=pos ae5abc335acab3ae50048537924fb716ae18250a829110bc132886ef355dfa50
+RS_BODY_rs_sha sub=S2 variant=plain half=neg 87f533d1404fb8669120330cc76df82e99a350375b627de0cf446b0f36d3336e
+RS_BODY_rs_sha sub=S2 variant=plain half=recon 717cc192c0c1d71681061f877a7e2fa6334b32c77dc619c7e3353602f3d0ab6e
+RS_BODY_rs_sha sub=S2 variant=b3 half=pos a279e0904094012a50e2004424aa07ae66a3605881fa297d56a0ccfb06c7b228
+RS_BODY_rs_sha sub=S2 variant=b3 half=neg 34152a974cb7a3b2ad4dbfdd59d5ce489e7ae99747b7b5adb3361aab9964aefa
+RS_BODY_rs_sha sub=S2 variant=b3 half=recon 005296d1ca92afe6543ab51a564b9104f77eb53e50f2b4e008533ad28274ea9b
+RS_BODY_rs_subcase sub=S3 boundary_cells=0 boundary_out_of_set=0 boundary_alt_pos=0 boundary_alt_recon=0 boundary_alt_any=0 boundary_exact=0 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero=0 subnormal_bad=0 other_bad=0
+RS_BODY_rs_numeric sub=S3 plain_mae=0 b3_mae=0 ratio=0.000000000 improved=0 equal=0 worsened=0 sub_label=B3_R2_REALSHAPE_NUMERICAL_BLOCKED
+RS_BODY_rs_sha sub=S3 variant=plain half=pos 0eab119ba0d718f2f357694af2668c80aa6d7702223bee993a85e9176efdae46
+RS_BODY_rs_sha sub=S3 variant=plain half=neg 5722cbc39a4a86a36e9ff926dba156fffc3f4a373091702d28af1d172055df49
+RS_BODY_rs_sha sub=S3 variant=plain half=recon 26b50c4ad2ceb6f9ea9c4892736d86038e8d1e34d5f2ed9cca707bbb9945d4b0
+RS_BODY_rs_sha sub=S3 variant=b3 half=pos 66f5c419bc2ccecb81d8796ed8ca8d680143049304bb429b4a9d86d45bc36f39
+RS_BODY_rs_sha sub=S3 variant=b3 half=neg 765185dad93d03be506fdd80a41d8c304d41ab24cc33fe88c495dec099289d0e
+RS_BODY_rs_sha sub=S3 variant=b3 half=recon bab33861bdba36aebeed60425c86a6da8fe41b95cff4c780abbc68c44a568b95
+RS_BODY_rs_observation boundary_out_of_set_cells=0 boundary_out_of_set_slots=0 boundary_alt_any_cells=0 boundary_alt_pos_cells=0 boundary_alt_recon_cells=0 nonboundary_bad_cells=0 nonboundary_bad_slots=0 both_nonzero_cells=0 subnormal_bad_cells=0 other_bad_cells=0
+RS_BODY_rs_label=B3_R2_REALSHAPE_HOST_CONTRACT_FAILED
+RS_BODY_STOP body returned rc=8; the budget has no retry
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 1946
+drwxr-xr-x 1 yuubi yuubi      0 Dec 21 00:35 .
+drwxr-xr-x 1 yuubi yuubi      0 Dec 20 23:31 ..
+-rw-r--r-- 1 yuubi yuubi   3001 Dec 21 00:19 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi   3806 Dec 21 00:19 README.md
+-rw-r--r-- 1 yuubi yuubi 715138 Dec 20 23:49 allowed-sets.csv
+-rw-r--r-- 1 yuubi yuubi 172032 Dec 20 23:49 allowed-sets.serialized
+-rw-r--r-- 1 yuubi yuubi    154 Dec 20 23:45 audit-negative-bias.txt
+-rw-r--r-- 1 yuubi yuubi    718 Dec 20 23:45 audit-negative-counter-loop.txt
+-rw-r--r-- 1 yuubi yuubi    615 Dec 20 23:45 audit-negative-counter-rev1plus.txt
+-rw-r--r-- 1 yuubi yuubi    782 Dec 20 23:45 audit.txt
+-rw-r--r-- 1 yuubi yuubi    690 Dec 21 00:35 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi 198571 Dec 21 00:35 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi 206573 Dec 21 00:35 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi 265558 Dec 20 23:49 boundary-band.csv
+-rw-r--r-- 1 yuubi yuubi  14336 Dec 20 23:49 boundary-band.serialized
+-rw-r--r-- 1 yuubi yuubi    110 Dec 21 00:35 device_dir.txt
+drwxr-xr-x 1 yuubi yuubi      0 Dec 20 23:44 disasm
+-rw-r--r-- 1 yuubi yuubi    245 Dec 21 00:35 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi    112 Dec 20 23:44 host.sha256
+-rw-r--r-- 1 yuubi yuubi    773 Dec 21 00:35 identity.txt
+-rw-r--r-- 1 yuubi yuubi 114688 Dec 20 23:49 oracle-double.serialized
+-rw-r--r-- 1 yuubi yuubi   1691 Dec 20 23:49 policy-digests.csv
+-rw-r--r-- 1 yuubi yuubi    477 Dec 20 23:45 preflight-bad47.txt
+-rw-r--r-- 1 yuubi yuubi    477 Dec 20 23:45 preflight-bad48.txt
+-rw-r--r-- 1 yuubi yuubi    477 Dec 20 23:45 preflight-bad49.txt
+-rw-r--r-- 1 yuubi yuubi    359 Dec 20 23:45 preflight-pass.txt
+-rw-r--r-- 1 yuubi yuubi     91 Dec 21 00:35 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi   9353 Dec 21 00:35 session.txt
+-rw-r--r-- 1 yuubi yuubi 138648 Dec 21 00:35 skel.bin
+-rw-r--r-- 1 yuubi yuubi     90 Dec 21 00:35 skel.sha256
+-rw-r--r-- 1 yuubi yuubi    111 Dec 20 23:44 stub.sha256
+RS_BODY_SESSION_COMPLETE STOP_STATUS=1

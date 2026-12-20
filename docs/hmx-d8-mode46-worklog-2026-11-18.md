@@ -7743,3 +7743,37 @@ Vibe の独立 Phase B：**PASS — 全項目一致、blocker なし**。対象 
 これで realshape stage 1 の唯一の session を実行可能。§0 gate project
 `hexatrain-realshape-1`、`--min-mem 1`、timeoutなし。
 1 build /1 session /1 identity /1 body /0 retry。
+
+## §105 realshape stage 1 Phase D run — `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`
+
+Phase B PASS 記録（§104、`647870a`）後、realshape stage1 の唯一の session
+を実行した。**1 gate / 1 session / 1 identity / 1 body / retry 0**。
+gate は他去プロセス待ちで約15分 block 待機後に取得。
+
+**terminal class: `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`。
+contract FAIL first_bad=guard、数値解釈なし、再実行なし。**
+
+- 生: `rs_contract=FAIL first_bad=guard first_bad_sub=-1`、
+  `rs_guards vtcm=0x3 l2=0x0 untouched=1 sentinel_hits=0`、
+  `rs_failure=1 first_bad_word=0x0 address_gate=0x1f cleanup=0 results_ok=1`。
+  **新しい `hmx_rs_l2_arena` の L2 guard ビットが0**（VTCM は3）。
+  登録判定木では `guard` は HOST_CONTRACT_FAILED。fail-closed に従い
+  observation 未計算、`rs_subcase`/`rs_numeric` はゼロ初期値（測定値
+  ではない）。rs_sub_ok の sync_ok=0 も early return による未評価値で、
+  生 metadata sync は14/76/11/11。
+- raw counts/FNV/stream/sync/restore は登録表と一致表示
+  （S1 mid24/384 pro40/640 sync76、total_sync112、bias4、
+  rpc_status0、capture1、identity build0x0c2a6008 MATCH、3 deploy digest
+  一致）。device/RPC/gate/identity/build の失敗ではない。
+- 即原因は「L2 guard が final check で 0」と実証（rs_guards l2=0）。
+  「初期化不足」か「S1–S3 staging による上書き」かは未特定であり、
+  no retry のため probe しない。新 handler の DSH 実装バグとして次回
+  登録で調査が必要。
+- gate ACQUIRE00:34:56JST → RELEASE00:35:28JST pid16289、
+  snapshot MemAvailable=9GB(10286084kB)、mem_available_kb=10220252、
+  run_utc 15:34:58Z→15:35:26Z stop_status1。runner exit4、host rc8。
+- **予算: build1 / gate1 / session1 / identity1 / body1 / retry0 — 全消費**。
+  pre-run label は `B3_R2_REALSHAPE_SYNC_UNPROVEN`。history labels 不変。
+  `PROVEN` 不使用。
+
+記録: `docs/evidence/realshape-body-0x0C2A6008/READINGS.md`。

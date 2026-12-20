@@ -531,6 +531,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   off-by-one の negative 2本 FAIL）、disasm13、independent25、host29
   PASS、verify Fast PASS。**Phase B 待ち・装置未接触**。
   [realshape-body-0x0C2A6008/README.md](evidence/realshape-body-0x0C2A6008/README.md)。
+- **realshape stage1 Phase D → `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`。**
+  contract first_bad=guard、新 `hmx_rs_l2_arena` guard bits=0
+  (VTCM=3)。数値解釈なし・retry0・予算消費済み。device/RPC/identity
+  は正常。raw counts/FNV/sync は登録表一致表示。根本原因は L2 guard の
+  初期化/上書きで未特定（DSH handler bug）。
+  [realshape-body-0x0C2A6008/READINGS.md](evidence/realshape-body-0x0C2A6008/READINGS.md)。
 
 ## NOW — Active Queue【最大5件】
 

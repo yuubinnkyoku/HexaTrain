@@ -1,7 +1,9 @@
 # realshape-body-0x0C2A6008 — Mode 50 stage-1 Phase A evidence
 
-Status (2026-12-20): **Phase A registration; Phase B PASS recorded; no
-device contact for this registration yet.** Binding prereg:
+Status (2026-12-21): **Phase A registration; Phase B PASS recorded; the
+single run was executed and ended
+`B3_R2_REALSHAPE_HOST_CONTRACT_FAILED` (guard; no numeric interpretation,
+no retry).** Binding prereg:
 [docs/hmx-v81-realshape-device-prereg-1.md](../../hmx-v81-realshape-device-prereg-1.md);
 contract:
 [docs/hmx-v81-realshape-device-evidence-contract-1.md](../../hmx-v81-realshape-device-evidence-contract-1.md).
@@ -69,3 +71,7 @@ It records the CRLF-vs-LF note for the two generated headers: CSV hashes
 are Windows CRLF bytes; Git blob (LF) hashes are
 `0f7192fa…341bff` / `844047b4…16a3`. The contract gate does not use these
 file digests.
+
+**Run (2026-12-21 00:35 JST): `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`.**
+Contract `first_bad=guard`, `rs_guards vtcm=0x3 l2=0x0`; budget consumed,
+no retry, no numeric interpretation. See [READINGS.md](READINGS.md).
