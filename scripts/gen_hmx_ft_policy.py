@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RPC = ROOT / "host_tests" / "hmx_acc_residual_rpc"
-EVID = ROOT / "docs" / "evidence" / "fulltile-body-0x0C2A6006"
+EVID = ROOT / "docs" / "evidence" / "fulltile-body-0x0C2A6007"
 DUMP = ROOT / "build" / "hmx_b3_r2_registered_arrays.txt"
 
 sys.path.insert(0, str(RPC))

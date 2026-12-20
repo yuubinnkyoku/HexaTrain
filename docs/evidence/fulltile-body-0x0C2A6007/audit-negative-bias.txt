@@ -1,0 +1,4 @@
+FAIL bias1_set_index_setbit_0
+ft_disasm_audit mxclracc=2 mma=4 convert=4 store=4 vsub=2 syncht=14 bias_loads=2
+ft_disasm_audit_checks=25 fail=1
+ft_disasm_audit=FAIL

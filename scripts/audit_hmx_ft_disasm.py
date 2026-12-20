@@ -87,8 +87,8 @@ def main():
         check(False, "bias1_set_index_setbit_0")
 
     check("0x5400" in htext, "bias_scale_64_constant")
-    check("0xc2a6006" in htext, "build_id_0x0c2a6006_echo")
-    check("0xc2a5009" in htext, "schema_0x0c2a5009_echo")
+    check("0xc2a6007" in htext, "build_id_0x0c2a6007_echo")
+    check("0xc2a500a" in htext, "schema_0x0c2a500a_echo")
 
     # The two convert pairs must use Rs 0x0001 then 0x1000.
     rs_ok = True

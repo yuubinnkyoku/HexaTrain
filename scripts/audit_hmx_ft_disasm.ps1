@@ -1,6 +1,6 @@
 # Disassembly audit wrapper for the full-tile rev1 (mode 49) stamped object.
 param(
-    [string]$ObjectPath = "build\d8skel\fulltile-body-r1.so",
+    [string]$ObjectPath = "build\d8skel\fulltile-body-r2.so",
     [string]$OutDirectory = "build\ftdisasm",
     [string]$Symbol = "run_mode49_fulltile"
 )
@@ -30,9 +30,13 @@ try {
     & python (Join-Path $Root "scripts\audit_hmx_ft_disasm.py") `
         "--handler=$handler" "--nm=$nmFile"
     $auditExit = $LASTEXITCODE
+    & python (Join-Path $Root "scripts\audit_hmx_ft_counters.py") `
+        "--source=$(Join-Path $Root 'host_tests\hmx_acc_residual_rpc\hmx_mode49_ft.h')"
+    $counterExit = $LASTEXITCODE
     Write-Host "ft_disasm_audit_scope=real_v81_object symbol=$Symbol object=$ObjectPath"
     Write-Host "ft_disasm_audit_evidence=$OutDirectory"
-    exit $auditExit
+    if ($auditExit -ne 0 -or $counterExit -ne 0) { exit 1 }
+    exit 0
 } finally {
     Pop-Location
 }

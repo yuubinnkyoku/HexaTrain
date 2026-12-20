@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// Full-tile B3+R2 device trial (Mode 49, q=6), revision 1.
+// Full-tile B3+R2 device trial (Mode 49, q=6), revision 2.
 // Registration: docs/hmx-v81-fulltile-device-prereg-rev1.md
 //
 // Shared host/DSP contract for the two sequential full-tile subcases P then B.
@@ -17,7 +17,7 @@
 #define HMX_FT_Q 6
 #define HMX_FT_Q_FIRST 6
 #define HMX_FT_Q_LAST 6
-#define HMX_FT_SCHEMA 0x0C2A5009u
+#define HMX_FT_SCHEMA 0x0C2A500Au
 #define HMX_FT_TRIALS 1
 
 #define HMX_FT_SUBCASES 2

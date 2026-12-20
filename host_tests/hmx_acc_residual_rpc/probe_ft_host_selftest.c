@@ -85,7 +85,7 @@ static void fill_base(void) {
 
 static const char *label_now(void) {
   hmx_ft_contract_t c = hmx_ft_contract_check(
-      meta, HMX_FT_METADATA_LEN, HMX_FT_Q, 0x0C2A6006u);
+      meta, HMX_FT_METADATA_LEN, HMX_FT_Q, 0x0C2A6007u);
   hmx_ft_observation_t o;
   if (!c.all_ok) return hmx_ft_contract_failure_class(&c);
   hmx_ft_observe_host(slots, &o);
@@ -93,7 +93,7 @@ static const char *label_now(void) {
 }
 
 int main(void) {
-  const unsigned build_id = 0x0C2A6006u;
+  const unsigned build_id = 0x0C2A6007u;
   hmx_ft_contract_t c;
   int t[HMX_FT_METADATA_LEN];
   int i;
@@ -104,7 +104,7 @@ int main(void) {
   check(strcmp(c.first_bad, "ok") == 0, "nominal_first_bad_ok");
   check(HMX_FT_RESULT_SLOTS == 6144 && HMX_FT_METADATA_LEN == 56,
         "shape_6144_56");
-  check(HMX_FT_SCHEMA == 0x0C2A5009u && HMX_FT_MODE == 49, "schema_mode");
+  check(HMX_FT_SCHEMA == 0x0C2A500Au && HMX_FT_MODE == 49, "schema_mode");
   check(HMX_FT_BOUNDARY_COUNT_P == 423 &&
         HMX_FT_BOUNDARY_COUNT_B == 523, "boundary_counts");
 

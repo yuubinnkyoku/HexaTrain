@@ -1,16 +1,16 @@
 #!/bin/bash
-# Full-tile B3+R2 probe (Mode 49, revision 1) — stamp 0x0C2A6006.
+# Full-tile B3+R2 probe (Mode 49, revision 2) — stamp 0x0C2A6007.
 #
-# Binding pre-registration: docs/hmx-v81-fulltile-device-prereg-rev1.md (rev1).
+# Binding pre-registration: docs/hmx-v81-fulltile-device-prereg-rev2.md (rev2).
 # One gate acquisition, one session, one identity call, ONE body run, retry 0.
 # All adb calls use -s "$EP". The gate is started with NPU_ADB_SERIAL (the
 # §3a endpoint-selection convention); no adb call is made outside the gate.
 #
 # Invocation (after Phase B PASS and with standing approval in force):
 #
-#   bash scripts/run_fulltile_body.sh > docs/evidence/fulltile-body-0x0C2A6006/session.txt 2>&1
+#   bash scripts/run_fulltile_body.sh > docs/evidence/fulltile-body-0x0C2A6007/session.txt 2>&1
 #
-# Revision 1: the script first performs the mechanical argument self-check
+# Revision 2: the script first performs the mechanical argument self-check
 # WITHOUT acquiring the gate.  Only on PASS does it call gate.sh (project
 # and min-mem below) and re-exec itself inside the gate.  The self-check
 # output and checked line are in the same session log.  Do not wrap this
@@ -22,22 +22,22 @@ export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WT="$(cd "$SCRIPT_DIR/.." && pwd -W 2>/dev/null || pwd)"
-STAMP="0x0C2A6006"
-SKEL="$WT/build/d8skel/fulltile-body-r1.so"
+STAMP="0x0C2A6007"
+SKEL="$WT/build/d8skel/fulltile-body-r2.so"
 HOSTEXE="$WT/build/n1host/hexatrain_hmx_acc_residual_test"
 STUB="$WT/build/n1host/libhexatrain_hmx_acc_residual.so"
-EXPECT_SHA="7e77438964104534ee13bef5501fb683c73c33643210a7d7caae423d8edbf2c5"
-EXPECT_HOST_SHA="50f6de46623260d2c32acb0e64d7e5441672443fe5e72c919afa23beff502c54"
+EXPECT_SHA="83f28b4407220676e45944a58d4fd02d50fb18a41e350b780457798b18847ba3"
+EXPECT_HOST_SHA="6cd77f739a9df5dabe90e6067bf7fb8e920f16fd3ee2a84860819ea23abe7cda"
 EXPECT_STUB_SHA="045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1"
 EVID="$WT/docs/evidence/fulltile-body-$STAMP"
-DEVDIR="/data/local/tmp/ftrev1"
+DEVDIR="/data/local/tmp/ftrev2"
 DEV_EVID="$DEVDIR/evidence/fulltile-body-$STAMP"
-PROJECT="hexatrain-fulltile-rev1"
+PROJECT="hexatrain-fulltile-rev2"
 TARGET_SERIAL="${NPU_ADB_SERIAL:-}"
 
-# Revision 1 pre-gate self-check (N1 rev2/rev3 argument checks, retained).
+# Revision 2 pre-gate self-check (N1 rev2/rev3 argument checks, retained).
 # Running this script is the only gate entry: outer invocation checks the
-# exact Mode 48 argument line before any gate acquisition, then execs gate.sh
+# exact Mode 49 argument line before any gate acquisition, then execs gate.sh
 # with this script (and the environment marker) inside the acquired gate.
 if [ "${FT_BODY_INSIDE_GATE:-0}" != "1" ]; then
     CHECK_FILE="$SCRIPT_DIR/run_fulltile_body.sh"

@@ -1,0 +1,4 @@
+FAIL midkernel_tiles_delta_3
+ft_counter_audit midkernel_tiles=4 (+sites=2, plus_assign=[2]) midkernel_vectors=48 (+sites=0, plus_assign=[16, 32]) prologue_tiles=5 prologue_vectors=80 sync=14
+ft_counter_audit_checks=6 fail=1
+ft_counter_audit=FAIL

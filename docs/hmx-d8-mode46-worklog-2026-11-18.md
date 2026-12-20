@@ -7534,3 +7534,40 @@ Phase B de03978）。装置接触なし。
 ラベル: full-tile rev1 terminal `B3_R2_OPERAND_SUPPLY_BLOCKED`（不変）、
 `B3_R2_SYNC_UNPROVEN` は run 前ラベルのまま。C2 / D8 / N1 rev1–3 不変。
 `PROVEN` 禁止を維持。
+
+## §99 full-tile rev 2 の新規登録と Phase A（2026-12-20）
+
+Rev1 の `B3_R2_OPERAND_SUPPLY_BLOCKED` を受け、Vibe の rev2 指示書を
+登録。branch `codex/hmx-fulltile-rev2-20261220`（rev1 head `86727d8`）、
+**Mode 49 のまま schema `0x0C2A500A` / stamp `0x0C2A6007`**。
+装置接触なし。予算 1 build / 1 session / 1 attempt / 0 retry。
+
+- **handler diff は1行のみ**: `hmx_mode49_ft.h` の Alo+Whi restore 後の
+  `++midkernel_tiles; midkernel_tiles += 2;` から余分な `++midkernel_tiles;`
+  を削除し `midkernel_tiles += 2;` にした。Wlo +1 / Alo+Whi +2 = 3。
+  その他の handler 変更なし（`git diff 86727d8 -- hmx_mode49_ft.h` が
+  1 insertion/1 deletion）。
+- frozen data は byte 不変（cases/expected 両 header、boundary/allowed
+  serialized と CSV、policy-digests.csv 7 digest）。rev1 evidence 不変。
+  境界 P423/B523、digest 等も不変。rev1 の観測を政策へ反映しない。
+- **counter arithmetic audit を追加**: `scripts/audit_hmx_ft_counters.py`
+  が source の delta site を列挙。midkernel_tiles=3（++1, +=2）、
+  midkernel_vectors=48（16+32）、prologue_tiles=5、prologue_vectors=80
+  （5×16）、qurt_mem_syncht=14 = ++sync_count14。チェック6、fail0。
+  負の対照は rev1 handler source で `FAIL midkernel_tiles_delta_3`・
+  `midkernel_tiles=4`。記録 `audit-negative-counter.txt`。
+  当該 source 検査は wrapper の `audit.txt` にも含まれる。
+- rev1 disasm audit再実施 25 checks PASS、bias-set index 負対照
+  (`FAIL bias1_set_index_setbit_0`)も再実行。preflight 6 49 PASS、
+  bad 6 47/6 48 は exit90 gate未取得。
+- 独立 policy audit 20 checks PASS、host selftest35 PASS、
+  `ft_cpu=PASS`。`verify.ps1 -Profile Fast` **PASS**
+  (total242.4s, PASS10 FAIL0 SKIP21, host-fast-contract188.1s)。
+- build: skel 84,952 B sha256
+  `83f28b4407220676e45944a58d4fd02d50fb18a41e350b780457798b18847ba3`;
+  host 221,992 B sha256
+  `6cd77f739a9df5dabe90e6067bf7fb8e920f16fd3ee2a84860819ea23abe7cda`;
+  stub 不変。
+
+**Phase B（Vibe 前置検証）待ち。PASS を repo に記録するまで装置接触
+禁止。** 記録: `docs/evidence/fulltile-body-0x0C2A6007/README.md`。

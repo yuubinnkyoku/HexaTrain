@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RPC = ROOT / "host_tests" / "hmx_acc_residual_rpc"
-EV = ROOT / "docs" / "evidence" / "fulltile-body-0x0C2A6006"
+EV = ROOT / "docs" / "evidence" / "fulltile-body-0x0C2A6007"
 sys.path.insert(0, str(RPC))
 import hmx_c2_independent_classifier_test as h  # noqa: E402
 

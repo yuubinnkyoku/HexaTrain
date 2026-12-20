@@ -322,7 +322,7 @@ static int run_mode49_fulltile(uint8_t *base, int *results, int *metadata) {
 
   hmx_c2_pack_tile(act, (const uint16_t *)(const void *)st_alo);
   hmx_c2_pack_tile(wgt, (const uint16_t *)(const void *)st_whi);
-  ++midkernel_tiles; midkernel_tiles += 2;
+  midkernel_tiles += 2;
   midkernel_vectors += 32;
   qurt_mem_syncht(); ++sync_count;
 
