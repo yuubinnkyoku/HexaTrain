@@ -19,7 +19,7 @@ gate; the gate is the per-cell exact-double allowed set in
 | file | what |
 | --- | --- |
 | `skel.bin` | Mode49 object of record — **84,856 B**, sha256 `7e77438964104534ee13bef5501fb683c73c33643210a7d7caae423d8edbf2c5` |
-| `host.sha256` | host exe — **222,040 B**, sha256 `50f6de46623260d2c32acb0e64d7e5441672443fe5e72c919afa23beff502c54` |
+| `host.sha256` | host exe — **221,992 B**, sha256 `50f6de46623260d2c32acb0e64d7e5441672443fe5e72c919afa23beff502c54` |
 | `stub.sha256` | unchanged HLOS stub — 8,128 B, sha256 `045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1` |
 | `audit.txt` | Mode49 V81 disasm audit — 25 checks PASS |
 | `audit-negative-bias.txt` | one-text-mutation negative control: removes the bias-set `setbit`; audit FAIL |
@@ -58,3 +58,7 @@ boundary/candidate reconstruction, actual V81 object audit and
 positive/negative controls, preflight, hashes). **No device contact until
 Phase B PASS is recorded.** Budget: 1 build / 1 session / 1 attempt /
 0 retry; §0 gate project `hexatrain-fulltile-rev1`.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
+The host-size typo in this README is corrected to 221,992 B in that record
+commit; the sha256 was always correct.

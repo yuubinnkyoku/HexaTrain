@@ -7432,10 +7432,38 @@ Vibe の full-tile rev 1 指示書（§83.6 履行）を登録した。**新 Mod
   argument 6 47/48 absent。bad copies (6 48, 6 47) は exit90 gate未取得。
 - build 成果: skel 84,856B sha256
   `7e77438964104534ee13bef5501fb683c73c33643210a7d7caae423d8edbf2c5`;
-  host 222,040B sha256
+  host 221,992B sha256
   `50f6de46623260d2c32acb0e64d7e5441672443fe5e72c919afa23beff502c54`;
   stub 不変。
 - **Phase B（Vibe 前置検証）待ち。PASS を repo に記録するまで装置接触
   禁止。** 本ターンの装置接触・gate 取得はゼロ。
 
 記録: `docs/evidence/fulltile-body-0x0C2A6006/README.md`。
+
+## §96 full-tile rev 1 Phase B 前置検証 PASS を記録（2026-12-20）
+
+Vibe の full-tile rev1 Phase B：**PASS — 全項目**。対象 branch
+`codex/hmx-fulltile-rev1-20261220`、commit `913466e`（parent `401da92`、
+36 files +8051/−7）。装置接触なし。
+
+- 凍結 digest は二重経路一致（`policy-digests.csv` 7行）。独立の境界
+  政策再構築で serial digest・expected6配列（2048 cell）・counts
+  P423/B523、overlap226、P-only197、B-only297、recon2 P211/B283 が一致。
+- cell260 supersession を暗号学的に確認: 新 recon を旧値
+  (P27D4/B26BA) に戻した pack が凍結 plain/b3 digest と完全一致。
+  差分は cell260 の1件 + 既知 subnormal 2cell×2subcase の4件のみ。
+- disasm audit25 PASS、bias index 負対照 FAIL1、preflight PASS/旧args
+  exit90、independent negative control DETECTED、layout constants 等
+  すべて整合。skel `7e774389…`、stub、host `50f6de46…` 一致。
+- **README の host サイズ誤記 222,040 → 221,992 B を修正**（sha256 は
+  元から正しい）。worklog §95 の同表記も修正。host.sha256 は最初から
+  221,992 B を記録していた。
+- Vibe の「1文字差」8ファイルは記録側の転写欠落で、GitHub 実測の64文字
+  digest が正本。worktree clean + 内容検査 PASS で同一性は論証済み。
+  Phase E の本地 slots 実測は PC 復旧待ちの可能性を記録。
+
+記録: `docs/evidence/fulltile-body-0x0C2A6006/PREVALIDATION.md`。
+これで full-tile rev1 の唯一の session を実行可能。1 build / 1 session /
+1 attempt / 0 retry。§0 gate project `hexatrain-fulltile-rev1`、
+`--min-mem 1`、timeout なし。`B3_R2_SYNC_UNPROVEN` は run 前ラベルとして
+維持する。ラベル不変。
