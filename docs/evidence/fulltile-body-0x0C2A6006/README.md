@@ -1,7 +1,8 @@
 # fulltile-body-0x0C2A6006 — B3+R2 full-tile rev1 build / pre-run evidence
 
-Status (2026-12-20): **Phase A registration; no device contact for this
-registration.** Binding prereg:
+Status (2026-12-20): **Phase A registration + Phase B PASS record + the
+single run record. The run ended `B3_R2_OPERAND_SUPPLY_BLOCKED` (contract
+failure, no retry).** Binding prereg:
 [docs/hmx-v81-fulltile-device-prereg-rev1.md](../../hmx-v81-fulltile-device-prereg-rev1.md);
 contract:
 [docs/hmx-v81-fulltile-device-evidence-contract.md](../../hmx-v81-fulltile-device-evidence-contract.md).
@@ -62,3 +63,11 @@ Phase B PASS is recorded.** Budget: 1 build / 1 session / 1 attempt /
 **Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
 The host-size typo in this README is corrected to 221,992 B in that record
 commit; the sha256 was always correct.
+
+## Stop
+
+The one full-tile rev1 session was executed after Phase B PASS. It ended
+**`B3_R2_OPERAND_SUPPLY_BLOCKED`** at the contract `stream_counts` gate
+(`midkernel_tiles=4` reported vs registered 3; a DSH counter bookkeeping
+bug). **No numeric interpretation, no retry; budget consumed.** See
+[READINGS.md](READINGS.md). Phase E independent post-validation is pending.

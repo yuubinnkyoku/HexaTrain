@@ -467,6 +467,11 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
     independent20 / host selftest35 PASS、verify Fast PASS。
     **Phase B 待ち・装置未接触**。
     [fulltile-body-0x0C2A6006/README.md](evidence/fulltile-body-0x0C2A6006/README.md)。
+  - **full-tile rev1 Phase D 1 session → `B3_R2_OPERAND_SUPPLY_BLOCKED`。**
+    contract `stream_counts` gate (handler counter `midkernel_tiles=4`
+    vs 登録3; DSH bookkeeping bug)。no numeric interpretation / retry0。
+    `B3_R2_SYNC_UNPROVEN` は pre-run ラベルのまま。予算消費済み。
+    [fulltile-body-0x0C2A6006/READINGS.md](evidence/fulltile-body-0x0C2A6006/READINGS.md)。
   - evidence: [hmx-v81-d8-pack-misalignment-cause.md](hmx-v81-d8-pack-misalignment-cause.md) /
     [hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md](hmx-v81-cand-b-d8-device-prereg-rev3-proposal.md) /
     [hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md](hmx-v81-cand-b-d8-evidence-contract-rev3-proposal.md) /

@@ -7467,3 +7467,37 @@ Vibe の full-tile rev1 Phase B：**PASS — 全項目**。対象 branch
 1 attempt / 0 retry。§0 gate project `hexatrain-fulltile-rev1`、
 `--min-mem 1`、timeout なし。`B3_R2_SYNC_UNPROVEN` は run 前ラベルとして
 維持する。ラベル不変。
+
+## §97 full-tile rev 1 Phase D run — `B3_R2_OPERAND_SUPPLY_BLOCKED`（2026-12-20 12:44 JST）
+
+Phase B PASS 記録（§96、de03978）後、full-tile rev1 の唯一の session を
+実行した。**1 gate / 1 session / 1 identity / 1 body / retry 0**。
+
+**terminal class: `B3_R2_OPERAND_SUPPLY_BLOCKED`。数値解釈なし、再実行なし。**
+原因は DSH の Mode49 handler のカウンター算術ミス:
+`hmx_mode49_ft.h` で Wlo stream 後 `++midkernel_tiles` (1)、Alo+Whi
+restore 後 `++midkernel_tiles; midkernel_tiles += 2;` として 1+1+2=4 を
+報告。登録期待は 3。実際の3 transfer は行われたが、pre-registered
+contract gate `stream_counts` が fail-first のため、この run は数値
+解釈禁止。
+
+- 生 `ft_contract=FAIL first_bad=stream_counts`; `ft_stream
+  midkernel_tiles=4 midkernel_vectors=48 prologue_tiles=5
+  prologue_vectors=80 sync_count=14`。他に counts, identity, guards,
+  untouched, sentinel, address gate, operand_log, restore FNV, FNV は全部
+  合格表示。`ft_subcase`/`ft_numeric` は contract 失敗で observation
+  未計算のゼロ初期値（測定値ではない）。`ft_label=B3_R2_OPERAND_SUPPLY_BLOCKED`。
+- runner: `FT_BODY_RUN rc=8`, `FT_BODY_STOP body returned rc=8; budget no
+  retry`, `FT_BODY_SESSION_COMPLETE STOP_STATUS=1`、runner exit4。
+  `rpc_status=0`、capture=1、close/cleanup0、build_id 0x0c2a6006 MATCH、
+  deploy3 digest一致。device/RPC/gate/identity/build ではない。
+- gate ACQUIRE 12:44:38 JST → RELEASE 12:46:53 JST、pid1787。snapshot:
+  `HELD project=hexatrain-fulltile-rev1 pid=1787` / token / `MemAvailable=9 GB
+  (9999848 kB)`; `mem_available_kb=9914404`; run_utc start03:44:42Z end03:46:49Z.
+- **予算: build1 / gate1 / session1 / identity1 / body1 / retry0 — 全消費**。
+  NO retry。
+- `B3_R2_SYNC_UNPROVEN` は pre-run ラベルのまま（sync/supply gate の通過まで
+  至らず）。full-tile rev1 terminal = `B3_R2_OPERAND_SUPPLY_BLOCKED`。
+  他のラベル（C2, D8, N1 rev1–3）不変。
+
+記録: `docs/evidence/fulltile-body-0x0C2A6006/READINGS.md`。
