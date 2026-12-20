@@ -50,3 +50,7 @@ one-line handler diff, counter audit positive/negative, audit/preflight
 controls, build hashes). **No device contact until Phase B PASS is
 recorded.** Budget: 1 build / 1 session / 1 attempt / 0 retry; gate
 project `hexatrain-fulltile-rev2`.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
+The contract header comment's stale rev1 prereg path is corrected in the
+same Phase B record commit (documentation only).

@@ -7571,3 +7571,34 @@ Rev1 の `B3_R2_OPERAND_SUPPLY_BLOCKED` を受け、Vibe の rev2 指示書を
 
 **Phase B（Vibe 前置検証）待ち。PASS を repo に記録するまで装置接触
 禁止。** 記録: `docs/evidence/fulltile-body-0x0C2A6007/README.md`。
+
+## §100 full-tile rev 2 Phase B 前置検証 PASS を記録（2026-12-20）
+
+Vibe の full-tile rev2 Phase B：**PASS — 全項目**。対象 branch
+`codex/hmx-fulltile-rev2-20261220`、commit `28e7e8b`（parent `86727d8`、
+31 files +4316/−25）。装置接触なし。
+
+- GitHub head/push・parent・31 files 確認。6007 に run 系ファイルなし、
+  rev1 evidence6006（29 files）不変。
+- handler diff は `hmx_mode49_ft.h` の +1/−1 のみ:
+  `++midkernel_tiles; midkernel_tiles += 2;` → `midkernel_tiles += 2;`。
+- frozen data: cases/expected の blob SHA 同一、政策コピー5ファイル
+  6006 と byte同一、7 digest 一致。rev1 観測の政策反映なし。
+- counter 独立検査: tiles 3、vectors48、prologue5/80、sync14、
+  ++sync_count14、代入等なし。rev1 負対照は
+  `FAIL midkernel_tiles_delta_3` (tiles4)。disasm25 + counter6 PASS、
+  bias index 負対照も確認。
+- preflight PASS（L186 `6 49`）、bad47/48 exit90 gate未取得。
+- PC sha256: skel 84,952B `83f28b44…`、host 221,992B `6cd77f73…`、
+  stub 8,128B 不変。登録/runner と一致。
+- prereg rev2/contract rev2 の §0・政策不変・counter audits・判定木・
+  metadata差分・予算・PROVEN禁止 すべて要件適合。
+- 文書レベルの軽微修正: `hmx_ft_contract.h` 冒頭の Registration パスが
+  rev1 のままだったので rev2 へ修正（機能影響なし）。本記録 commit に
+  含めた。
+
+記録: `docs/evidence/fulltile-body-0x0C2A6007/PREVALIDATION.md`。
+これで full-tile rev2 の唯一の session を実行可能。§0 gate project
+`hexatrain-fulltile-rev2`、`--min-mem 1`、timeoutなし。
+1 build / 1 session / 1 attempt / 0 retry。`B3_R2_SYNC_UNPROVEN` は
+run前ラベルとして維持。

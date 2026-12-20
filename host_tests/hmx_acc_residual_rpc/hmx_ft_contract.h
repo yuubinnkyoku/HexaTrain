@@ -2,7 +2,7 @@
 // Copyright 2026 yuubinnkyoku
 //
 // Full-tile B3+R2 device trial (Mode 49, q=6), revision 2.
-// Registration: docs/hmx-v81-fulltile-device-prereg-rev1.md
+// Registration: docs/hmx-v81-fulltile-device-prereg-rev2.md
 //
 // Shared host/DSP contract for the two sequential full-tile subcases P then B.
 // The data and accumulation order are the frozen CPU-preregistered B3+R2
