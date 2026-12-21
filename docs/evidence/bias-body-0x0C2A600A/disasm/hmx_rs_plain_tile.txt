@@ -1,0 +1,164 @@
+
+build\d8skel\bias1-body-r1.so:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+00006c80 <hmx_rs_plain_tile>:
+    6c80: { 	r13 = r5
+    6c84:   	memd(r29+#-0x10) = r17:16; 	allocframe(#0x60) } 
+    6c88: { 	r9 = memw(r29+#0x70)
+    6c8c:   	r8 = memw(r29+#0x84) } 
+    6c90: { 	r2 = memw(r29+#0x6c); 	memw(r29+#0x24) = r2 } 
+    6c94: { 	r6 = memw(r29+#0x78); 	r7 = memw(r29+#0x74) } 
+    6c98: { 	r2 = memw(r29+#0x68); 	memw(r29+#0x18) = r2 } 
+    6c9c: { 	memd(r29+#0x50) = r19:18; 	memd(r29+#0x48) = r21:20 } 
+    6ca0: { 	memd(r29+#0x40) = r23:22
+    6ca4:   	memd(r29+#0x38) = r25:24 } 
+    6ca8: { 	memd(r29+#0x30) = r27:26
+    6cac:   	memw(r29+#0x14) = r4 } 
+    6cb0: { 	memw(r29+#0x20) = r3; 	memd(r29+#0x28) = r7:6 } 
+    6cb4: { 	memw(r29+#0x1c) = r2 } 
+    6cb8: { 	nop
+    6cbc:   	mxclracc.hf } 
+    6cc0: { 	p0 = cmp.gtu(r9,#0x1f)
+    6cc4:   	if (p0.new) r20 = #0x7ff
+    6cc8:   	if (!p0.new) jump:t 0x6ebc <hmx_rs_plain_tile+0x23c>
+    6ccc:   	memw(r8+#0x0) += #0x1 } 
+    6cd0: { 	immext(#0x83900)
+    6cd4:   	r17 = add(pc,##0x83930)
+    6cd8:   	r3:2 = memd(r29+#0x28)
+    6cdc:   	r14 = memw(r29+#0x80) } 
+    6ce0: { 	immext(#0x87300)
+    6ce4:   	r18 = add(pc,##0x87320)
+    6ce8:   	r28 = lsr(r9,#0x5)
+    6cec:   	r15 = memw(r29+#0x7c) } 
+    6cf0: { 	r11:10 = vaslw(r3:2,#0x5)
+    6cf4:   	p0 = and(p0,!p0)
+    6cf8:   	r16 = #0x0
+    6cfc:   	r19 = #0x77c } 
+    6d00: { 	r3 = addasl(r15,r16,#0x6)
+    6d04:   	r21 = asl(r16,#0x5)
+    6d08:   	r5:4 = combine(#0x0,r18) } 
+    6d0c: { 	loop1(0x6d10,#0x20) } 
+    6d10: { 	loop0(0x6d24,#0x20)
+    6d14:   	r2 = add(r5,r11) } 
+    6d18: { 	r6 = mpyi(r2,r9)
+    6d1c:   	r2 = r4 } 
+    6d20: { 	r6 = addasl(r3,r6,#0x1) } 
+    6d24: { 	r7 = memuh(r6++#0x2)
+    6d28:   	memh(r2++#0x2) = r7.new }  :endloop0
+    6d2c: { 	r5 = add(r5,#0x1)
+    6d30:   	r4 = add(r4,#0x40)
+    6d34:   	nop }  :endloop1
+    6d38: { 	p1 = or(p0,p0)
+    6d3c:   	r3 = r18
+    6d40:   	r6 = #0x0; 	r5 = #0x0 } 
+    6d44: { 	immext(#0x83080)
+    6d48:   	r22 = add(pc,##0x830bc)
+    6d4c:   	r2 = extractu(r6,#0x19,#0x6)
+    6d50:   	r4 = mux(p1,#0x2,#0x0) } 
+    6d54: { 	loop0(0x6d64,#0x20)
+    6d58:   	r4 |= asl(r2,#0x7)
+    6d5c:   	r2 = r3 } 
+    6d60: { 	r4 = add(r22,r4) } 
+    6d64: { 	r7 = memuh(r2++#0x2)
+    6d68:   	memh(r4++#0x4) = r7.new }  :endloop0
+    6d6c: { 	p1 = not(p1)
+    6d70:   	r3 = add(r3,#0x40)
+    6d74:   	r6 = add(r6,#0x20); 	r5 = add(r5,#1) } 
+    6d78: { 	p2 = cmp.eq(r5,#0x20)
+    6d7c:   	if (p2.new) r2 = add(r0,#0x0)
+    6d80:   	if (!p2.new) jump:t 0x6d44 <hmx_rs_plain_tile+0xc4> } 
+    6d84: { 	loop0(0x6d88,#0x10) } 
+    6d88: { 	v0 = vmem(r22++#0x1) } 
+    6d8c: { 	vmem(r2+#0x0) = v0 } 
+    6d90: { 	r2 = add(r2,#0x80)
+    6d94:   	nop }  :endloop0
+    6d98: { 	immext(#0x87240)
+    6d9c:   	r5 = add(pc,##0x87268)
+    6da0:   	r3 = addasl(r14,r21,#0x1)
+    6da4:   	r4 = #0x0 } 
+    6da8: { 	loop0(0x6dc0,#0x20)
+    6dac:   	r2 = add(r4,r10) } 
+    6db0: { 	r6 = mpyi(r2,r9)
+    6db4:   	r2 = r5 } 
+    6db8: { 	r6 = addasl(r3,r6,#0x1)
+    6dbc:   	nop } 
+    6dc0: { 	r7 = memuh(r6++#0x2)
+    6dc4:   	memh(r2++#0x2) = r7.new }  :endloop0
+    6dc8: { 	r4 = add(r4,#0x1)
+    6dcc:   	r5 = add(r5,#0x40) } 
+    6dd0: { 	p1 = cmp.eq(r4,#0x20)
+    6dd4:   	if (!p1.new) jump:t 0x6da8 <hmx_rs_plain_tile+0x128> } 
+    6dd8: { 	immext(#0x87200)
+    6ddc:   	r22 = add(pc,##0x87228)
+    6de0:   	r21 = #0x0; 	r23 = #0x0 } 
+    6de4: { 	r24 = asl(r23,#0x1)
+    6de8:   	r25 = r22
+    6dec:   	immext(#0x3c0)
+    6df0:   	r2 = and(r21,##0x3c0) } 
+    6df4: { 	r3 = add(r21,#0x20)
+    6df8:   	r2 = add(r2,r24)
+    6dfc:   	r27 = #0x0
+    6e00:   	r26 = memuh(r25++#0x2) } 
+    6e04: { 	r27 = or(r2,and(r27,#0x1))
+    6e08:   	immext(#0x3c0)
+    6e0c:   	r5 = and(r3,##0x3c0)
+    6e10:   	r4 = add(r21,#0x1) } 
+    6e14: { 	r3 = add(r3,#0x20)
+    6e18:   	r2 = add(r4,#0x1)
+    6e1c:   	r7 = add(r5,r24)
+    6e20:   	r6 = memuh(r25++#0x2) } 
+    6e24: { 	loop0(0x6e28,#0x1e) } 
+    6e28: { 	immext(#0x3c0)
+    6e2c:   	r12 = and(r3,##0x3c0)
+    6e30:   	r27:26 = combine(r4,r6)
+    6e34:   	memh(r17+r27<<#0x1) = r26 } 
+    6e38: { 	r27 = or(r7,and(r27,#0x1))
+    6e3c:   	r4 = r2
+    6e40:   	r3 = add(r3,#0x20)
+    6e44:   	r6 = memuh(r25++#0x2) } 
+    6e48: { 	r2 = add(r2,#0x1)
+    6e4c:   	r7 = add(r12,r24) }  :endloop0
+    6e50: { 	r5 = r4
+    6e54:   	r23 = add(r23,#0x1)
+    6e58:   	r22 = add(r22,#0x40)
+    6e5c:   	memh(r17+r27<<#0x1) = r26 } 
+    6e60: { 	r5 = or(r7,and(r5,#0x1))
+    6e64:   	p1 = cmp.eq(r23,#0x20) } 
+    6e68: { 	if (!p1) jump:nt 0x6de4 <hmx_rs_plain_tile+0x164>
+    6e6c:   	memh(r17+r5<<#0x1) = r6 } 
+    6e70: { 	loop0(0x6e78,#0x10)
+    6e74:   	r3:2 = combine(r17,r1) } 
+    6e78: { 	v1 = vmem(r3++#0x1) } 
+    6e7c: { 	vmem(r2+#0x0) = v1 } 
+    6e80: { 	r2 = add(r2,#0x80)
+    6e84:   	nop }  :endloop0
+    6e88: { 	syncht } 
+    6e8c: { 	memw(r8+#0x20) += #0x1 } 
+    6e90: { 	activation.hf = mxmem(r0,r19)
+    6e94:   	weight.hf = mxmem(r1,r20) } 
+    6e98: { 	r16 = add(r16,#0x1)
+    6e9c:   	memw(r8+#0x4) += #0x1 } 
+    6ea0: { 	p1 = cmp.gtu(r28,r16)
+    6ea4:   	if (!p1.new) jump:t 0x6eb4 <hmx_rs_plain_tile+0x234>
+    6ea8:   	memw(r8+#0x10) += #0x1 } 
+    6eac: { 	syncht } 
+    6eb0: { 	memw(r8+#0x20) += #0x1 } 
+    6eb4: { 	p1 = cmp.eq(r16,r28)
+    6eb8:   	if (!p1.new) jump:t 0x6d00 <hmx_rs_plain_tile+0x80> } 
+    6ebc: { 	r3 = r13
+    6ec0:   	r4 = memw(r29+#0x1c); 	r1:0 = memd(r29+#0x28) } 
+    6ec4: { 	r7:6 = vaslw(r1:0,#0x5)
+    6ec8:   	r0 = memw(r29+#0x24); 	r2 = memw(r29+#0x14) } 
+    6ecc: { 	r1 = memw(r29+#0x20); 	r5 = memw(r29+#0x18) } 
+    6ed0: { 	memw(r29+#0x8) = r6
+    6ed4:   	memw(r29+#0xc) = r8 } 
+    6ed8: { 	call 0x77c0 <hmx_rs_convert_and_read>
+    6edc:   	memw(r29+#0x0) = r9
+    6ee0:   	memw(r29+#0x4) = r7 } 
+    6ee4: { 	r17:16 = memd(r29+#0x58); 	r19:18 = memd(r29+#0x50) } 
+    6ee8: { 	r21:20 = memd(r29+#0x48); 	r23:22 = memd(r29+#0x40) } 
+    6eec: { 	r25:24 = memd(r29+#0x38)
+    6ef0:   	r27:26 = memd(r29+#0x30) } 
+    6ef4: { 	dealloc_return } 

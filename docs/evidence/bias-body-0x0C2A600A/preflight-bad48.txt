@@ -1,0 +1,8 @@
+bias_runner_preflight=FAIL
+bias_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 50
+bias_runner_preflight_match_count=0
+bias_runner_preflight_checked_line=
+bias_runner_preflight_old_mode_line=
+bias_runner_preflight_old_mode_line2=189:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 48" > "$F" 2>&1
+bias_runner_preflight_old_mode_line3=
+BIAS_BODY_STOP argument preflight failed; gate was not acquired

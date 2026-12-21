@@ -7932,3 +7932,46 @@ Vibe Phase E：**PASS — 全項目一致**。branch head `25c443d`。装置接�
   許容集合±1化（新規登録、post-hoc救済ではない） 等。本記録では未着手。
 
 記録: `docs/evidence/realshape-body-0x0C2A6009/POSTVALIDATION.md`。
+
+## §111 bias-1（段階② 系統 bias 測定・Mode 50 N=8シード）Phase A 登録（2026-12-22）
+
+所有者委任「あなたが決めて」により、realshape-2 terminal を受け入れ
+（rev3 再実行は不做）、**bias-1** を新規登録。branch
+`codex/hmx-bias-1-20261222`（realshape-2 Phase E head `962f978` から；
+指示の run commit `25c443d` の子）、**Mode50 / q6 / schema
+`0x0C2A500D` / stamp `0x0C2A600A`**。装置接触なし。予算1 build/1 gate/
+1 session/1 identity/1 body/0 retry。
+
+- **N=8 seeds** `0xE3C0117E5EEDF00D+i`。各 seed で realshape-1 と同じ
+  xorshift64 で 4096 pairs を生成（w then x、range4u−2、anchorなし）。
+  S1 は64×64全体。S0/S2/S3 は同 seed の先頭1024値の X0/W0 を使用。
+  S2/S3 の転置定義は realshape と同じ。全 114,688 policy slot、
+  344,064 result slot、metadata 688 words。
+- **per-cell allowed set は両側±1**に対転：全 B3 cell の out_recon 生
+  FP16 bits が r0±1 の3値。baselineは全非ゼロnormal。boundary-band
+  d≤0.25 は report-only（total 57,222, per sub 8,137/32,859/8,099/
+  8,127）。plain は G4 referenceのみ。
+- digests: boundary `0f277411…`、allowed `28d21a2b…`、oracle
+  `9cf77a9f…`、cases `f59ddae7…`、expected `b2164f7c…`。
+- **sync 再列挙**: S0 generic helper path に変更し 14→11、S1=78
+  (76+per-seed guard2)、S2/S3=11。1 seed 合計111、global init2、
+  **total_sync=890**、bias_loads=2。counts/ recon / mid / pro は
+  realshape-2 同等。
+- handler `hmx_mode50_bias.h` 新設。既存 `hmx_rs_plain_tile`/
+  `hmx_rs_b3_tile` を再利用し、per seed で S0 plain→b3→S1 plain→b3→
+  S2→S3。global VTCM+L2 guard 初期化の後、per seed で L2 guard
+  `vmem fill→syncht→echo→scalar refill×2→syncht`; GUARD_ECHO は
+  self read。result sentinel 344064一括・untouched zero。
+- CPU: bias CPU test9 PASS（allowed±1全cell、32 B3 mean最大
+  0.012537158<0.05、digest、S1 seed0==realshape1）。host selftest21 PASS。
+  bias counter audit36 PASS、bias disasm audit8 PASS。
+  旧 realshape counter 負対照2本は再実行FAIL。preflight exact6 50、
+  旧49/48/47なexit90。optionalのseed-loop1/operand固定 negativeは未実装。
+  `verify.ps1 -Profile Fast` PASS（final total471.2s）。
+- skel 548,408B sha256
+  `15ccf8248cf573bc938d037b920a54ba8d702568f38d2f2b2675f60e60e85e40`、
+  host1,607,848B sha
+  `689222814d00fd6f50d6fe0af0d56ae38b6f13a8d1083e63497a5e739bc31e03`。
+
+**Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
+記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。

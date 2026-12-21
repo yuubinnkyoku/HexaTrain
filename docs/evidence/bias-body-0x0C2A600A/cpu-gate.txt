@@ -1,0 +1,9 @@
+bias_cpu_max_abs_mean_ulp=0.012537158 worst_seed=1 worst_sub=2
+bias_cpu_means_abs_max=0.012537158
+bias_cpu_checks=9 fail=0
+bias_cpu=PASS
+bias_cpu_test=PASS
+bias_host_selftest_checks=21 fail=0
+bias_host_selftest=PASS
+bias_host_selftest=PASS (contract and bias G2/G3 classifier)
+bias_cpu=PASS

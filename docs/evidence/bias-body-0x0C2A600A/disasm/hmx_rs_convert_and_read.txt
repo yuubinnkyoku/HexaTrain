@@ -1,0 +1,73 @@
+
+build\d8skel\bias1-body-r1.so:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+000077c0 <hmx_rs_convert_and_read>:
+    77c0: { 	r12 = #0x1
+    77c4:   	memd(r29+#-0x10) = r17:16; 	allocframe(#0x8) } 
+    77c8: { 	r9 = memw(r29+#0x1c)
+    77cc:   	r7 = memw(r29+#0x14) } 
+    77d0: { 	r6 = memw(r29+#0x18)
+    77d4:   	r8 = memw(r29+#0x10) } 
+    77d8: { 	cvt.hf = acc(r12) } 
+    77dc: { 	r12 = #0x700
+    77e0:   	memw(r9+#0x8) += #0x1 } 
+    77e4: { 	mxmem(r0,r12) = cvt } 
+    77e8: { 	r13 = #0x1000
+    77ec:   	memw(r9+#0xc) += #0x1 } 
+    77f0: { 	cvt.hf = acc(r13) } 
+    77f4: { 	memw(r9+#0x8) += #0x1 } 
+    77f8: { 	mxmem(r1,r12) = cvt } 
+    77fc: { 	memw(r9+#0xc) += #0x1 } 
+    7800: { 	syncht } 
+    7804: { 	loop0(0x7820,#0x10)
+    7808:   	r13:12 = combine(r1,r0)
+    780c:   	r14 = r2
+    7810:   	memw(r9+#0x20) += #0x1 } 
+    7814: { 	nop
+    7818:   	nop
+    781c:   	nop } 
+    7820: { 	v0 = vmem(r12++#0x1) } 
+    7824: { 	v2.qf16 = vsub(v0.hf,v1.hf)
+    7828:   	v1.cur = vmem(r13++#0x1) } 
+    782c: { 	v3.hf = v2.qf16
+    7830:   	vmem(r14++#0x1) = v3.new }  :endloop0
+    7834: { 	memw(r9+#0x18) += #0x1 } 
+    7838: { 	memw(r9+#0x1c) += #0x10 } 
+    783c: { 	syncht } 
+    7840: { 	r3 = addasl(r3,r4,#0x2)
+    7844:   	p0 = and(p0,!p0)
+    7848:   	r4 = #0x0
+    784c:   	memw(r9+#0x20) += #0x1 } 
+    7850: { 	r12 = addasl(r3,r5,#0x3)
+    7854:   	r5 = addasl(r3,r5,#0x2)
+    7858:   	r9 = #0x0 } 
+    785c: { 	loop1(0x7860,#0x20) } 
+    7860: { 	r14 = extractu(r4,#0x19,#0x6)
+    7864:   	r11 = mux(p0,#0x2,#0x0)
+    7868:   	r15 = r6
+    786c:   	r13 = add(r9,r7) } 
+    7870: { 	loop0(0x78a0,#0x20)
+    7874:   	r15 += mpyi(r13,r8) } 
+    7878: { 	r11 |= asl(r14,#0x7)
+    787c:   	r13 = addasl(r3,r15,#0x2) } 
+    7880: { 	r14 = addasl(r12,r15,#0x2)
+    7884:   	r15 = addasl(r5,r15,#0x2)
+    7888:   	r28 = add(r2,r11)
+    788c:   	r10 = add(r1,r11) } 
+    7890: { 	r11 = add(r0,r11) } 
+    7894: { 	nop
+    7898:   	nop
+    789c:   	nop } 
+    78a0: { 	r16 = memuh(r11++#0x4)
+    78a4:   	memw(r13++#0x4) = r16.new } 
+    78a8: { 	r16 = memuh(r10++#0x4)
+    78ac:   	memw(r15++#0x4) = r16.new } 
+    78b0: { 	r16 = memuh(r28++#0x4)
+    78b4:   	memw(r14++#0x4) = r16.new }  :endloop0
+    78b8: { 	p0 = not(p0)
+    78bc:   	r9 = add(r9,#0x1)
+    78c0:   	r4 = add(r4,#0x20) }  :endloop1
+    78c4: { 	r17:16 = memd(r29+#0x0); 	dealloc_return } 
+		...

@@ -571,6 +571,16 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   段階②へ進むか、±1許容集合の rev3 新規登録か。
   [realshape-body-0x0C2A6009/POSTVALIDATION.md](evidence/realshape-body-0x0C2A6009/POSTVALIDATION.md)。
 
+- **bias-1（段階② 系統 bias・Mode50 N=8シード）Phase A 登録
+  （2026-12-22）。** realshape-2 terminal を受け入れ、rev3は不做。
+  branch `codex/hmx-bias-1-20261222`、schema `0x0C2A500D` / stamp
+  `0x0C2A600A`。seed base `0xE3C0117E5EEDF00D`+0..7、全S0–S3で同一
+  形状をN回。allowed set を **両側±1**（全B3 cell recon）、G3は
+  |mean|<0.05 ULP（CPU baseline max0.012537158）。sync per seed
+  S0 11/S1 78/S2 11/S3 11、init2、total890。CPU test9・host21・
+  counter36・disasm8 PASS、verify Fast PASS。**Phase B待ち・装置未接触**。
+  [bias-body-0x0C2A600A/README.md](evidence/bias-body-0x0C2A600A/README.md)。
+
 ## NOW — Active Queue【最大5件】
 
 1. **評価engine高速化**

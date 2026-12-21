@@ -1311,6 +1311,7 @@ static int hmx_vtcm_inside_image(const void *p);
 #include "hmx_mode49_ft.h"
 #include "hmx_rs_contract.h"
 #include "hmx_mode50_rs.h"
+#include "hmx_mode50_bias.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1394,10 +1395,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_FT_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
-  /* Mode 50 (realshape S0..S3) requires 43,008 result slots and 112 words. */
-  if (mode == HMX_RS_MODE &&
-      (resultsLen != HMX_RS_TOTAL_SLOTS ||
-       metadataLen != HMX_RS_METADATA_LEN)) {
+  /* Mode 50 (bias-1, N=8 seeds) requires 344,064 slots and 688 words. */
+  if (mode == HMX_BIAS_MODE &&
+      (resultsLen != HMX_BIAS_RESULT_SLOTS ||
+       metadataLen != HMX_BIAS_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
@@ -1423,8 +1424,8 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
       (q < HMX_FT_Q_FIRST || q > HMX_FT_Q_LAST)) {
     return HMX_ERR_ARG;
   }
-  if (mode == HMX_RS_MODE &&
-      (q < HMX_RS_Q_FIRST || q > HMX_RS_Q_LAST)) {
+  if (mode == HMX_BIAS_MODE &&
+      (q < HMX_BIAS_Q_FIRST || q > HMX_BIAS_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1736,13 +1737,12 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
               } else {
                 execution_error = s49;
               }
-            } else if (mode == HMX_RS_MODE) {
-              /* Realshape (mode 50): S0 positive control, then S1/S2/S3,
-               * each with plain then B3. */
-              const int s50 = run_mode50_realshape(vtcm, results, metadata);
+            } else if (mode == HMX_BIAS_MODE) {
+              /* Bias-1 (mode 50): N=8 seeds x S0..S3, plain then B3. */
+              const int s50 = run_mode50_bias(vtcm, results, metadata);
               if (s50 == 0) {
                 metadata[7] = 1;
-                metadata[8] = HMX_RS_TRIALS;
+                metadata[8] = HMX_BIAS_TRIALS;
               } else {
                 execution_error = s50;
               }
@@ -1865,8 +1865,8 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
       metadata[HMX_FT_META_CLEANUP] = cleanup_error;
       return 0;
     }
-    if (mode == HMX_RS_MODE && metadata[7] == 1) {
-      metadata[HMX_RS_META_CLEANUP] = cleanup_error;
+    if (mode == HMX_BIAS_MODE && metadata[7] == 1) {
+      metadata[HMX_BIAS_META_CLEANUP] = cleanup_error;
       return 0;
     }
 #if defined(HMX_D8_DIAG)

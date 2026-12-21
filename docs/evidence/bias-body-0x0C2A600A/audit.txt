@@ -1,0 +1,8 @@
+bias_disasm_audit_checks=8 fail=0
+bias_disasm_audit=PASS
+bias_counter_sub S0 plain=1 b3=1 k=1 mma=1/3 mid=3 pro=5 sync=11
+bias_counter_sub S1 plain=4 b3=4 k=2 mma=8/24 mid=24 pro=40 sync=78
+bias_counter_sub S2 plain=1 b3=1 k=1 mma=1/3 mid=3 pro=5 sync=11
+bias_counter_sub S3 plain=1 b3=1 k=1 mma=1/3 mid=3 pro=5 sync=11
+bias_counter_audit_checks=36 fail=0
+bias_counter_audit=PASS
