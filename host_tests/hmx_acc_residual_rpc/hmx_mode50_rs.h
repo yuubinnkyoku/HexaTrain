@@ -272,8 +272,6 @@ static int run_mode50_realshape(uint8_t *base, int *results, int *metadata) {
   metadata[HMX_RS_META_VTCM_GUARD] = tmp_ft[HMX_FT_META_VTCM_GUARD];
   metadata[HMX_RS_META_L2_GUARD] = tmp_ft[HMX_FT_META_L2_GUARD];
   metadata[HMX_RS_META_UNTOUCHED] = tmp_ft[HMX_FT_META_UNTOUCHED];
-  metadata[HMX_RS_META_GUARD_ECHO_VTCM] = tmp_ft[HMX_FT_META_GUARD_ECHO_VTCM];
-  metadata[HMX_RS_META_GUARD_ECHO_L2] = tmp_ft[HMX_FT_META_GUARD_ECHO_L2];
   metadata[HMX_RS_META_BIAS_LOADS] = 4;
   metadata[HMX_RS_META_RS_PAIR] = (int)HMX_RS_EXPECT_RS_PAIR;
   metadata[HMX_RS_META_BIAS_SETS] = (int)HMX_RS_EXPECT_BIAS_SETS;
@@ -364,6 +362,24 @@ static int run_mode50_realshape(uint8_t *base, int *results, int *metadata) {
   }
   hmx_c2_fill_vectors(l2_guard_lo, 1, HMX_RS_GUARD_SENTINEL);
   hmx_c2_fill_vectors(l2_guard_hi, 1, HMX_RS_GUARD_SENTINEL);
+  hmx_rs_sync(&c1);
+  {
+    const uint16_t vtcm_lo =
+        *(const volatile uint16_t *)(const void *)guard_lo;
+    const uint16_t vtcm_hi =
+        *(const volatile uint16_t *)(const void *)guard_hi;
+    const uint16_t l2_lo =
+        *(const volatile uint16_t *)(const void *)l2_guard_lo;
+    const uint16_t l2_hi =
+        *(const volatile uint16_t *)(const void *)l2_guard_hi;
+    metadata[HMX_RS_META_GUARD_ECHO_VTCM] =
+        (int)hmx_c2_pack_pair16(vtcm_lo, vtcm_hi);
+    metadata[HMX_RS_META_GUARD_ECHO_L2] =
+        (int)hmx_c2_pack_pair16(l2_lo, l2_hi);
+  }
+  hmx_c2_scalar_refill_guard(l2_guard_lo);
+  hmx_c2_scalar_refill_guard(l2_guard_hi);
+  hmx_rs_sync(&c1);
 
   /* ---- S1 plain: 2 x 2 output tiles, K=64 split into two k steps. */
   for (s = 0; s < 4; ++s) {

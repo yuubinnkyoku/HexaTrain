@@ -50,6 +50,15 @@ def main():
     ck(count(t["main"], "hmx_rs_plain_tile") == 3, "three_plain_call_sites")
     ck(count(t["main"], "hmx_rs_b3_tile") == 3, "three_b3_call_sites")
     ck(count(t["main"], "bias = mxmem2") == 2, "two_new_bias_loads")
+    ck(count(t["main"], "syncht") == 2,
+       "main_guard_protocol_straightline_syncht_2")
+    ck(count(t["main"], "memuh") == 6,
+       "main_echo_memuh_4_plus_existing_2")
+    loop20 = re.findall(r"loop0\([^\n]*#0x20\)[\s\S]*?:endloop0",
+                        t["main"])
+    ck(len(loop20) == 4, "four_loop20_blocks_two_bias_two_refill")
+    ck(count(t["main"], "0x5a5a5a5a") == 2,
+       "two_scalar_refill_loops_32x_memw_5a5a5a5a")
     # The second new bias load must be preceded by a setbit(...,#0x0).  This
     # is the N1 rev3 set-index-one gate, separate from the old S0 call.
     bl = [i for i, line in enumerate(t["main"].splitlines())
@@ -95,8 +104,8 @@ def main():
     st = sum(count(t[k], "= cvt") for k in t)
     vs = sum(count(t[k], "vsub(") for k in t)
     sy = sum(count(t[k], "syncht") for k in t)
-    ck((mx, mma, cv, st, vs, sy) == (4, 8, 6, 6, 3, 24),
-       "combined_static_templates_4_8_6_6_3_24")
+    ck((mx, mma, cv, st, vs, sy) == (4, 8, 6, 6, 3, 26),
+       "combined_static_templates_4_8_6_6_3_26")
     # Bias-set bit index in main and old path.
     ck(t["main"].count("setbit(") >= 1, "setbit_present")
     # Source docs constants used for operand log are present in host contract;

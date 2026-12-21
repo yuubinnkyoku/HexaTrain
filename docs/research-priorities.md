@@ -547,6 +547,17 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`。
   [realshape-body-0x0C2A6008/POSTVALIDATION.md](evidence/realshape-body-0x0C2A6008/POSTVALIDATION.md)。
 
+- **realshape stage1 rev2 を修正登録（2026-12-21）。** branch
+  `codex/hmx-realshape-2-20261221`（fcb578e から）、Mode50 のまま
+  schema `0x0C2A500C` / stamp `0x0C2A6009`。新 L2 guard に
+  `vmem fill → syncht → self echo → scalar 32×memw refill ×2 → syncht`
+  を追加（`hmx_c2_scalar_refill_guard`、GUARD_ECHO は Mode50 自身の
+  read に）。S1 sync 76→78・total112→114、policy/frozen data は byte
+  不変。disasm17・counter37（new guard rule）・independent25・host30
+  PASS、refill削除負対照 FAIL、旧3負対照 FAIL、verify Fast PASS。
+  **Phase B 待ち・装置未接触**。
+  [realshape-body-0x0C2A6009/README.md](evidence/realshape-body-0x0C2A6009/README.md)。
+
 ## NOW — Active Queue【最大5件】
 
 1. **評価engine高速化**

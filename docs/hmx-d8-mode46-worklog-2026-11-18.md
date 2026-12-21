@@ -7806,3 +7806,42 @@ Vibe Phase E：**PASS（失敗evidence・分類の正当性・原因調査）**�
   `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`。数値の問いは持ち越し。
 
 記録: `docs/evidence/realshape-body-0x0C2A6008/POSTVALIDATION.md`。
+
+## §107 realshape stage 1 rev 2（Mode 50）Phase A 登録（2026-12-21）
+
+realshape-1 の L2 guard 初期化プロトコル欠落を受けた修正再登録。
+branch `codex/hmx-realshape-2-20261221`（`fcb578e` から）、Mode50/q6 不変、
+**schema `0x0C2A500C` / stamp `0x0C2A6009`**。装置接触なし。予算
+1 build / 1 gate / 1 session / 1 identity / 1 body / 0 retry。
+
+- handler の最小修正: 新 `hmx_rs_l2_arena` guard の vmem fill 2本の後
+  **syncht→自己 echo（VTCM/L2 の guard 4語を volatile memuh）→
+  `hmx_c2_scalar_refill_guard`×2（32×memw 0x5A5A5A5A）→syncht** を追加。
+  `GUARD_ECHO_*` の tmp_ft コピーを廃止し Mode50 自身の read に差替え。
+  VTCM guard の再fillなし。その他 handler 変更なし。
+- sync 再列挙: 新 syncht2本は c1(S1) に帰属。**S1 76→78、total112→114**
+  （S0=14,S2/S3=11 不変）。contract期待値・selftest・counter audit を
+  78/114 に更新。`hmx_rs_sync(&c1)` straight-line 2本の loop-aware 規則追加。
+- frozen data byte不変（realshape-1 6008からのコピー、非再生成）:
+  cases/expected、oracle、boundary/allowed CSV+serialized、policy-digests。
+  四 policy base・14,336 policy slots・43,008 results・boundary counts・
+  CPU ratio・threshold1.80/worsened0 すベて不変。S0=rev2 一致も不変。
+  CRLF/LF の既存規約も継続。
+- 監査: disasm17 checks PASS（main syncht=2、echo memuh6（新規4 +
+  既存2）、#0x20 loop4中2本に0x5A5A5A5A、combined templates
+  4/8/6/6/3/26）。**新規負対照** refill 2呼び出し削除 object
+  (`realshape-body-r2-negrefill.so`) で FAIL
+  （`four_loop20_blocks_two_bias_two_refill` /
+  `two_scalar_refill_loops_32x_memw_5a5a5a5a`, audit-negative-refill.txt）。
+  旧3負対照も再実行 FAIL。counter audit37 PASS、independent25 PASS、
+  host selftest30 PASS、`rs_cpu=PASS`、`verify.ps1 -Profile Fast` PASS
+  （final total360.2s, PASS=10 FAIL=0）。
+- preflight exact `6 50` 1回・旧 6 49/48/47 bad copyはexit90。
+  skel138,648B sha256
+  `15cd9bea9806c623c40a1b9e7fa6679cee219c57a740559622787ef73e76a83c`、
+  host504,952B sha256
+  `05793e81f47a2c4bdb60804d1355023049778c2e97240a2607a376ae14d76b68`、
+  stub不変。
+
+**Phase B（Vibe 前置検証）待ち。PASSをrepoに記録するまで装置接触禁止。**
+記録: `docs/evidence/realshape-body-0x0C2A6009/README.md`。

@@ -1,0 +1,149 @@
+                  U HAP_power_set
+                  U _Geterrno
+                  w __cxa_finalize
+                  U __register_frame_info_bases
+                  U calloc
+                  w compute_resource_acquire
+                  w compute_resource_attr_get_vtcm_ptr
+                  w compute_resource_attr_init
+                  w compute_resource_attr_init_v2
+                  w compute_resource_attr_set_hmx_param
+                  w compute_resource_attr_set_vtcm_param
+                  w compute_resource_hmx_lock2
+                  w compute_resource_hmx_unlock2
+                  w compute_resource_release
+                  U feraiseexcept
+                  U free
+                  U memcpy
+                  U memset
+00000fc0 0000006c T _init
+00001180 00000000 T __cxa_finalize_stub
+000011a8 00000000 T __dso_handle
+000011c0 0000003c T hexatrain_hmx_acc_residual_open
+00001200 0000002c T hexatrain_hmx_acc_residual_close
+00001230 00000864 T hexatrain_hmx_acc_residual_run
+00001aa0 00000068 t HAP_compute_res_attr_init
+00001b08 000004fc t run_mode43_one_trial
+00002010 00000104 t run_mode44_one_trial
+00002120 00000544 t run_mode45_one_trial
+00002670 000004b8 t run_mode46_d8_one_trial
+00002b30 000005fc t run_mode47_c2_one_trial
+00003130 000007b8 t run_mode48_n1_batch
+000038e8 00000a90 t run_mode49_fulltile
+00004378 00000b84 t run_mode50_realshape
+00004f00 000010e4 t run_one
+00005ff0 0000024c t double_to_fp16
+00006240 00000044 t mode45_fnv1a
+00006288 00000500 t build_d8_operands
+00006788 00000080 t e3c1_split_lo
+00006808 00000018 t d8_pack_tile
+00006820 00000480 t hmx_c2_build_operands
+00006ca0 00000018 t hmx_c2_pack_tile
+00006cc0 00000064 t hmx_ft_load_act
+00006d30 00000084 t hmx_ft_load_wgt
+00006dc0 00000278 t hmx_rs_plain_tile
+00007038 000006d0 t hmx_rs_b3_tile
+00007710 00000118 t hmx_rs_convert_and_read
+00007830 00000260 T hexatrain_hmx_acc_residual_skel_handle_invoke
+00007a90 00000050 T floor
+00007ae0 00000134 T fmod
+00007c14 00000024 T frexp
+00007c38 00000044 T ldexp
+00007c7c 00000130 T _Dint
+00007db0 00000138 T _Dnorm
+00007ee8 00000288 T _Dscale
+00008170 00000010 T _Dsign
+00008180 00000074 T _Dtest
+000081f4 00000094 T _Dunscale
+00008290 0000003c T _Feraise
+000082e0 0000006c T __hexagon_memcpy_likely_aligned_min32bytes_mult8bytes
+000082e0 0000006c T __qdsp_memcpy_likely_aligned_min32bytes_mult8bytes
+00008360 00000038 T __hexagon_memcpy_dwloop
+000083a0 00000010 T __hexagon_memcpy_vec_scalar
+000083c0 00000328 T __hexagon_divdf3
+000083c0 00000328 T __hexagon_fast2_divdf3
+000083c0 00000328 T __hexagon_fast_divdf3
+000083c0 00000328 T __qdsp_divdf3
+00008700 000000f4 T __hexagon_vec_memcpy
+000087f4 0000001c T qurt_hvx_lock
+00008810 00000014 T qurt_hvx_unlock
+00008824 00000034 T qurt_hvx_try_lock
+00008858 00000014 T qurt_hvx_get_mode
+0000886c 00000014 T qurt_hvx_get_units
+00008880 00000020 T qurt_hvx_reserve
+000088a0 0000000c T qurt_hvx_cancel_reserve
+000088ac 00000008 T qurt_hvx_cancel_reserve_with_asid
+000088b4 00000008 T qurt_hvx_release_hvx_with_asid
+000088bc 0000000c T qurt_hvx_get_lock_val
+000088c8 00000018 T qurt_hvx_dump_set
+000088e0 00000004 T qurt_hvx_suspend
+000088e4 00000004 T qurt_hvx_resume
+000088e8 00000018 T qurt_hvx_dump_reset
+00008900 00000018 T qurt_system_hvx_regs_get_size
+00008918 0000000c T qurt_hvx_set
+00008924 000001ac T qurt_hvx_savedump
+00008ae0 00000044 T _fini
+00008c58 00003800 r hmx_n1_a
+0000c458 00003800 r hmx_n1_w
+0000fc58 00000800 r hmx_ft_a_plain
+00010458 00000800 r hmx_ft_ahi
+00010c58 00000800 r hmx_ft_alo
+00011458 00000800 r hmx_ft_w_plain
+00011c58 00000800 r hmx_ft_whi
+00012458 00000800 r hmx_ft_wlo
+00012c58 00002000 r hmx_rs_s1_ahi
+00014c58 00002000 r hmx_rs_s1_whi
+00016c58 00002000 r hmx_rs_s1_alo
+00018c58 00002000 r hmx_rs_s1_wlo
+0001ac58 00000800 r hmx_rs_s2_ahi
+0001b458 00000800 r hmx_rs_s2_whi
+0001bc58 00000800 r hmx_rs_s2_wlo
+0001c458 00000800 r hmx_rs_s3_ahi
+0001cc58 00000800 r hmx_rs_s3_whi
+0001d458 00000800 r hmx_rs_s3_alo
+0001dc58 00000800 r hmx_rs_s3_wlo
+0001e4a8 00000010 r .Lswitch.table.run_mode46_d8_one_trial
+0001e4b8 00000010 r .Lswitch.table.run_one.9
+0001e4c8 00000006 r methodStringsArrays
+0001e4d0 00000014 r methodStrings
+0001e4e8 0000002e r strings
+0001e518 00000010 r types
+0001e528 00000020 r _Dint.mask
+0001e548 00000010 r _Dint.sub
+0001e560 00000000 r __EH_FRAME_BEGIN__
+0001e560 00000000 r __EH_FRAME_END__
+0001f098 0000000c d methodArrays
+0001f0a4 0000001c D hexatrain_hmx_acc_residual_slim
+0001f0c0 00000054 d methods
+0001f118 0000001c d parameterArrays
+0001f138 00000050 d parameters
+0001f188 00000004 D hexatrain_hmx_acc_residual_skel_handle_invoke_qaic_version
+0001f190 00000068 D hexatrain_hmx_acc_residual_skel_handle_invoke_uri
+0001f1f8 00000010 D _Denorm
+0001f208 00000010 D _Eps
+0001f218 00000010 D _Hugeval
+0001f228 00000010 D _Inf
+0001f238 00000010 D _Nan
+0001f248 00000010 D _Snan
+0001f258 00000010 D _Rteps
+0001f268 00000008 D _Xbig
+0001f270 00000000 d __CTOR_LIST__
+0001f274 00000000 D __CTOR_END__
+0001f278 00000000 D __DTOR_LIST__
+0001f280 00000000 d __DTOR_END__
+0001f2b8 00000000 d _GLOBAL_OFFSET_TABLE_
+0001f380 00000004 b hexatrain_hmx_acc_residual_run.power_client
+0001f388 00002000 b e3c1_w
+00021388 00002000 b e3c1_x
+00023400 00000800 b build_d8_operands.ahi_local
+00023c00 00000800 b build_d8_operands.alo_local
+00024400 00000800 b build_d8_operands.whi_local
+00024c00 00000800 b build_d8_operands.wlo_local
+00025400 00000a00 b hmx_c2_l2_arena
+00025e00 00000800 b hmx_c2_act_local
+00026600 00000800 b hmx_c2_wgt_local
+00026e00 00001900 b hmx_ft_l2_arena
+00028700 00001900 b hmx_rs_l2_arena
+0002a000 00000800 b hmx_rs_tile
+0002a800 00000008 B _Zero
+0002a809 00000000 A __end

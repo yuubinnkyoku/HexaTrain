@@ -1,14 +1,14 @@
 #!/bin/bash
-# B3+R2 realshape stage 1 (Mode 50, revision 1) — stamp 0x0C2A6008.
+# B3+R2 realshape stage 1 (Mode 50, revision 1) — stamp 0x0C2A6009.
 #
-# Binding pre-registration: docs/hmx-v81-realshape-device-prereg-1.md (rev2).
+# Binding pre-registration: docs/hmx-v81-realshape-device-prereg-2.md (rev2).
 # One gate acquisition, one session, one identity call, ONE body run, retry 0.
 # All adb calls use -s "$EP". The gate is started with NPU_ADB_SERIAL (the
 # §3a endpoint-selection convention); no adb call is made outside the gate.
 #
 # Invocation (after Phase B PASS and with standing approval in force):
 #
-#   bash scripts/run_realshape_body.sh > docs/evidence/realshape-body-0x0C2A6008/session.txt 2>&1
+#   bash scripts/run_realshape_body.sh > docs/evidence/realshape-body-0x0C2A6009/session.txt 2>&1
 #
 # Revision 1: the script first performs the mechanical argument self-check
 # WITHOUT acquiring the gate.  Only on PASS does it call gate.sh (project
@@ -22,17 +22,17 @@ export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WT="$(cd "$SCRIPT_DIR/.." && pwd -W 2>/dev/null || pwd)"
-STAMP="0x0C2A6008"
-SKEL="$WT/build/d8skel/realshape-body-r1.so"
+STAMP="0x0C2A6009"
+SKEL="$WT/build/d8skel/realshape-body-r2.so"
 HOSTEXE="$WT/build/n1host/hexatrain_hmx_acc_residual_test"
 STUB="$WT/build/n1host/libhexatrain_hmx_acc_residual.so"
-EXPECT_SHA="05717ea366521ead391de5bfe431ba900beea20d1db3ceac8af005d8ec212a11"
-EXPECT_HOST_SHA="5a121b3f50591ec61aa8411f96aca3d210f5d5615758fd758a570f030889513e"
+EXPECT_SHA="15cd9bea9806c623c40a1b9e7fa6679cee219c57a740559622787ef73e76a83c"
+EXPECT_HOST_SHA="05793e81f47a2c4bdb60804d1355023049778c2e97240a2607a376ae14d76b68"
 EXPECT_STUB_SHA="045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1"
 EVID="$WT/docs/evidence/realshape-body-$STAMP"
-DEVDIR="/data/local/tmp/rs1"
+DEVDIR="/data/local/tmp/rs2"
 DEV_EVID="$DEVDIR/evidence/realshape-body-$STAMP"
-PROJECT="hexatrain-realshape-1"
+PROJECT="hexatrain-realshape-2"
 TARGET_SERIAL="${NPU_ADB_SERIAL:-}"
 
 # Revision 1 pre-gate self-check (N1/full-tile argument checks retained).

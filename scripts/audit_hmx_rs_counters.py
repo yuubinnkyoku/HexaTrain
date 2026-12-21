@@ -40,6 +40,7 @@ def main():
         plain_calls[1] = 5
         b3_calls[1] = 5
     extra_plus = 0 if args.negative != "extra-plus" else 1
+    guard_sync = src.count("hmx_rs_sync(&c1)")
 
     # Static shape signals from the actual source.
     check = 0
@@ -61,6 +62,7 @@ def main():
     ck("++c->mma_plain" in src and "++c->mma_b3" in src,
        "plain_and_b3_mma_sites")
     ck("hmx_rs_sync(c)" in src, "sync_helper_present")
+    ck(guard_sync == 2, "guard_protocol_straightline_sync2")
 
     comp = []
     for s in range(4):
@@ -78,6 +80,8 @@ def main():
         pro_tiles = bc * 5 * k
         pro_vec = pro_tiles * 16
         sync = pc * (2 * k + 1) + bc * (6 * k + 2)
+        if s == 1:
+            sync += guard_sync
         # rev1-style extra ++: one extra increment per B3 k-step.
         mid_tiles += extra_plus * bc * k
         mid_vec += extra_plus * bc * k * 16

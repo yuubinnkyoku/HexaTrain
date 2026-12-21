@@ -1,0 +1,5 @@
+FAIL four_loop20_blocks_two_bias_two_refill
+FAIL two_scalar_refill_loops_32x_memw_5a5a5a5a
+rs_disasm_audit_static mxclracc=4 mma=8 cvt=6 store=6 vsub=3 syncht=26
+rs_disasm_audit_checks=17 fail=2
+rs_disasm_audit=FAIL

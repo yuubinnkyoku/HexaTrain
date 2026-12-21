@@ -1,0 +1,10 @@
+rs_counter_sub S0 plain_calls=0 b3_calls=0 ksteps=1 plain_mma=1 b3_mma=3 mid_tiles=3 prologue_tiles=5 sync=14
+FAIL midkernel_counts_S1
+rs_counter_sub S1 plain_calls=4 b3_calls=4 ksteps=2 plain_mma=8 b3_mma=24 mid_tiles=32 prologue_tiles=40 sync=78
+FAIL midkernel_counts_S2
+rs_counter_sub S2 plain_calls=1 b3_calls=1 ksteps=1 plain_mma=1 b3_mma=3 mid_tiles=4 prologue_tiles=5 sync=11
+FAIL midkernel_counts_S3
+rs_counter_sub S3 plain_calls=1 b3_calls=1 ksteps=1 plain_mma=1 b3_mma=3 mid_tiles=4 prologue_tiles=5 sync=11
+rs_counter_audit_checks=37 fail=3
+rs_counter_audit=FAIL
+rs_counter_negative=extra-plus

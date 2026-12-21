@@ -17,7 +17,7 @@
 #define HMX_RS_Q 6
 #define HMX_RS_Q_FIRST 6
 #define HMX_RS_Q_LAST 6
-#define HMX_RS_SCHEMA 0x0C2A500Bu
+#define HMX_RS_SCHEMA 0x0C2A500Cu
 #define HMX_RS_TRIALS 1
 
 #define HMX_RS_SUBCASES 4
@@ -91,8 +91,8 @@ static const int HMX_RS_EXPECT_MID_TILES[4] = {3, 24, 3, 3};
 static const int HMX_RS_EXPECT_MID_VECTORS[4] = {48, 384, 48, 48};
 static const int HMX_RS_EXPECT_PRO_TILES[4] = {5, 40, 5, 5};
 static const int HMX_RS_EXPECT_PRO_VECTORS[4] = {80, 640, 80, 80};
-static const int HMX_RS_EXPECT_SYNC[4] = {14, 76, 11, 11};
-static const int HMX_RS_EXPECT_TOTAL_SYNC = 112;
+static const int HMX_RS_EXPECT_SYNC[4] = {14, 78, 11, 11};
+static const int HMX_RS_EXPECT_TOTAL_SYNC = 114;
 static const unsigned int HMX_RS_EXPECT_FNV[4][4] = {
     /* ahi, alo, whi, wlo */
     {0xC6231266u, 0x3B2D22D2u, 0x8B88609Fu, 0xA66AF695u},

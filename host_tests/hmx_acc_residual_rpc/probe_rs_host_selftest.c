@@ -98,7 +98,7 @@ static void fill_base(void) {
 
 static const char *label_now(void) {
   hmx_rs_contract_t c = hmx_rs_contract_check(
-      meta, HMX_RS_METADATA_LEN, HMX_RS_Q, 0x0C2A6008u);
+      meta, HMX_RS_METADATA_LEN, HMX_RS_Q, 0x0C2A6009u);
   hmx_rs_observation_t o;
   if (!c.all_ok) return hmx_rs_contract_failure_class(&c);
   hmx_rs_observe_host(slots, &o);
@@ -106,7 +106,7 @@ static const char *label_now(void) {
 }
 
 int main(void) {
-  const unsigned build_id = 0x0C2A6008u;
+  const unsigned build_id = 0x0C2A6009u;
   hmx_rs_contract_t c;
   hmx_rs_observation_t o;
   int t[HMX_RS_METADATA_LEN];
@@ -118,14 +118,16 @@ int main(void) {
   check(strcmp(c.first_bad, "ok") == 0, "nominal_first_bad_ok");
   check(HMX_RS_TOTAL_SLOTS == 43008 && HMX_RS_METADATA_LEN == 112,
         "shape_43008_112");
-  check(HMX_RS_SCHEMA == 0x0C2A500Bu && HMX_RS_MODE == 50, "schema_mode");
+  check(HMX_RS_SCHEMA == 0x0C2A500Cu && HMX_RS_MODE == 50, "schema_mode");
+  check(HMX_RS_EXPECT_SYNC[1] == 78 && HMX_RS_EXPECT_TOTAL_SYNC == 114,
+        "guard_protocol_sync78_total114");
 
 #define MUT(idx, val, tag) do { \
     memcpy(t, meta, sizeof(t)); t[(idx)] = (val); \
     c = hmx_rs_contract_check(t, HMX_RS_METADATA_LEN, HMX_RS_Q, build_id); \
     check(!c.all_ok, (tag)); \
   } while (0)
-  MUT(HMX_RS_META_TOTAL_SYNC, 111, "reject_total_sync");
+  MUT(HMX_RS_META_TOTAL_SYNC, 113, "reject_total_sync");
   MUT(HMX_RS_SUB_META(1, HMX_RS_SUB_MID_TILES), 23, "reject_sub1_stream");
   MUT(HMX_RS_SUB_META(2, HMX_RS_SUB_COUNTS_TOTAL), 0, "reject_sub2_counts");
   MUT(HMX_RS_SUB_META(3, HMX_RS_SUB_FNV_ALO), 0, "reject_sub3_fnv");

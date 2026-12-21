@@ -1,5 +1,5 @@
 param(
-    [string]$ObjectPath = "build\d8skel\realshape-body-r1.so",
+    [string]$ObjectPath = "build\d8skel\realshape-body-r2.so",
     [string]$OutDirectory = "build\rsdisasm",
     [string]$Source = "host_tests\hmx_acc_residual_rpc\hmx_mode50_rs.h"
 )
