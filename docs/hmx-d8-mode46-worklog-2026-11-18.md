@@ -7875,3 +7875,37 @@ Vibe の Phase B：**PASS — blocking なし**。branch
 これで realshape-2 の唯一の session を実行可能。§0 gate project
 `hexatrain-realshape-2`、`--min-mem 1`、timeoutなし。
 1 build/1 gate/1 session/1 identity/1 body/0 retry。
+
+## §109 realshape stage 1 rev 2 Phase D run — `B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET`
+
+Phase B PASS 記録（§108、f69fbea）後、realshape-2 の唯一の session を
+実行。**1 gate /1 session /1 identity /1 body /retry0。**
+
+- `rs_contract=PASS first_bad=ok`、**guard protocol は成功**
+  (`rs_guards vtcm=0x3 l2=0x3`、`rs_guard_echo` 両方0x5a5a5a5a =
+  Mode50 自身の read)。`rs_restore match1 total_sync114`、各 sub OK。
+- contract 後に per-cell allowed-set gate が **S1 B3 cell2942 (s45,o62)**
+  を out-of-set と判定。観測 out_pos=0x5B84、out_neg=0、out_recon=0x5B84
+  に対し、allowed baseline p0=0x5B85、alt p1=0x5B86（recon r0=0x5B85,
+  r1=0x5B86）。**実測は baseline より −1 ULP**で既登録の片側+1許容外。
+  d=2.1006912e-05 ULP。out-of-set cells1/slots2 (pos,recon)、
+  nonboundary0、other_bad1 は同じ境界 cell（別件ではない）。
+- per-sub: S0 SUPPORTED (alt in-set cell260のみ: 0x27D5→0x27D6;
+  boundary_exact945)、S1 BOUNDARY_DEVIATION_OUT_OF_SET、S2/S3 SUPPORTED。
+  global terminal は最悪 per-sub の
+  **`B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET`**。
+  S1 numeric raw ratio1.861274282（worsened0）だが boundary で
+  terminal。no post-hoc expansion。
+- 観測 numeric（raw）: S0 1.845322610 / S1 1.861274282 /
+  S2 1.817747597 / S3 1.867582060。全 nonboundary exact、both0、
+  subnormal0。S0/S2/S3 per-sub SUPPORTED。
+- 再現性観察: body-slots.csv (sha d57d4204…) は realshape-1 と byte
+  完全同一（非拘束）。realshape-1 も実 data は同じだった。
+- gate ACQUIRE02:21:29JST→RELEASE02:21:52JST pid511、snapshot
+  MemAvailable6GB(7265356kB)、run 02:21:31→02:21:51JST、stop_status0、
+  runner exit0、host rc0。**予算全消費・retry0。**
+- ラベル: terminal 確定は上記、pre-run `B3_R2_REALSHAPE_SYNC_UNPROVEN`
+  は通過。history labels (full-tile rev1/rev2, C2,D8,N1 rev1–3,
+  realshape-1 HOST_CONTRACT_FAILED)不変。PROVEN 禁止。
+
+記録: `docs/evidence/realshape-body-0x0C2A6009/READINGS.md`。

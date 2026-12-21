@@ -1,0 +1,4 @@
+== NPU gate status 2026-12-22 02:21:48 ==
+lock:   HELD project=hexatrain-realshape-2 pid=511 since=2026-12-22 02:21:28 age=0s src=heartbeat
+token:  hexatrain-realshape-2 pid=511 at=2026-12-22 02:21:28
+mem:    MemAvailable=6 GB (7265356 kB)

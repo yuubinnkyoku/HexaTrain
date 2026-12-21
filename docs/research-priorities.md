@@ -557,6 +557,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   PASS、refill削除負対照 FAIL、旧3負対照 FAIL、verify Fast PASS。
   **Phase B 待ち・装置未接触**。
   [realshape-body-0x0C2A6009/README.md](evidence/realshape-body-0x0C2A6009/README.md)。
+- **realshape-2 Phase D → `B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET`。**
+  contract PASS（guard修復 success、L2=3、sync114）、S1 B3 cell2942
+  (s45,o62) が out-of-set: pos/recon 0x5B84 vs allowed 0x5B85(+0x5B86)、
+  baseline−1ULP d=2.1e-5。S0/S2/S3 SUPPORTED、S1 boundary out-of-set で
+  global terminal。budget全消費・retry0。post-hoc拡大なし。
+  [realshape-body-0x0C2A6009/READINGS.md](evidence/realshape-body-0x0C2A6009/READINGS.md)。
 
 ## NOW — Active Queue【最大5件】
 

@@ -1,0 +1,2 @@
+[2026-12-22 02:21:29] ACQUIRE project=hexatrain-realshape-2 pid=511 ownerid=511.1797873688
+[2026-12-22 02:21:52] RELEASE project=hexatrain-realshape-2 pid=511

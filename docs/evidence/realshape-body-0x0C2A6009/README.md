@@ -1,7 +1,8 @@
 # realshape-body-0x0C2A6009 — Mode 50 rev 2 Phase A evidence
 
-Status (2026-12-21): **Phase A registration; no device contact for this
-registration.** Binding prereg:
+Status (2026-12-22): **Phase A/B PASS recorded; the single run was executed
+and ended `B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET` (S1 B3 cell2942).
+No retry; budget consumed.** Binding prereg:
 [docs/hmx-v81-realshape-device-prereg-2.md](../../hmx-v81-realshape-device-prereg-2.md);
 contract:
 [docs/hmx-v81-realshape-device-evidence-contract-2.md](../../hmx-v81-realshape-device-evidence-contract-2.md).
@@ -64,3 +65,8 @@ No device contact until Phase B PASS record. Budget 1 build /1 session /
 **Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
 The runner comment's "revision 1" text was corrected to "revision 2" in
 the same record commit (cosmetic; stamp and SKEL were already correct).
+
+**Run (2026-12-22 02:21 JST): `B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET`.**
+Contract PASS (`rs_guards vtcm=0x3 l2=0x3`, total_sync=114), S1 B3 cell
+2942 out-of-set: pos/recon 0x5B84 vs allowed {0x5B85,0x5B86} (base−1 ULP,
+d=2.1007e-05). See [READINGS.md](READINGS.md).
