@@ -7845,3 +7845,33 @@ branch `codex/hmx-realshape-2-20261221`（`fcb578e` から）、Mode50/q6 不変
 
 **Phase B（Vibe 前置検証）待ち。PASSをrepoに記録するまで装置接触禁止。**
 記録: `docs/evidence/realshape-body-0x0C2A6009/README.md`。
+
+## §108 realshape stage 1 rev 2 Phase B 前置検証 PASS（2026-12-22）
+
+Vibe の Phase B：**PASS — blocking なし**。branch
+`codex/hmx-realshape-2-20261221`、commit `b92c671`（parent `fcb578e`）。
+装置接触なし。
+
+- 正規化 diff は handler 2箇所のみ（tmp_ft GUARD_ECHOコピー2行削除、
+  18行の guard protocol 追加）。contract は schema `0x0C2A500C` と
+  sync `{14,78,11,11}`/114 のみ。selftest/監査2本/runner は仕様どおり。
+- frozen6ファイル sha256 が realshape-1 と一致、ソースpolicy/generatorも
+  EOL正規化後同一。55 checks独立再構築をそのまま継承。
+- S1=4×5 +4×14 +guard2=78、total114、word sign (S1 sync=word73,
+  TOTAL_SYNC=word36) 一致。
+- 実disasmで protocol: 45c0 r2=#5a5a→vmem2→syncht→echo memuh4
+  (VTCM+0x2a00/+0x2f80、L2+0x1800/+0x1880=6144/6272)→refill const
+  0x5a5a5a5a ×2→syncht。Mode49と同一順序。audit17+counter37 PASS、
+  static syncht26。refill削除negativeは新2チェックのみFAIL、
+  他の15 PASS。旧3negativeとpreflight exact 6 50再記録。
+- skel 138,648B `15cd9bea…`、host 504,952B `05793e81…`、stub不変。
+  prereg-2/contract-2/worklog§107/priorities整合。echoは非ゲート診断、
+  gateは最終guard bits。
+- **非ブロッキング指摘の修正**: runner先頭commentが「revision 1」の
+  ままだったのを「revision 2」に修正（stampとSKEL名は既に正しい）。
+  機能影響なし。本record commitに含めた。
+
+記録: `docs/evidence/realshape-body-0x0C2A6009/PREVALIDATION.md`。
+これで realshape-2 の唯一の session を実行可能。§0 gate project
+`hexatrain-realshape-2`、`--min-mem 1`、timeoutなし。
+1 build/1 gate/1 session/1 identity/1 body/0 retry。

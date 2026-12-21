@@ -1,5 +1,5 @@
 #!/bin/bash
-# B3+R2 realshape stage 1 (Mode 50, revision 1) — stamp 0x0C2A6009.
+# B3+R2 realshape stage 1 (Mode 50, revision 2) — stamp 0x0C2A6009.
 #
 # Binding pre-registration: docs/hmx-v81-realshape-device-prereg-2.md (rev2).
 # One gate acquisition, one session, one identity call, ONE body run, retry 0.

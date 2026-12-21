@@ -60,3 +60,7 @@ Vibe independent Phase B (lineage, frozen policy, handler minimal diff,
 new sync 78/114, protocol disasm + refill negative, hash/preflight).
 No device contact until Phase B PASS record. Budget 1 build /1 session /
 1 identity /1 body /0 retry; gate project `hexatrain-realshape-2`.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
+The runner comment's "revision 1" text was corrected to "revision 2" in
+the same record commit (cosmetic; stamp and SKEL were already correct).
