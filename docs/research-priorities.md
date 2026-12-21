@@ -563,6 +563,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   baseline−1ULP d=2.1e-5。S0/S2/S3 SUPPORTED、S1 boundary out-of-set で
   global terminal。budget全消費・retry0。post-hoc拡大なし。
   [realshape-body-0x0C2A6009/READINGS.md](evidence/realshape-body-0x0C2A6009/READINGS.md)。
+- **realshape-2 Phase E 事後検証 PASS（2026-12-22）。** 全 evidence・
+  census・numeric・S0 rev2一致を独立再現。S1 B3 cell2942 は丸めタイ
+  ケース（真値がfp16中点から約2.8e-4ULP、base0x5B85から0.4997ULP）、
+  N1-informed片側+1許容集合外の−1ULP。terminal は不変
+  `B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET`。次は owner 選択:
+  段階②へ進むか、±1許容集合の rev3 新規登録か。
+  [realshape-body-0x0C2A6009/POSTVALIDATION.md](evidence/realshape-body-0x0C2A6009/POSTVALIDATION.md)。
 
 ## NOW — Active Queue【最大5件】
 

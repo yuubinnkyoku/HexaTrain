@@ -70,3 +70,7 @@ the same record commit (cosmetic; stamp and SKEL were already correct).
 Contract PASS (`rs_guards vtcm=0x3 l2=0x3`, total_sync=114), S1 B3 cell
 2942 out-of-set: pos/recon 0x5B84 vs allowed {0x5B85,0x5B86} (base−1 ULP,
 d=2.1007e-05). See [READINGS.md](READINGS.md).
+
+**Phase E: PASS** — [POSTVALIDATION.md](POSTVALIDATION.md) confirms all
+hashes/census/numeric checks and identifies cell2942 as a rounding tie
+cell. Terminal remains unchanged; post-hoc expansion forbidden.

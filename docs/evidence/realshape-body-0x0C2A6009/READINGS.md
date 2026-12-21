@@ -124,4 +124,7 @@ slots CSV**, a non-binding reproducibility observation); `body-meta.csv`
 `observed-vs-allowed.csv` `2e0f1800…f82515b`;
 `boundary-deviation-census.csv` `73abc290…2ee66`.
 
-Phase E independent post-validation is pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). Terminal remains
+`B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET`; the out-of-set S1 B3
+cell2942 is a rounding tie cell.

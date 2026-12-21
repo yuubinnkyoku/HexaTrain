@@ -7909,3 +7909,26 @@ Phase B PASS 記録（§108、f69fbea）後、realshape-2 の唯一の session �
   realshape-1 HOST_CONTRACT_FAILED)不変。PROVEN 禁止。
 
 記録: `docs/evidence/realshape-body-0x0C2A6009/READINGS.md`。
+
+## §110 realshape stage 1 rev 2 Phase E 事後検証 PASS（2026-12-22）
+
+Vibe Phase E：**PASS — 全項目一致**。branch head `25c443d`。装置接触なし。
+
+- evidence sha256/GitHub blob 三点比較 25 text+3 binary 一致、`rs_sha`
+  24/24、slots↔CSV 14,336/14,336、in_set flags 全一致。census
+  S0 946/alt1・S1 4075/out1・S2 912・S3 1033・nonboundary0・both0 再列挙一致。
+- numeric 完全再現（MAE12桁・ratio・improved/equal/worsened）。
+  baseline(r0) ratio は CPU baseline 一致（例1.845322281）、raw との差は
+  deviation2 slots のみと定量。S0 6,144 slots は rev2 fulltile body と
+  byte同一。worklog§109・research-priorities 整合。
+- **新知見**: S1 B3 cell2942 は丸めタイセル。oracle は base0x5B85 から
+  0.4997ULP、observed0x5B84 から0.5003ULP、真値は fp16 丸め中点から
+  約2.8e-4ULP。N1-informed片側+1許容集合は−1側を想定外で、蓄積順序の
+  微小差で反転。HW暴走ではなく境界タイケース。post-hoc拡大禁止のため
+  **terminal は不変 `B3_R2_REALSHAPE_BOUNDARY_DEVIATION_OUT_OF_SET`**。
+  S0/S2/S3 SUPPORTED、numericは良好（worsened0）だがboundaryが先に
+  terminal。
+- 次は所有者選択: ①terminal受入れで段階②系統biasへ ②rev3新規登録で
+  許容集合±1化（新規登録、post-hoc救済ではない） 等。本記録では未着手。
+
+記録: `docs/evidence/realshape-body-0x0C2A6009/POSTVALIDATION.md`。
