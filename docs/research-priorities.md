@@ -537,6 +537,15 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   は正常。raw counts/FNV/sync は登録表一致表示。根本原因は L2 guard の
   初期化/上書きで未特定（DSH handler bug）。
   [realshape-body-0x0C2A6008/READINGS.md](evidence/realshape-body-0x0C2A6008/READINGS.md)。
+- **realshape stage1 Phase E PASS・原因確定（2026-12-21）。** 失敗
+  evidence・分類・記録を全点検証。原因は Mode50 が新 L2 guard に
+  Mode49 登録の `vmem fill → syncht → echo → scalar 32×memw refill`
+  プロトコルを適用しなかったこと（`hmx_c2_scalar_refill_guard` 省略）。
+  vmem fill 未着地で BSS ゼロのまま。上書き説は範囲・FNV・sentinelで
+  否定。次回 realshape-2 は新 Phase A で修正登録（self echo、refill後
+  syncht、sync count再列挙）。terminal は不変
+  `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`。
+  [realshape-body-0x0C2A6008/POSTVALIDATION.md](evidence/realshape-body-0x0C2A6008/POSTVALIDATION.md)。
 
 ## NOW — Active Queue【最大5件】
 

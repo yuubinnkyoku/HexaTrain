@@ -93,4 +93,8 @@ without `--timeout` and did not acquire the gate until 00:34:56 JST.
 `gate_status.txt` `71002d77…52d1ec1`; `gate_audit_excerpt.txt`
 `bc8ecd50…08f4b6`.
 
-Phase E independent post-validation is pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). Root cause confirmed: Mode50
+omitted the scalar L2 guard refill protocol. This is a verification PASS,
+not a numerical PASS; terminal remains
+`B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`.

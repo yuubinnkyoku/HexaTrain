@@ -75,3 +75,8 @@ file digests.
 **Run (2026-12-21 00:35 JST): `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`.**
 Contract `first_bad=guard`, `rs_guards vtcm=0x3 l2=0x0`; budget consumed,
 no retry, no numeric interpretation. See [READINGS.md](READINGS.md).
+
+**Phase E: PASS** — [POSTVALIDATION.md](POSTVALIDATION.md) confirms the
+evidence/classification and identifies the cause: Mode50 omitted the
+Mode49 scalar L2 guard refill. Numerical mission question carried to a
+future realshape-2 registration.

@@ -7777,3 +7777,32 @@ contract FAIL first_bad=guard、数値解釈なし、再実行なし。**
   `PROVEN` 不使用。
 
 記録: `docs/evidence/realshape-body-0x0C2A6008/READINGS.md`。
+
+## §106 realshape stage 1 Phase E 事後検証 PASS・L2 guard 原因確定（2026-12-21）
+
+Vibe Phase E：**PASS（失敗evidence・分類の正当性・原因調査）**。装置接触
+なし。branch head `9c20f2c`、chain `9c20f2c→647870a→0d0adc9→2918362→
+45d866c`。
+
+- 六 evidence file sha256 は READINGS と一致、stdout の rs_ 行40行は
+  verbatim、exit_code8。slots 43,008値は構造のみ（契約FAILのため数値
+  解釈せず）。metadata112語の L2guard0/failure1/vtcm3/untouched1/
+  address_gate1F/selector1586/schema/stamp・sync14/76/11/11=112、
+  **FNV16値全部** prereg一致。guard→HOST_CONTRACT_FAILED は first-match
+  どおり正しい。
+- **根本原因確定**: Mode50 は新 `hmx_rs_l2_arena` guard に HVX vmem 2本
+  だけ（`45d0-45f0`）で、mode47/48/49 登録の「vmem fill → syncht →
+  echo → scalar 32×memw refill → syncht」プロトコル
+  (`hmx_c2_scalar_refill_guard`) を省略。mode49 disasmで refill 4ループ
+  を実測。上書き説は stage範囲0/2048/4096＝2048B、guard6144/6272で
+  重なりなし・sentinel0・restore1・FNV一致で排除。
+  `first_bad_word=0` = BSSゼロ= vmem fill 未着地。
+  `rs_guard_echo l2=0x5a5a5a5a` は tmp_ft（Mode49 S0）からのコピーで
+  Mode50 arena の読み戻しではない（原因究明の要注意点）。
+- 次回 realshape-2 処方: Mode49 同一の vmem fill→syncht→self echo→
+  scalar refill×2→syncht; GUARD_ECHO を Mode50 自身の read に;
+  syncht追加で sync count 表変化（S1 76→78等）の再列挙; 新schema/stamp
+  の新 Phase A 登録。今 run の terminal は不変
+  `B3_R2_REALSHAPE_HOST_CONTRACT_FAILED`。数値の問いは持ち越し。
+
+記録: `docs/evidence/realshape-body-0x0C2A6008/POSTVALIDATION.md`。
