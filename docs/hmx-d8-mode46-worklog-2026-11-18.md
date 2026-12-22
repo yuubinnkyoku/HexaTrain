@@ -7994,6 +7994,30 @@ commit `4327ba5`（base17ce7fa）。装置接触なし。
 記録: `docs/evidence/accum-freq1-body-0x0C2A600D/PREVALIDATION.md`。
 これで唯一のsessionを実行可能。
 
+## §127 accum-freq1 Phase D — discriminator diff0、terminalは同一6cell（2026-12-23）
+
+gate待ち（llada/c97が長時間保持）をno-timeoutで越え、Phase B PASS
+`c25e4f7`後に唯一のsession実行。**contract PASS**・guards3/3・
+**total_sync8146**・identity0c2a600d MATCH。**retry0。**
+
+- **discriminator: diff_count=0、全786,432 result intsがaccum-f1と完全同一**
+  （body-slots sha 3e41ae76…も同一）。同一6cell out-of-set、G2 out6・
+  first一致、G3 all pass（delta0.000079584575,worst0.022403423）、
+  boundary b3_dev66/plain_dev35068も同一。
+- すなわち **H_intrinsic**：readout頻度を変えてもACC値は一切変わらない。
+  6cell outlierはrepeated readout頻度の副作用ではなく、accumulation/
+  conversion intrinsic。37bit丸めモデルとは0.3–0.5%の偏差が不整合なため
+  正確な機構は未解決。次は別登録で蓄積/convert機構の切り分け。
+  terminal `B3_R2_ACC_CELL_OUT_OF_SET` 不変。
+- gate ACQUIRE02:18:18→RELEASE02:18:47JST pid1348。snapshot
+  02:18:42 MemAvailable10GB(10771868kB)。
+  run17:18:19–17:18:46Z。**1 session/identity/body消費、retry0。**
+- metadata word28=0x10010001、schema0c2a5010、mx16/variant、
+  plain sync168/B3 sync850。
+
+記録: `docs/evidence/accum-freq1-body-0x0C2A600D/READINGS.md`。
+**Phase E待ち。**
+
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）

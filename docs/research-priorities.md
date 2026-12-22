@@ -4518,3 +4518,10 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   （136 steps/readout16、sync168/850、total8146、mx16）・readout旗・
   0x1001 disasm・policy不変・preflight/runner/記録を独立確認。
   blockingなし。次は唯一のsession。[PREVALIDATION.md](evidence/accum-freq1-body-0x0C2A600D/PREVALIDATION.md)。
+
+- **accum-freq1 Phase D — discriminator diff0（2026-12-23）。**
+  全786,432 result intsがaccum-f1と完全同一。H_intrinsicを選択し
+  repeated-readout副作用を否定。terminal
+  `B3_R2_ACC_CELL_OUT_OF_SET`は同じ6cellで不変、G3全pass。
+  contract PASS・total_sync8146・identity0c2a600d MATCH。
+  **Phase E待ち**。[READINGS.md](evidence/accum-freq1-body-0x0C2A600D/READINGS.md)。

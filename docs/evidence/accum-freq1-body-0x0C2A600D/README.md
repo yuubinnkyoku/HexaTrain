@@ -1,6 +1,9 @@
 # accum-freq1-body-0x0C2A600D — read-frequency control (Phase A)
 
-Status (2026-12-23 JST): **Phase A registration; no device contact.**
+Status (2026-12-23 JST): **Phase D — terminal
+`B3_R2_ACC_CELL_OUT_OF_SET` (same6 cells). Discriminator diff0 across all
+786,432 ints vs accum-f1 → repeated readout does not alter ACC; six
+outliers intrinsic. G3 all pass. No retry.** See [READINGS.md](READINGS.md).
 Binding prereg:
 [docs/hmx-v81-accum-freq1-device-prereg.md](../../hmx-v81-accum-freq1-device-prereg.md);
 contract:
@@ -56,3 +59,7 @@ No run output exists yet.
 
 **Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md)
 (no blocker; no device contact).
+
+**Phase D result:** all 786,432 result ints exactly equal accum-f1
+(body-slots sha `3e41ae76…` identical). H_intrinsic selected; terminal
+unchanged `B3_R2_ACC_CELL_OUT_OF_SET`. See [READINGS.md](READINGS.md).
