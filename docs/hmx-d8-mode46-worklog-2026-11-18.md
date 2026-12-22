@@ -8031,7 +8031,7 @@ local preflight は PASS（6 50 exact 一行、旧 mode なし）。§0 gate
 
 Vibe 裁定による同一登録・同一 commit の再実行。attempt1 log は
 `session-attempt1-exit76.txt` に保全済み。`NPU_ADB_SERIAL=
-192.168.55.12:5555` を指定した（attempt1 でも同様に指定していた）。
+<redacted-endpoint>` を指定した（attempt1 でも同様に指定していた）。
 local preflight PASS後 16:18:23 JST ACQUIRE (pid2232) →
 16:19:21 `MEM_UNREACHABLE need_kb=1048576` →16:19:22 RELEASE →
 **exit76** 再び。**identity 0/body 0/capture 0**。
@@ -8045,3 +8045,28 @@ local preflight PASS後 16:18:23 JST ACQUIRE (pid2232) →
   pre-run label `B3_R2_BIAS_UNPROVEN` のまま。
 - 記録: `gate-audit-excerpt.txt`（attempt1/2全6行）、
   `gate-status-after-attempt2.txt`。
+
+## §115 bias-1 Phase D 成功 — `B3_R2_BIAS_WITHIN_PREREG_BAND`（2026-12-22）
+
+再実行2回のexit76後、gate経由の診断（測定なし、17:02:10–13）で、
+保存していたserialが**現在 `adb devices` に存在しない**ことを確認。
+同じNX741Jを指す現在のendpoint 2名がいずれも `device`・MemAvailable
+10GB と判明。現endpointを指定して再実行し成功。
+
+- **成功 run**: ACQUIRE 17:02:39→RELEASE17:03:01 JST、pid1783、
+  snap Mem10GB(11178568kB)。identity build `0c2a600a` MATCH。
+  `run_utc` 08:02:40Z–08:03:00Z、stop_status0、runner exit0。
+  **contract PASS**、guards3/3、echo5a5a、total_sync890、untouched1、
+  sentinel0、results344064/meta688。
+- **terminal `B3_R2_BIAS_WITHIN_PREREG_BAND`**。**G2 out-of-set0**。
+  B3 recon: baseline−1が3cell、+1が0、exact57341（全57344）で
+  allowed内。plainはreference（−1が3、+1が2）。
+  **G3 32/32 pass**、worst |mean|0.012537158 (seed1,S2)、
+  mean range −0.012537158〜+0.009969202。pooled S0–S3
+  −0.000428/−0.000990/−0.002481/−0.002305 ULP。
+- 成功runが **1 session/1 identity/1 body** を消費、retry0。
+  attempt1/2のblocked log、診断log、gate auditを保存。endpointは
+  commit用にredact。
+  **Phase E（Vibe事後検証）待ち。**
+
+記録: `docs/evidence/bias-body-0x0C2A600A/READINGS.md`。

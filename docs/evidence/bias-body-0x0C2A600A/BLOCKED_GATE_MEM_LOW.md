@@ -54,7 +54,7 @@ The next attempt uses `NPU_ADB_SERIAL` pinned to the intended endpoint.
 ## Attempt 2 after the ruling — also BLOCKED at gate exit76
 
 Same commit, same registration, no prereg change. The attempt1 log was
-archived first. `NPU_ADB_SERIAL=192.168.55.12:5555` was set in the
+archived first. `NPU_ADB_SERIAL=<redacted-endpoint>` was set in the
 invoking environment (the same pin was also used in attempt1).
 `bash scripts/run_bias_body.sh` passed local preflight then acquired the
 gate at 16:18:23 JST (pid2232). Gate audit:
@@ -78,7 +78,7 @@ retry is made in this task** and the pre-run label stays
 
 ## Vibe clarification: the two adb names are the same device
 
-Vibe clarified that endpoint `192.168.55.12:5555` and serial number
+Vibe clarified that endpoint `<redacted-endpoint>` and serial number
 `324753221196` refer to the **same NX741J**, not two devices. The two
 status probes are therefore not independent evidence of separate
 endpoints being down; both simply name the same device. This does not
@@ -86,3 +86,15 @@ change the blocked conclusion: with either name the gate could not read
 `/proc/meminfo`, while when SER was unset `gate status` also returned
 unreachable. Physical/USB confirmation is still needed before another
 attempt.
+
+## Resolution (later on 2026-12-22)
+
+A gate-serialized diagnostic (no measurement, just adb/device listing)
+showed the previously saved endpoint was **not enumerated at all**; two
+current endpoint names for the same NX741J were listed as `device`, and
+both returned MemAvailable=10GB through gate status. The serial-pin
+hypothesis was therefore right in kind, but the stored value had gone
+stale. Re-running with a currently enumerated endpoint worked:
+`ACQUIRE 17:02:39 → RELEASE 17:03:01`, runner exit 0, terminal
+**`B3_R2_BIAS_WITHIN_PREREG_BAND`**. See
+[READINGS.md](READINGS.md) and `gate-diagnostic-attempt3.txt`.

@@ -2,4 +2,400 @@ bias_runner_preflight=PASS
 bias_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 50
 bias_runner_preflight_checked_line=189:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 50" > "$F" 2>&1
 bias_runner_preflight_old_mode_arguments=absent
-[gate] GATE_MEM_LOW: 端末到達不能のまま60秒経過のため断念 (min-mem=1GB)
+[gate] MemAvailable=10GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-bias-1 expected=hexatrain-bias-1
+BIAS_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=2
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=2)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+BIAS_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=11011556
+BIAS_BODY_MEM_OK
+=== 2. deploy ===
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-bias-1-20261222/build/d8skel/bias1-body-r1.so: 1 file pushed, 0 skipped. 27.6 MB/s (548408 bytes in 0.019s)
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-bias-1-20261222/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 7.6 MB/s (8128 bytes in 0.001s)
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-bias-1-20261222/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 15.5 MB/s (1607848 bytes in 0.099s)
+=== 3. digest ===
+device_sha256=15ccf8248cf573bc938d037b920a54ba8d702568f38d2f2b2675f60e60e85e40
+expected_sha256=15ccf8248cf573bc938d037b920a54ba8d702568f38d2f2b2675f60e60e85e40
+device_host_sha256=689222814d00fd6f50d6fe0af0d56ae38b6f13a8d1083e63497a5e739bc31e03 expected=689222814d00fd6f50d6fe0af0d56ae38b6f13a8d1083e63497a5e739bc31e03
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+BIAS_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a600a dsp_build_id=0x0c2a600a build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+BIAS_BODY_IDENTITY_OK
+=== 5. RS body (q=6, mode=50), one run, no retry ===
+BIAS_BODY_RUN rc=0 file=D:/ghq/github.com/yuubinnkyoku/HexaTrain-bias-1-20261222/docs/evidence/bias-body-0x0C2A600A/body-stdout.txt
+BIAS_BODY_bias_rpc_status=0
+BIAS_BODY_bias_capture=1
+BIAS_BODY_bias_contract=PASS first_bad=ok first_bad_seed=-1 first_bad_sub=-1
+BIAS_BODY_bias_selector mode=50 q_echo=6 seeds=8
+BIAS_BODY_bias_schema=0x0c2a500d expected=0x0c2a500d
+BIAS_BODY_bias_guards vtcm=0x3 l2=0x3 untouched=1 sentinel_hits=0
+BIAS_BODY_bias_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+BIAS_BODY_bias_failure=0 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0 results_ok=1
+BIAS_BODY_bias_build_id dsp=0x0c2a600a dsp2=0x0c2a600a host_expected=0x0c2a600a
+BIAS_BODY_bias_restore fnv_pre=0x428125ed fnv_post=0x428125ed wgt=0x428125ed match=1 total_sync=890 init_sync=2
+BIAS_BODY_bias_operand_log 0x46543001,0x46543002,0x46543003 len=3 bias_loads=2 rs_pair=0x10000001 bias_sets=0x00000100
+BIAS_BODY_bias_seed seed=0 lo=0x5eedf00d hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_seed seed=1 lo=0x5eedf00e hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_seed seed=2 lo=0x5eedf00f hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_seed seed=3 lo=0x5eedf010 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_seed seed=4 lo=0x5eedf011 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_seed seed=5 lo=0x5eedf012 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_seed seed=6 lo=0x5eedf013 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_seed seed=7 lo=0x5eedf014 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+BIAS_BODY_bias_sub seed=0 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xdecc2e57,0x4bc55001,0xf7d866dd,0x7935d023
+BIAS_BODY_bias_sub seed=0 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0xcf29341f,0x1c4fe1dc,0x88fa0297,0x77747430
+BIAS_BODY_bias_sub seed=0 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xdecc2e57,0x4bc55001,0xa2d5ef59,0x1c350bd3
+BIAS_BODY_bias_sub seed=0 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xa2d5ef59,0x1c350bd3,0xe02de97f,0x1459285d
+BIAS_BODY_bias_sub seed=1 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xa7536b2e,0xc34d4a23,0xde603a80,0xa8c5cc74
+BIAS_BODY_bias_sub seed=1 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0x60473ff1,0x20819ba6,0xb5560198,0xed8c6053
+BIAS_BODY_bias_sub seed=1 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xa7536b2e,0xc34d4a23,0x5ee647ec,0x2a0af3f0
+BIAS_BODY_bias_sub seed=1 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x5ee647ec,0x2a0af3f0,0xef85dcda,0xdff2f22f
+BIAS_BODY_bias_sub seed=2 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x3abc4b91,0x244bef2e,0x3fe728c3,0x07e1e43f
+BIAS_BODY_bias_sub seed=2 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0x58f666a6,0xa95fce06,0x42060b51,0xc38aa13a
+BIAS_BODY_bias_sub seed=2 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x3abc4b91,0x244bef2e,0x3d25ea0f,0x68d1191b
+BIAS_BODY_bias_sub seed=2 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x3d25ea0f,0x68d1191b,0x3a4c8d8d,0x74afe5c6
+BIAS_BODY_bias_sub seed=3 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x588e9694,0x56a539ed,0xff506686,0x711a5d21
+BIAS_BODY_bias_sub seed=3 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0x6e87173f,0xf1155d75,0x5c5c37a4,0x881ecfcf
+BIAS_BODY_bias_sub seed=3 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x588e9694,0x56a539ed,0x8bda4e6a,0x92883529
+BIAS_BODY_bias_sub seed=3 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x8bda4e6a,0x92883529,0x40c70d00,0x9465ec35
+BIAS_BODY_bias_sub seed=4 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x354fbbbc,0xd689a12c,0x3436f992,0x32ad704f
+BIAS_BODY_bias_sub seed=4 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0xdbd4d9c5,0x17592919,0x8e195817,0x85b7cbd1
+BIAS_BODY_bias_sub seed=4 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x354fbbbc,0xd689a12c,0x36635afa,0x5173cbdf
+BIAS_BODY_bias_sub seed=4 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x36635afa,0x5173cbdf,0x6502b6dc,0x3318eb10
+BIAS_BODY_bias_sub seed=5 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x5faa422b,0x33f44935,0x4d778acb,0x96e208bb
+BIAS_BODY_bias_sub seed=5 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0x6aeea7b8,0x8c6c71e3,0xebd24a82,0xbfed006e
+BIAS_BODY_bias_sub seed=5 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x5faa422b,0x33f44935,0xe3d3f97f,0x49214287
+BIAS_BODY_bias_sub seed=5 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xe3d3f97f,0x49214287,0xfacb09d7,0x96403afd
+BIAS_BODY_bias_sub seed=6 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xeab98ddf,0x133aadaa,0xeda4cddd,0x8fb1cffd
+BIAS_BODY_bias_sub seed=6 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0xd2c84998,0xa4549c3f,0x10ed8e49,0xcd4929e5
+BIAS_BODY_bias_sub seed=6 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xeab98ddf,0x133aadaa,0xdf33e609,0x9160eb91
+BIAS_BODY_bias_sub seed=6 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xdf33e609,0x9160eb91,0x08ec9fef,0xba98baba
+BIAS_BODY_bias_sub seed=7 sub=S0 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xbbbec65d,0xe5f72c50,0x9a062756,0x01c3c15f
+BIAS_BODY_bias_sub seed=7 sub=S1 counts_total=269492232 counts_plain=134744068 counts_b3=134748164 recon=8/128 stream=24/384 prologue=40/640 sync=78 fnv=0xb04838bf,0x2eecd982,0x7d6bd02f,0x988ccc8f
+BIAS_BODY_bias_sub seed=7 sub=S2 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0xbbbec65d,0xe5f72c50,0x1ef59ea2,0x925cc39b
+BIAS_BODY_bias_sub seed=7 sub=S3 counts_total=67372034 counts_plain=33685761 counts_b3=33686273 recon=2/32 stream=3/48 prologue=5/80 sync=11 fnv=0x1ef59ea2,0x925cc39b,0xf943b765,0xfe00d2c8
+BIAS_BODY_bias_g2 out_of_set_cells=0 first_seed=-1 first_sub=-1 first_cell=-1 first_obs=0x0000 low=0x0000 high=0x0000
+BIAS_BODY_bias_g3 fail_count=0 first_seed=-1 first_sub=-1 worst_abs=0.012537158 worst_seed=1 worst_sub=2 threshold=0.05
+BIAS_BODY_bias_stats seed=0 sub=S0 variant=plain mean_ulp=2.517548781 mean_abs_ulp=4.854096463 se_ulp=2.709209218 over_half=499 n=1024 gate=0
+BIAS_BODY_bias_stats seed=0 sub=S0 variant=b3 mean_ulp=-0.002959032 mean_abs_ulp=0.253937417 se_ulp=0.009257573 over_half=1 n=1024 gate=1
+BIAS_BODY_bias_stats seed=0 sub=S1 variant=plain mean_ulp=0.309649971 mean_abs_ulp=1.984298952 se_ulp=0.276671620 over_half=1949 n=4096 gate=0
+BIAS_BODY_bias_stats seed=0 sub=S1 variant=b3 mean_ulp=-0.001349840 mean_abs_ulp=0.245695015 se_ulp=0.004446272 over_half=3 n=4096 gate=1
+BIAS_BODY_bias_stats seed=0 sub=S2 variant=plain mean_ulp=0.018094419 mean_abs_ulp=2.312864115 se_ulp=0.373849053 over_half=511 n=1024 gate=0
+BIAS_BODY_bias_stats seed=0 sub=S2 variant=b3 mean_ulp=-0.007510267 mean_abs_ulp=0.252903811 se_ulp=0.009124031 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=0 sub=S3 variant=plain mean_ulp=-0.342448201 mean_abs_ulp=1.962174046 se_ulp=0.390535087 over_half=498 n=1024 gate=0
+BIAS_BODY_bias_stats seed=0 sub=S3 variant=b3 mean_ulp=-0.005524173 mean_abs_ulp=0.248407907 se_ulp=0.008964353 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=1 sub=S0 variant=plain mean_ulp=-0.136203979 mean_abs_ulp=1.589613151 se_ulp=0.179004635 over_half=481 n=1024 gate=0
+BIAS_BODY_bias_stats seed=1 sub=S0 variant=b3 mean_ulp=-0.007104152 mean_abs_ulp=0.249584321 se_ulp=0.008968679 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=1 sub=S1 variant=plain mean_ulp=-0.140833679 mean_abs_ulp=2.239783908 se_ulp=0.328345593 over_half=1914 n=4096 gate=0
+BIAS_BODY_bias_stats seed=1 sub=S1 variant=b3 mean_ulp=-0.009737023 mean_abs_ulp=0.247383663 se_ulp=0.004473851 over_half=1 n=4096 gate=1
+BIAS_BODY_bias_stats seed=1 sub=S2 variant=plain mean_ulp=-1.137332460 mean_abs_ulp=3.859544358 se_ulp=1.728942562 over_half=505 n=1024 gate=0
+BIAS_BODY_bias_stats seed=1 sub=S2 variant=b3 mean_ulp=-0.012537158 mean_abs_ulp=0.245762745 se_ulp=0.008876672 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=1 sub=S3 variant=plain mean_ulp=-1.425054126 mean_abs_ulp=2.775898386 se_ulp=1.007957643 over_half=493 n=1024 gate=0
+BIAS_BODY_bias_stats seed=1 sub=S3 variant=b3 mean_ulp=-0.010610321 mean_abs_ulp=0.250242050 se_ulp=0.009013805 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=2 sub=S0 variant=plain mean_ulp=0.087138313 mean_abs_ulp=1.312658401 se_ulp=0.139967229 over_half=485 n=1024 gate=0
+BIAS_BODY_bias_stats seed=2 sub=S0 variant=b3 mean_ulp=-0.003725641 mean_abs_ulp=0.248806456 se_ulp=0.008908662 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=2 sub=S1 variant=plain mean_ulp=2.707447127 mean_abs_ulp=4.259764878 se_ulp=2.275505837 over_half=1982 n=4096 gate=0
+BIAS_BODY_bias_stats seed=2 sub=S1 variant=b3 mean_ulp=-0.000969860 mean_abs_ulp=0.251845430 se_ulp=0.004526139 over_half=9 n=4096 gate=1
+BIAS_BODY_bias_stats seed=2 sub=S2 variant=plain mean_ulp=-0.023108877 mean_abs_ulp=1.842146980 se_ulp=0.277604262 over_half=503 n=1024 gate=0
+BIAS_BODY_bias_stats seed=2 sub=S2 variant=b3 mean_ulp=-0.003660449 mean_abs_ulp=0.238917996 se_ulp=0.008743650 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=2 sub=S3 variant=plain mean_ulp=-0.280708474 mean_abs_ulp=1.605244702 se_ulp=0.304531044 over_half=500 n=1024 gate=0
+BIAS_BODY_bias_stats seed=2 sub=S3 variant=b3 mean_ulp=-0.011177224 mean_abs_ulp=0.251587686 se_ulp=0.009020979 over_half=1 n=1024 gate=1
+BIAS_BODY_bias_stats seed=3 sub=S0 variant=plain mean_ulp=0.408312084 mean_abs_ulp=1.417625810 se_ulp=0.150414714 over_half=501 n=1024 gate=0
+BIAS_BODY_bias_stats seed=3 sub=S0 variant=b3 mean_ulp=0.008800414 mean_abs_ulp=0.248586429 se_ulp=0.009016294 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=3 sub=S1 variant=plain mean_ulp=-0.311608387 mean_abs_ulp=1.776933681 se_ulp=0.236855190 over_half=1950 n=4096 gate=0
+BIAS_BODY_bias_stats seed=3 sub=S1 variant=b3 mean_ulp=0.007319736 mean_abs_ulp=0.247855654 se_ulp=0.004493173 over_half=2 n=4096 gate=1
+BIAS_BODY_bias_stats seed=3 sub=S2 variant=plain mean_ulp=-1.579497438 mean_abs_ulp=3.544769949 se_ulp=2.026590634 over_half=471 n=1024 gate=0
+BIAS_BODY_bias_stats seed=3 sub=S2 variant=b3 mean_ulp=0.001581454 mean_abs_ulp=0.242426735 se_ulp=0.008865943 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=3 sub=S3 variant=plain mean_ulp=-2.340765973 mean_abs_ulp=3.723030697 se_ulp=2.351892532 over_half=448 n=1024 gate=0
+BIAS_BODY_bias_stats seed=3 sub=S3 variant=b3 mean_ulp=-0.002454196 mean_abs_ulp=0.241492938 se_ulp=0.008872229 over_half=2 n=1024 gate=1
+BIAS_BODY_bias_stats seed=4 sub=S0 variant=plain mean_ulp=-0.407980147 mean_abs_ulp=1.845162107 se_ulp=0.421557850 over_half=497 n=1024 gate=0
+BIAS_BODY_bias_stats seed=4 sub=S0 variant=b3 mean_ulp=0.007208718 mean_abs_ulp=0.247714148 se_ulp=0.008916863 over_half=1 n=1024 gate=1
+BIAS_BODY_bias_stats seed=4 sub=S1 variant=plain mean_ulp=0.493680883 mean_abs_ulp=2.402663480 se_ulp=0.292943059 over_half=1910 n=4096 gate=0
+BIAS_BODY_bias_stats seed=4 sub=S1 variant=b3 mean_ulp=0.005519600 mean_abs_ulp=0.251329111 se_ulp=0.004527006 over_half=1 n=4096 gate=1
+BIAS_BODY_bias_stats seed=4 sub=S2 variant=plain mean_ulp=-0.703073074 mean_abs_ulp=2.025221945 se_ulp=0.478271396 over_half=496 n=1024 gate=0
+BIAS_BODY_bias_stats seed=4 sub=S2 variant=b3 mean_ulp=-0.000924636 mean_abs_ulp=0.252367914 se_ulp=0.009120650 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=4 sub=S3 variant=plain mean_ulp=0.070258072 mean_abs_ulp=1.537129893 se_ulp=0.177973997 over_half=493 n=1024 gate=0
+BIAS_BODY_bias_stats seed=4 sub=S3 variant=b3 mean_ulp=-0.004270230 mean_abs_ulp=0.249736297 se_ulp=0.009001682 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=5 sub=S0 variant=plain mean_ulp=-0.090532458 mean_abs_ulp=1.450936676 se_ulp=0.161276380 over_half=483 n=1024 gate=0
+BIAS_BODY_bias_stats seed=5 sub=S0 variant=b3 mean_ulp=0.004916069 mean_abs_ulp=0.242916107 se_ulp=0.008835366 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=5 sub=S1 variant=plain mean_ulp=-0.389935931 mean_abs_ulp=2.000217955 se_ulp=0.402108161 over_half=1994 n=4096 gate=0
+BIAS_BODY_bias_stats seed=5 sub=S1 variant=b3 mean_ulp=-0.005560131 mean_abs_ulp=0.250000792 se_ulp=0.004505237 over_half=0 n=4096 gate=1
+BIAS_BODY_bias_stats seed=5 sub=S2 variant=plain mean_ulp=-0.270687341 mean_abs_ulp=1.692027643 se_ulp=0.202193696 over_half=516 n=1024 gate=0
+BIAS_BODY_bias_stats seed=5 sub=S2 variant=b3 mean_ulp=0.004917217 mean_abs_ulp=0.244048144 se_ulp=0.008868916 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=5 sub=S3 variant=plain mean_ulp=0.231549081 mean_abs_ulp=3.018515995 se_ulp=0.804541995 over_half=491 n=1024 gate=0
+BIAS_BODY_bias_stats seed=5 sub=S3 variant=b3 mean_ulp=-0.001360728 mean_abs_ulp=0.249097639 se_ulp=0.009012290 over_half=2 n=1024 gate=1
+BIAS_BODY_bias_stats seed=6 sub=S0 variant=plain mean_ulp=0.005327246 mean_abs_ulp=1.783282032 se_ulp=0.322731973 over_half=464 n=1024 gate=0
+BIAS_BODY_bias_stats seed=6 sub=S0 variant=b3 mean_ulp=-0.001763530 mean_abs_ulp=0.248477771 se_ulp=0.009007781 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=6 sub=S1 variant=plain mean_ulp=-1.342478097 mean_abs_ulp=3.790176147 se_ulp=1.252587414 over_half=2022 n=4096 gate=0
+BIAS_BODY_bias_stats seed=6 sub=S1 variant=b3 mean_ulp=-0.006740107 mean_abs_ulp=0.250670596 se_ulp=0.004522046 over_half=1 n=4096 gate=1
+BIAS_BODY_bias_stats seed=6 sub=S2 variant=plain mean_ulp=-0.586926840 mean_abs_ulp=2.219736118 se_ulp=0.391507286 over_half=484 n=1024 gate=0
+BIAS_BODY_bias_stats seed=6 sub=S2 variant=b3 mean_ulp=0.004870035 mean_abs_ulp=0.246521241 se_ulp=0.008942656 over_half=1 n=1024 gate=1
+BIAS_BODY_bias_stats seed=6 sub=S3 variant=plain mean_ulp=-0.426678619 mean_abs_ulp=1.958563016 se_ulp=0.451519454 over_half=483 n=1024 gate=0
+BIAS_BODY_bias_stats seed=6 sub=S3 variant=b3 mean_ulp=0.006991181 mean_abs_ulp=0.252457113 se_ulp=0.009149841 over_half=1 n=1024 gate=1
+BIAS_BODY_bias_stats seed=7 sub=S0 variant=plain mean_ulp=0.313513991 mean_abs_ulp=1.713433147 se_ulp=0.256790611 over_half=467 n=1024 gate=0
+BIAS_BODY_bias_stats seed=7 sub=S0 variant=b3 mean_ulp=-0.008799061 mean_abs_ulp=0.250667335 se_ulp=0.008985571 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_stats seed=7 sub=S1 variant=plain mean_ulp=0.411278839 mean_abs_ulp=2.138404115 se_ulp=0.321426989 over_half=2014 n=4096 gate=0
+BIAS_BODY_bias_stats seed=7 sub=S1 variant=b3 mean_ulp=0.003599280 mean_abs_ulp=0.254408040 se_ulp=0.004569820 over_half=3 n=4096 gate=1
+BIAS_BODY_bias_stats seed=7 sub=S2 variant=plain mean_ulp=-6.629247343 mean_abs_ulp=8.031421495 se_ulp=5.506952635 over_half=476 n=1024 gate=0
+BIAS_BODY_bias_stats seed=7 sub=S2 variant=b3 mean_ulp=-0.006583286 mean_abs_ulp=0.254820056 se_ulp=0.009209911 over_half=1 n=1024 gate=1
+BIAS_BODY_bias_stats seed=7 sub=S3 variant=plain mean_ulp=0.034547202 mean_abs_ulp=1.727894992 se_ulp=0.221840247 over_half=483 n=1024 gate=0
+BIAS_BODY_bias_stats seed=7 sub=S3 variant=b3 mean_ulp=0.009969202 mean_abs_ulp=0.253486230 se_ulp=0.009123977 over_half=0 n=1024 gate=1
+BIAS_BODY_bias_sha seed=0 sub=S0 variant=plain half=pos 74f28e009e4b0d73f9cb589c1b77d40a6627f415167196104af7f77e57f4a9a6
+BIAS_BODY_bias_sha seed=0 sub=S0 variant=plain half=neg 616c6c21c4441c4697c0024896141a00e0a3ffef3c2c48152a533b2b962adcb5
+BIAS_BODY_bias_sha seed=0 sub=S0 variant=plain half=recon a72a0044cc61ac872ebd585055c5612bdbb4f6817c2e998a85a50591d3584055
+BIAS_BODY_bias_sha seed=0 sub=S0 variant=b3 half=pos 68b0e619f13378a477e3dfc6ad2f221a2dc683469eb30191e50e0dd70ebe6e74
+BIAS_BODY_bias_sha seed=0 sub=S0 variant=b3 half=neg ba1047e5b045dc524409b677248040ea18a3976d695aa05f9417fcfc11a8fc61
+BIAS_BODY_bias_sha seed=0 sub=S0 variant=b3 half=recon 4ce46baf58522b9b81052258505820453f329cbc5c375824bb37ad6499c14f1d
+BIAS_BODY_bias_sha seed=0 sub=S1 variant=plain half=pos 2508beecc6eb960942a7f5b2149787de42f685faf71b6397ddefcf8b42f1f313
+BIAS_BODY_bias_sha seed=0 sub=S1 variant=plain half=neg 6a0b721d3528567b758aab850361526f17048cce60f8e454e2dfb81d40af9f1e
+BIAS_BODY_bias_sha seed=0 sub=S1 variant=plain half=recon 1e9a0153362bce5c716c92e28b83e1396da385a20ac0a7631f108ed21659a3a6
+BIAS_BODY_bias_sha seed=0 sub=S1 variant=b3 half=pos 544bd142296395425aea8f07c0a174a086f7e2b5793afc1e648c1bfed3e64bed
+BIAS_BODY_bias_sha seed=0 sub=S1 variant=b3 half=neg f4ed0228654c14fed9b7e105dfff3c7dc837fefca4bf370cfd494c44bf960588
+BIAS_BODY_bias_sha seed=0 sub=S1 variant=b3 half=recon d809721a3f2cff4d0e354fb08113b785b5fd3982da4a9096aadfb1efaaaf45d8
+BIAS_BODY_bias_sha seed=0 sub=S2 variant=plain half=pos 1029eeae9fd8a742708e921fab5f4471e7bca6353396727db775435e2884a583
+BIAS_BODY_bias_sha seed=0 sub=S2 variant=plain half=neg 95f7d3b274221cf2eda8bc865662ee9b845d65d24f3a7e03cc4fb12afb6ad4aa
+BIAS_BODY_bias_sha seed=0 sub=S2 variant=plain half=recon 002daad61d2bc15414559045851973d138e9724053dfbce5aae69771905cc854
+BIAS_BODY_bias_sha seed=0 sub=S2 variant=b3 half=pos 73e8987c89d9f4226caafa60e9135567bca78a4bd586303bc802672235470429
+BIAS_BODY_bias_sha seed=0 sub=S2 variant=b3 half=neg 524d6f292d994ee36e908c141384400f5d047532bbb9c594e76a7060ba435cd2
+BIAS_BODY_bias_sha seed=0 sub=S2 variant=b3 half=recon 224aac1923e4ea535ff47121c021421af6649c8dcd4ac0a849d9459da2ea1a49
+BIAS_BODY_bias_sha seed=0 sub=S3 variant=plain half=pos 90bf16f4f78763c3bdaa1690172cc9a94f9bd81ac610c131923c6f3cd43fba77
+BIAS_BODY_bias_sha seed=0 sub=S3 variant=plain half=neg 770db59eddae6186059524ee545c08a5e5d36518b704b593d587c4c598b6c532
+BIAS_BODY_bias_sha seed=0 sub=S3 variant=plain half=recon c3b14c0fa7306e75195069e5fc6d6cbacfa1d3fe995e5d4b50cacde7673ddb22
+BIAS_BODY_bias_sha seed=0 sub=S3 variant=b3 half=pos 925c9e8d91261827839588e3e94807fa4b63cf8d4baa26aee12433559277fad8
+BIAS_BODY_bias_sha seed=0 sub=S3 variant=b3 half=neg d51d2092145a067916bfae89bbe93981df9106288af66b33c68300cb7083fcbc
+BIAS_BODY_bias_sha seed=0 sub=S3 variant=b3 half=recon ba3de7976e17efbaf76da7fe417746e488bea3e852d86fab2f8bcd8c542fc41e
+BIAS_BODY_bias_sha seed=1 sub=S0 variant=plain half=pos 2f24fefebc8b2474af9774129121f04f9d7cb29494c24b9fd9715f5c5cda2dfb
+BIAS_BODY_bias_sha seed=1 sub=S0 variant=plain half=neg 3f19776c5c4e6d4cd24183a79d3e07aa97c39b754b084391d948809ebd400f92
+BIAS_BODY_bias_sha seed=1 sub=S0 variant=plain half=recon 0d3300d484e1ec7dd8ac40ad6904d5460705a66555ba86e6f128154ad1f6d2fa
+BIAS_BODY_bias_sha seed=1 sub=S0 variant=b3 half=pos 648d9abcc2dc77759759a26a742d860760cf8178364900ffc928d7d85f151fd7
+BIAS_BODY_bias_sha seed=1 sub=S0 variant=b3 half=neg 76f97734124dbf0d6d85f8b871789dc12f5936f2c07c31fdb5e141c83d3f6206
+BIAS_BODY_bias_sha seed=1 sub=S0 variant=b3 half=recon 69ef7817fde0248931daa3bf25842df90822775dbdc986e7089273fbc520b979
+BIAS_BODY_bias_sha seed=1 sub=S1 variant=plain half=pos 181370b3ece8d5de36a084ec5c455c31dccf05276f525702725b097773ce6542
+BIAS_BODY_bias_sha seed=1 sub=S1 variant=plain half=neg 773d6bfb3de221ce563d826ab3ece9dc04e382f323e0a83901b464105d59c439
+BIAS_BODY_bias_sha seed=1 sub=S1 variant=plain half=recon 9b90be90dac9fb15aeec278e493680656618d5e614114593d5410ac2ed9eb359
+BIAS_BODY_bias_sha seed=1 sub=S1 variant=b3 half=pos 30caf433755d5a5dd554df6672b01198b9a51ca43a6d503f55f626765b71d7c6
+BIAS_BODY_bias_sha seed=1 sub=S1 variant=b3 half=neg f4fda4cd14f4373c1e101ca43cf9632f56816b0de3223294a1e3a0c4554d370b
+BIAS_BODY_bias_sha seed=1 sub=S1 variant=b3 half=recon b9c8f2452751a0e1ca17dcec4fbf1e63b4e96c61b5307595989897bf5f400026
+BIAS_BODY_bias_sha seed=1 sub=S2 variant=plain half=pos 792ea1cb1668449c513e6c46bbfc4ea5c62c7aaa8c4dda00d525063e5ea090e2
+BIAS_BODY_bias_sha seed=1 sub=S2 variant=plain half=neg 85ed3696cd342a54d8203a0cf7627401f5dff986ce75a72689860811a1a20521
+BIAS_BODY_bias_sha seed=1 sub=S2 variant=plain half=recon 7f4ac9b2cce24064b600cb56ff09f015b36a5271b8ba224212a61c91980b3633
+BIAS_BODY_bias_sha seed=1 sub=S2 variant=b3 half=pos 24a83c1a5fea61bbeba1a380803ec7b256e7d3657059d915c21fc0433ee2afae
+BIAS_BODY_bias_sha seed=1 sub=S2 variant=b3 half=neg 6c02778e7dbb76650619b881e47a6833bb5c6f6b8ef98601968b9b914524f021
+BIAS_BODY_bias_sha seed=1 sub=S2 variant=b3 half=recon 8eeaa6a9ec958bc1d567a342bc0787118343cfc1efacac9a3aae41870877e5a9
+BIAS_BODY_bias_sha seed=1 sub=S3 variant=plain half=pos d4484282caa88198e5cde5bd5dd2a7f4a71c157a6797f8e0c7b444dc0a50add7
+BIAS_BODY_bias_sha seed=1 sub=S3 variant=plain half=neg 56d58b9bb31a2c0ccbe0e5a0e547f2ff6d06c8d795a74ff2d5ccfa632f20abe7
+BIAS_BODY_bias_sha seed=1 sub=S3 variant=plain half=recon 0294aea8c22d1be9f070d72192f81cb030e183927b64e8f15cc5bf4c1f42c6b5
+BIAS_BODY_bias_sha seed=1 sub=S3 variant=b3 half=pos 48b8f5f977a5cb71a2360f7063f7407b8c4688f50ec9d1e45c734e7e43061fc3
+BIAS_BODY_bias_sha seed=1 sub=S3 variant=b3 half=neg d8afcf7586bd44c61f504e402782faf60fb1f20d0506d36d5bd9718820b8b19b
+BIAS_BODY_bias_sha seed=1 sub=S3 variant=b3 half=recon 4fb2d52c0f587d645731d10870507240cfa2037093a0d4320080225f77a9df0d
+BIAS_BODY_bias_sha seed=2 sub=S0 variant=plain half=pos 3ea05e8aba401af004b00860967ff40d4ceed93803530cac3af13ff4a1ebeb9a
+BIAS_BODY_bias_sha seed=2 sub=S0 variant=plain half=neg 46b7cad41c391bcb0530afb8b829e846136601ce39c460c8f096116445c8bfe6
+BIAS_BODY_bias_sha seed=2 sub=S0 variant=plain half=recon 27e0521eadcb53ddbf1b7f54e4a2d9f3e853780ab55aa5a682d422e862f20116
+BIAS_BODY_bias_sha seed=2 sub=S0 variant=b3 half=pos 4d6dfe1d0d9a37350d27713fc962375f5a8451d43239ce29dafcfd0037506779
+BIAS_BODY_bias_sha seed=2 sub=S0 variant=b3 half=neg 40ac374be971407dfe9ae52bb9ebd3416cc7a1c0916da14f7c77af6fed6ccd5d
+BIAS_BODY_bias_sha seed=2 sub=S0 variant=b3 half=recon 304db76501e3453cf2d4b23f360a54f79be543db959d5a482fd82b74fd675d3f
+BIAS_BODY_bias_sha seed=2 sub=S1 variant=plain half=pos 814535dddad6681469a8ed11040b4e102cb24b859fd9dd603da5e90cee516f16
+BIAS_BODY_bias_sha seed=2 sub=S1 variant=plain half=neg 1e55b7d437e87c5f92c377885dacb0ed1468f8ba5693b9c310fb2ad4c84b03d6
+BIAS_BODY_bias_sha seed=2 sub=S1 variant=plain half=recon ea36468d58c71014b93dd67924262cda55545bb1f64468dfb678feb64ae684d2
+BIAS_BODY_bias_sha seed=2 sub=S1 variant=b3 half=pos 35bf88fa7538fab1d098c60f088e2d78a9a01b50391477eeb76dce7ec43e0c4f
+BIAS_BODY_bias_sha seed=2 sub=S1 variant=b3 half=neg 57b61e038af45852645d81b35843604415ebe611f9de25a903156fa358da21c6
+BIAS_BODY_bias_sha seed=2 sub=S1 variant=b3 half=recon c15b1ea6525029d7490aa6ae8ae1ce55a1186a3659c48dfa650807899198325c
+BIAS_BODY_bias_sha seed=2 sub=S2 variant=plain half=pos 624de6c9cab027659446008416e9ddf47d4d60398d4b70972f1fa4b12758b72c
+BIAS_BODY_bias_sha seed=2 sub=S2 variant=plain half=neg 9e9f991fd78818eb9b47ea09a91ae095f8b59762de9ad247593086c13ccb08c1
+BIAS_BODY_bias_sha seed=2 sub=S2 variant=plain half=recon a4b9674da9b8535bb3e14f9881c141554be15aa8059b0d540f674109a3510150
+BIAS_BODY_bias_sha seed=2 sub=S2 variant=b3 half=pos 91d67fcec46307c354a67d1f9923912e373006aa5c035896104077696ffadcb2
+BIAS_BODY_bias_sha seed=2 sub=S2 variant=b3 half=neg 57f72dc95547fb6929939354fb4dc44d005a6eb9ad128ae1b0f845cefbf93641
+BIAS_BODY_bias_sha seed=2 sub=S2 variant=b3 half=recon 0c1b655a8d1a9be080d5acff46e4c12dcadd954922242cee88bac08d0158e7e8
+BIAS_BODY_bias_sha seed=2 sub=S3 variant=plain half=pos e7aa5207c6178365984f69095e6f61b94bbfb0a96e9d4531b17ebbdad2c56298
+BIAS_BODY_bias_sha seed=2 sub=S3 variant=plain half=neg 899c49803d9df391a55bb945b7119f52a6dce8ba7b635fea8647ec17012b2e5e
+BIAS_BODY_bias_sha seed=2 sub=S3 variant=plain half=recon 91022e1f93afbdf1dc537d7de93b0a6600a18830ae52a64f24455801c264f532
+BIAS_BODY_bias_sha seed=2 sub=S3 variant=b3 half=pos 20f02b4db9a6948f8e174c150c5e2370846d500170c990d30d50db96749d09d0
+BIAS_BODY_bias_sha seed=2 sub=S3 variant=b3 half=neg 96ff898b14faf4ec5d8675e12514cc04fbac95e95d01515efb757468695ca182
+BIAS_BODY_bias_sha seed=2 sub=S3 variant=b3 half=recon 02e8ab09b9bb873200f22eaad6a738c81bada597bd3f97d315a1d7d346e870c8
+BIAS_BODY_bias_sha seed=3 sub=S0 variant=plain half=pos ba16e9dc303e21431f5386c5cc912e9b30a5bcc5eed73705f1ea300339cbbe6b
+BIAS_BODY_bias_sha seed=3 sub=S0 variant=plain half=neg 04afb4a4786449491204d3622583dd2150670fe61311855aabc4b005adbfbb9f
+BIAS_BODY_bias_sha seed=3 sub=S0 variant=plain half=recon 8ab2949367767f473af6d0051d730f752332336d06795c528e01612a50307c7b
+BIAS_BODY_bias_sha seed=3 sub=S0 variant=b3 half=pos 187050dbe7e9d245172f448784f63a74bcd0e9be59027565ce5f361060770dda
+BIAS_BODY_bias_sha seed=3 sub=S0 variant=b3 half=neg 3df8f60d24bddfc991f441309db505a38150089d8552503a198dd7032b80ef13
+BIAS_BODY_bias_sha seed=3 sub=S0 variant=b3 half=recon 5131c399c434ee29a997b9fe36d719963607bb6262178c27c3c5e823a2fbb505
+BIAS_BODY_bias_sha seed=3 sub=S1 variant=plain half=pos ee735b720e0e5836e6dc78742e52d0329b0ac3ed2501992c46d70ed0c0433d75
+BIAS_BODY_bias_sha seed=3 sub=S1 variant=plain half=neg eff03b6bb0a68475a8650bb6bc051e0ed4f9237f5cccfd04cae7afb6ecaf9e75
+BIAS_BODY_bias_sha seed=3 sub=S1 variant=plain half=recon 978f6f77e4ea10f364590facf62a4aa747e825afbd0677527ddad4bbbab8e96b
+BIAS_BODY_bias_sha seed=3 sub=S1 variant=b3 half=pos ca5f69a756ec4f56d40d210deb5631d8aaac2457d22a81ad5e46744f09955e41
+BIAS_BODY_bias_sha seed=3 sub=S1 variant=b3 half=neg 16f992da05a1e03f479c068cff390d94a11245ed77e0642e4230a7fd8424cda1
+BIAS_BODY_bias_sha seed=3 sub=S1 variant=b3 half=recon 662dc953ce9de307c14a630e489fd0441d0cfed4ced9dacd948f60adef6f555f
+BIAS_BODY_bias_sha seed=3 sub=S2 variant=plain half=pos 61a2d3f1d14bf1a389d9d3b8a3158e96e05e3d6cf37892e9305b553e81c180ac
+BIAS_BODY_bias_sha seed=3 sub=S2 variant=plain half=neg 731365c4ba56637cd083f4386bfa734d2e219b775bf3081c08fd489a9606f516
+BIAS_BODY_bias_sha seed=3 sub=S2 variant=plain half=recon a944747dc157a1b5cd175268b642749f608fe45983f25070390442d7664e70b7
+BIAS_BODY_bias_sha seed=3 sub=S2 variant=b3 half=pos e7eb3db78a7a7432deb6d26b331377d02e9f0e3fc48bc198e7987a72c29e18ce
+BIAS_BODY_bias_sha seed=3 sub=S2 variant=b3 half=neg 1445345299e39afc170b80db5d49340ec278c63b319747d5423bd5c11891c5ba
+BIAS_BODY_bias_sha seed=3 sub=S2 variant=b3 half=recon 20bb9adc57782f21df4a07ffb8ada26b1d5b36a66943f7d619d9c9a4af25f5f1
+BIAS_BODY_bias_sha seed=3 sub=S3 variant=plain half=pos 08578f48df9406731e753be02aff4fbb9a2ed0b5a034066b260752f72304a459
+BIAS_BODY_bias_sha seed=3 sub=S3 variant=plain half=neg bc3f9a965d2053791e85ddceb450802f8a224707cfc45ec73c3496a27551e509
+BIAS_BODY_bias_sha seed=3 sub=S3 variant=plain half=recon 1f4e813b7a0792eaffeeadd92855bb27e5387fa26be28193676cc609d29ae61f
+BIAS_BODY_bias_sha seed=3 sub=S3 variant=b3 half=pos d5395df1fcb4ade9eda7fdc45ea5b29b254a74b8ed3cd32cc9b555b29b966f7a
+BIAS_BODY_bias_sha seed=3 sub=S3 variant=b3 half=neg ce4db133ed3415780524552a674a2cbfbadeb73da41f2369613d60f7f6d475e4
+BIAS_BODY_bias_sha seed=3 sub=S3 variant=b3 half=recon 7b7b4f068e931b75b692983c665a223d88733ea3ee4391963ce38bcce76bdca6
+BIAS_BODY_bias_sha seed=4 sub=S0 variant=plain half=pos 8facd42680ff2e12a1287791ce968098316a2689d5d0f1cf30b7269f85d24f21
+BIAS_BODY_bias_sha seed=4 sub=S0 variant=plain half=neg 023bc938af989c7553a602ce661eb85c8dd0c7088fa92d04fac6ca97769cda69
+BIAS_BODY_bias_sha seed=4 sub=S0 variant=plain half=recon ff1e6134f80510a9b9458450c5d774d56e601e9010379f199165b30e77909389
+BIAS_BODY_bias_sha seed=4 sub=S0 variant=b3 half=pos 82347797577737f819a318d156401d2b11a2c3633cf32c1b23e5c8e4c924e54a
+BIAS_BODY_bias_sha seed=4 sub=S0 variant=b3 half=neg 0249b69426413b7fe882d062dc011df077fc4e54948d9d65ed469ac96266c6b9
+BIAS_BODY_bias_sha seed=4 sub=S0 variant=b3 half=recon b3b79522cce0c391d526a8d2278eb271db1cde7d21eb9ec1e9fe799021462ec0
+BIAS_BODY_bias_sha seed=4 sub=S1 variant=plain half=pos 9cad826a79b2e4c65ac15665330c38d27400a52649a2d98907a8e4590cc15faa
+BIAS_BODY_bias_sha seed=4 sub=S1 variant=plain half=neg 350c901244641e3bcdbe1282d42beadd59aeb82d7cb5fe514658294cd921a344
+BIAS_BODY_bias_sha seed=4 sub=S1 variant=plain half=recon 39d8ebe6d377896a2d97c42fa0b4f4aa96145beba32aa7272636dae372a29975
+BIAS_BODY_bias_sha seed=4 sub=S1 variant=b3 half=pos 53f4544ebfbd2fbe7a8c7b69573fb853af1fc46bf9434ca9c7d63f1000f11dd7
+BIAS_BODY_bias_sha seed=4 sub=S1 variant=b3 half=neg e9ff1ec66d88e9d865040717faf4323450da4d8fbfcb2ce3a0bd848ac40de768
+BIAS_BODY_bias_sha seed=4 sub=S1 variant=b3 half=recon 7fef4c06ec69cc58efed8be495e66ed58ba6b6d29257019057a16c926f7fe5cc
+BIAS_BODY_bias_sha seed=4 sub=S2 variant=plain half=pos 27d222cf5cc5ca3abe4f88929206cfe71115712b62f99e7e575d28af25ad8938
+BIAS_BODY_bias_sha seed=4 sub=S2 variant=plain half=neg c13ed6690f4665aa70483ea9a2b843f4d20f541093cc18cc7d684b00b0f91d41
+BIAS_BODY_bias_sha seed=4 sub=S2 variant=plain half=recon 15a6b404d021593618d6c7dcc8961bfb350c3084b66e9ff1311792793549a7db
+BIAS_BODY_bias_sha seed=4 sub=S2 variant=b3 half=pos 1b35cf2b70871040b59c5b9901667677ebb7f659dafb9794c46d3c6fb4660ff9
+BIAS_BODY_bias_sha seed=4 sub=S2 variant=b3 half=neg fee47ee3f0a354cda3635737470fdf84eb3cf57bac535029b24f91619ca82ca0
+BIAS_BODY_bias_sha seed=4 sub=S2 variant=b3 half=recon 3222c9b175af3bf9192361b774b5b0cfd5e223ce8df2e6233944469b6da895b1
+BIAS_BODY_bias_sha seed=4 sub=S3 variant=plain half=pos b84fd18fa77b0699d23131a5bb42c5ff57cbfc26c499ca9e0ca846a7bc4bda26
+BIAS_BODY_bias_sha seed=4 sub=S3 variant=plain half=neg e1ff75d5c0ce64fb77d6231af89a6453c397ddf82ac2d0fffbe76cf62794da2c
+BIAS_BODY_bias_sha seed=4 sub=S3 variant=plain half=recon 4d652e148835b9690aa1cb908abd858ffffc98ae641bd0065585732b1f8d0175
+BIAS_BODY_bias_sha seed=4 sub=S3 variant=b3 half=pos 54531ddf51c20f30dfeda578a8aa9bd723629f6826f5f95a52b04164f7135a5b
+BIAS_BODY_bias_sha seed=4 sub=S3 variant=b3 half=neg 0db7c5eacda096bd6244a0f78b0d5817c14d315311edefaade7dd5d212bbd9cb
+BIAS_BODY_bias_sha seed=4 sub=S3 variant=b3 half=recon 70bd745994a328a478ee82d6f3828c427b4d1308d57c6af0f4134bd5eb52fc5b
+BIAS_BODY_bias_sha seed=5 sub=S0 variant=plain half=pos 108bed28f3afc04046f8c9b23d6b28100e2aab181c02bfbf2117bee60dd241db
+BIAS_BODY_bias_sha seed=5 sub=S0 variant=plain half=neg f7cb64ecbb1c2c62afcc00484efd3880edbefae3221e2b8cf053443293d3aff5
+BIAS_BODY_bias_sha seed=5 sub=S0 variant=plain half=recon 3ac368d98e3eb96fc690a133a2d95ff68238d1799d093a376d5a0c4235e3e517
+BIAS_BODY_bias_sha seed=5 sub=S0 variant=b3 half=pos 90bb84dc0bcba736d8ccd9bbd238e3b7b035982e1ed52dcd758fececef1f957c
+BIAS_BODY_bias_sha seed=5 sub=S0 variant=b3 half=neg b4a1f3fcd097ada113e2ecc1bfd997d1184dbd84ccafb04c9c238895969ad1b5
+BIAS_BODY_bias_sha seed=5 sub=S0 variant=b3 half=recon 027a8ad661644b92224a2dab0d1e649b0cde12f2c7d9a78901245f56319c98d9
+BIAS_BODY_bias_sha seed=5 sub=S1 variant=plain half=pos 771be39dba5213ef5f555348ab07a95830c25e703dc8c06cb2fa9517c006828c
+BIAS_BODY_bias_sha seed=5 sub=S1 variant=plain half=neg ab655768d9c7782f2ffdee4e0e3ea0af0759066d3f57edcfc4e7f2eacfbc2a18
+BIAS_BODY_bias_sha seed=5 sub=S1 variant=plain half=recon 52bc996cca46bb9ab6ec785e7afd0894b18b286ff058116ea3747c13dc2b12ea
+BIAS_BODY_bias_sha seed=5 sub=S1 variant=b3 half=pos 7da9287080337ce3476b56d9ffa484ae799f6ad56f02960f50633c3067d59346
+BIAS_BODY_bias_sha seed=5 sub=S1 variant=b3 half=neg 2f912710f2c72cb2d26fb8ac5ebbddae4bc16907cef51a22509f2563dd8806ca
+BIAS_BODY_bias_sha seed=5 sub=S1 variant=b3 half=recon cf97503782b0512d14998f5c073be5e7a3b6b5510f702d3360ccab47f61bcc40
+BIAS_BODY_bias_sha seed=5 sub=S2 variant=plain half=pos 49366f467f71dbcb4d11e58a746df37324f3207476a46ed154879dd498db9122
+BIAS_BODY_bias_sha seed=5 sub=S2 variant=plain half=neg 4de3190f12b092d175868f4bfbb6b36cd30dcf4f86ceb5574ea5d2982e5fd18c
+BIAS_BODY_bias_sha seed=5 sub=S2 variant=plain half=recon 27a3f0b69130504002f451829b098ebd7c32516005965e60fd10a44c0f256a80
+BIAS_BODY_bias_sha seed=5 sub=S2 variant=b3 half=pos e60a1aa19e15d24d7390b2391433dbd075a911875ae75c3a1922347c6ad16f08
+BIAS_BODY_bias_sha seed=5 sub=S2 variant=b3 half=neg c67c584a059c35c5dfae32988bbdf7ad155ae92a42d22276c159a51d4ac4656b
+BIAS_BODY_bias_sha seed=5 sub=S2 variant=b3 half=recon 5b95c421a5651e47621dca19cd797255b20b9776e52d7c1bf7ee4f5634d68e5b
+BIAS_BODY_bias_sha seed=5 sub=S3 variant=plain half=pos 1fec96961c10f1ebc28220719195f95ab87da7cdb58276a4f858937087b663a1
+BIAS_BODY_bias_sha seed=5 sub=S3 variant=plain half=neg 729edcf2c3068bbe17e907d369efacc57d0db3bc6da8d8748ffaaf3826bbf1b7
+BIAS_BODY_bias_sha seed=5 sub=S3 variant=plain half=recon 30ad29b68c11431eb29238195ae260615da55ccf593ffa3caf4f8287a34982da
+BIAS_BODY_bias_sha seed=5 sub=S3 variant=b3 half=pos a41e9c7298f9082bb1445bb40292c332816ff4181f5ce0deef7fe4251910c14a
+BIAS_BODY_bias_sha seed=5 sub=S3 variant=b3 half=neg 6fe02f6c4764f3541d643e09d2e9dddaf883c09d1faa64d29d585fda34e40d8b
+BIAS_BODY_bias_sha seed=5 sub=S3 variant=b3 half=recon 9a9e10cd3775da85cc23d3c3111e47440bab67a6fc2f0fc29368f8b4f7ac4af2
+BIAS_BODY_bias_sha seed=6 sub=S0 variant=plain half=pos 9204da13d6256f281864adafa0171406c4303be16059f859bbd4efbd087de8ee
+BIAS_BODY_bias_sha seed=6 sub=S0 variant=plain half=neg 6115be40873d799b894b8b56d713156186035385f63483e4a5f8d5654065a9a9
+BIAS_BODY_bias_sha seed=6 sub=S0 variant=plain half=recon 1a4983144cc822a0a494e3b7cd34a8de506a3b20b97a604c0e89fbe98f35703c
+BIAS_BODY_bias_sha seed=6 sub=S0 variant=b3 half=pos 0ad511792765bbf79cb0288722a11c4d42d4ef48f097826316b03ebf8fa85847
+BIAS_BODY_bias_sha seed=6 sub=S0 variant=b3 half=neg 2ef77eabacfe75a2dee39c3569986334781c7e88b363a952916f830721660608
+BIAS_BODY_bias_sha seed=6 sub=S0 variant=b3 half=recon 67e7bada60cf1f6e371d93e83a78805721a37302dc94cfc091109a9c496cf3b4
+BIAS_BODY_bias_sha seed=6 sub=S1 variant=plain half=pos 46fa944c8ed74d63ea78153da4a2ead2e5c381e7a9dc4437591c33eb9f32081b
+BIAS_BODY_bias_sha seed=6 sub=S1 variant=plain half=neg f398d6c59143eb7dfd957c1301e12fc81935256f9154b3baa1cb3d3e36e3d8ec
+BIAS_BODY_bias_sha seed=6 sub=S1 variant=plain half=recon 03132bb276281a87441b8a4194222a13fa184cabbe87003e05c3f4cf8ee47cfe
+BIAS_BODY_bias_sha seed=6 sub=S1 variant=b3 half=pos 49ddfe786ee659eede6fa589511942eede20e49d25bbe74c39f6c87b09da0204
+BIAS_BODY_bias_sha seed=6 sub=S1 variant=b3 half=neg f735c5bed32837149b5cf5eb46dad32049834cc8d39e6dc0bd9eadfaa2520865
+BIAS_BODY_bias_sha seed=6 sub=S1 variant=b3 half=recon 2acfd65f4e6608eedeeeb2c0726aa08b1c5f03dc51d8765d6b597fa58cdb7baa
+BIAS_BODY_bias_sha seed=6 sub=S2 variant=plain half=pos 1af1799f6d7b3b60e66d1dc2de7d2ceb286ed6089692ee55ef42eadbee7fe237
+BIAS_BODY_bias_sha seed=6 sub=S2 variant=plain half=neg e4991d18f5c740490e0bb1779263c5d4d1f39209fc775c950517a6458dca1eee
+BIAS_BODY_bias_sha seed=6 sub=S2 variant=plain half=recon 42b1416d720544be2186fa72ab16ac6dd1ea7edd4309b221cfb5b3f9a31e8494
+BIAS_BODY_bias_sha seed=6 sub=S2 variant=b3 half=pos 1b86da106e19f09d93767fcc6d9138db309e6446592a3b76994e82af4e745894
+BIAS_BODY_bias_sha seed=6 sub=S2 variant=b3 half=neg d948dcc0bf90113f79f6378a21b4f24ef37dab8950a3ed7e98272a3570267b6f
+BIAS_BODY_bias_sha seed=6 sub=S2 variant=b3 half=recon 9bf3766019af6380039d0e51c0aed10a9e7b046e07c2fac0e1a7cee87440c6f8
+BIAS_BODY_bias_sha seed=6 sub=S3 variant=plain half=pos 1280c56920a07e37c430c71b5a0c91313724a8761797035e0498dc18b54937b7
+BIAS_BODY_bias_sha seed=6 sub=S3 variant=plain half=neg 95446adacdab38a47a1f9a1f66e73c23fb1368efaa9bed2999b80ad84d8babd7
+BIAS_BODY_bias_sha seed=6 sub=S3 variant=plain half=recon 3f26d26d51c6b60f68b271e3994349d6c538f9aa516c9949eeabf96badcc8f46
+BIAS_BODY_bias_sha seed=6 sub=S3 variant=b3 half=pos 1a4819c470cd59eea58cabc74c80d99513ac53ee8da17dd23a03b39a8078eedc
+BIAS_BODY_bias_sha seed=6 sub=S3 variant=b3 half=neg 3a24a4925adf3c47fac91c490768007dc7cf7fc3bd8d2fa447676d48c4125a4f
+BIAS_BODY_bias_sha seed=6 sub=S3 variant=b3 half=recon ba6527a46868ea5d0599deb2f7df7475abb415583edc79c704091d37ce9a9883
+BIAS_BODY_bias_sha seed=7 sub=S0 variant=plain half=pos c2313767451113119168416b6f640f9067f00db986698a5e50a86def58d37fb4
+BIAS_BODY_bias_sha seed=7 sub=S0 variant=plain half=neg 9eb49c0e7acd6dacf2e295a7e8c808b507b1a66604e5a0cf0692068b6303bf5d
+BIAS_BODY_bias_sha seed=7 sub=S0 variant=plain half=recon 96139aad8e6ff1f1e4520a02b91b4075fae6a0aa57cc809e75eadaf44b0c9251
+BIAS_BODY_bias_sha seed=7 sub=S0 variant=b3 half=pos 666445f40adb53e6ab14986aaf8e9a6df0724b5500b19720a8ab58302991d250
+BIAS_BODY_bias_sha seed=7 sub=S0 variant=b3 half=neg 121fca40bd50bec6cb574a2773a099d4e5e01d670dfeb3ccafa1ca764fa5330c
+BIAS_BODY_bias_sha seed=7 sub=S0 variant=b3 half=recon 1b24fd5e52f02260a329c712b2711a611e711359cfd0e1f827e4b77ac909615a
+BIAS_BODY_bias_sha seed=7 sub=S1 variant=plain half=pos 4a5d5ace095fd3a9c88ce0654b9ffdaf6c1cfef4bb45f5b113a83d96f7c0d47d
+BIAS_BODY_bias_sha seed=7 sub=S1 variant=plain half=neg df2fdb7b5951f2dced29cdae7990ef87dbf5157ebb91348ebb522d98ade1af36
+BIAS_BODY_bias_sha seed=7 sub=S1 variant=plain half=recon 7be7f1dcfb8b8b375f2f4cf5a11d9e8637bfc533f9ec0f63c9a6e59705985ff5
+BIAS_BODY_bias_sha seed=7 sub=S1 variant=b3 half=pos 97af4fae2db69b267db1313e6ea10c10b904ce30c9fb71788757ef0c2fabbbc6
+BIAS_BODY_bias_sha seed=7 sub=S1 variant=b3 half=neg c15fa1f70fb9db06bebd6cb3d0716b59c958263e3c0ac0a3fa9dff3dceba6b5d
+BIAS_BODY_bias_sha seed=7 sub=S1 variant=b3 half=recon 2413e6653f39b0c851242f5fb6a8f887d248242586cd1192395b7fae929554b2
+BIAS_BODY_bias_sha seed=7 sub=S2 variant=plain half=pos 3c7e48205ef965ffd51e80b990619905299738e24c4ad7481c14d5c13cedec5d
+BIAS_BODY_bias_sha seed=7 sub=S2 variant=plain half=neg 1bb76eae753016867b4b34715cb68159736849194dac4b4b97008b3fb5993666
+BIAS_BODY_bias_sha seed=7 sub=S2 variant=plain half=recon 68862c5e777882edbcefdfe3bc8efbb3a088e11458a097502ad673694abf4501
+BIAS_BODY_bias_sha seed=7 sub=S2 variant=b3 half=pos f518b86602acc96579f9f756a5896275ed82546597ca5e59c5b73eba41517062
+BIAS_BODY_bias_sha seed=7 sub=S2 variant=b3 half=neg e34f552cf226634aa5c7a27352c696523edcd74ef2d789d48ef9dfe031edc710
+BIAS_BODY_bias_sha seed=7 sub=S2 variant=b3 half=recon 7012fda086ff0c2728a45807d39e82eb8d2f1ffe49271cee3aec2f3e299c8c58
+BIAS_BODY_bias_sha seed=7 sub=S3 variant=plain half=pos c8eacc33ba5aa927f260a91efec871908015110147c91000426eeb465acf5525
+BIAS_BODY_bias_sha seed=7 sub=S3 variant=plain half=neg c3d2afa6c6a0bccc03adc23c46f735dfd35802b23177d6ff3a27f43a3e43bfb0
+BIAS_BODY_bias_sha seed=7 sub=S3 variant=plain half=recon 5917c2eac1710ca99afa786958c154c416cc560446fd044a95648619aabb9c17
+BIAS_BODY_bias_sha seed=7 sub=S3 variant=b3 half=pos 752f9395002bcc6555be699201bc475c978e671e3c59879f069a5437826e0836
+BIAS_BODY_bias_sha seed=7 sub=S3 variant=b3 half=neg 59d31f60f51ea328086e5ce94f5a85c8ca84da4371ca23fe7f52227f550d0ad3
+BIAS_BODY_bias_sha seed=7 sub=S3 variant=b3 half=recon e1a9659412741c88a103cc7ea5401d1971c215126a94172a3fbcfb0ccd302dfb
+BIAS_BODY_bias_label=B3_R2_BIAS_WITHIN_PREREG_BAND
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 13111
+drwxr-xr-x 1 yuubi yuubi       0 Dec 22 17:02 .
+drwxr-xr-x 1 yuubi yuubi       0 Dec 22 03:02 ..
+-rw-r--r-- 1 yuubi yuubi    4281 Dec 22 16:21 BLOCKED_GATE_MEM_LOW.md
+-rw-r--r-- 1 yuubi yuubi    2107 Dec 22 15:41 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi    3749 Dec 22 16:20 README.md
+-rw-r--r-- 1 yuubi yuubi 5950151 Dec 22 03:11 allowed-sets.csv
+-rw-r--r-- 1 yuubi yuubi  458752 Dec 22 03:11 allowed-sets.serialized
+-rw-r--r-- 1 yuubi yuubi     329 Dec 22 03:23 audit-counter.txt
+-rw-r--r-- 1 yuubi yuubi      59 Dec 22 03:23 audit-disasm.txt
+-rw-r--r-- 1 yuubi yuubi     718 Dec 22 03:23 audit-negative-counter-loop.txt
+-rw-r--r-- 1 yuubi yuubi     615 Dec 22 03:23 audit-negative-counter-rev1plus.txt
+-rw-r--r-- 1 yuubi yuubi     388 Dec 22 03:23 audit.txt
+-rw-r--r-- 1 yuubi yuubi    4393 Dec 22 17:02 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi 1605626 Dec 22 17:02 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi 1648654 Dec 22 17:02 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi 1995395 Dec 22 03:11 boundary-band.csv
+-rw-r--r-- 1 yuubi yuubi  114688 Dec 22 03:11 boundary-band.serialized
+-rw-r--r-- 1 yuubi yuubi     300 Dec 22 03:22 cpu-gate.txt
+-rw-r--r-- 1 yuubi yuubi     110 Dec 22 17:02 device_dir.txt
+drwxr-xr-x 1 yuubi yuubi       0 Dec 22 03:23 disasm
+-rw-r--r-- 1 yuubi yuubi     468 Dec 22 16:19 gate-audit-excerpt.txt
+-rw-r--r-- 1 yuubi yuubi     187 Dec 22 16:20 gate-status-after-attempt2.txt
+-rw-r--r-- 1 yuubi yuubi     189 Dec 22 16:09 gate-status-after.txt
+-rw-r--r-- 1 yuubi yuubi     234 Dec 22 17:02 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi     113 Dec 22 03:23 host.sha256
+-rw-r--r-- 1 yuubi yuubi     773 Dec 22 17:02 identity.txt
+-rw-r--r-- 1 yuubi yuubi  917504 Dec 22 03:11 oracle-double.serialized
+-rw-r--r-- 1 yuubi yuubi     458 Dec 22 03:11 policy-digests.csv
+-rw-r--r-- 1 yuubi yuubi     493 Dec 22 03:23 preflight-bad47.txt
+-rw-r--r-- 1 yuubi yuubi     493 Dec 22 03:23 preflight-bad48.txt
+-rw-r--r-- 1 yuubi yuubi     493 Dec 22 03:23 preflight-bad49.txt
+-rw-r--r-- 1 yuubi yuubi     369 Dec 22 03:23 preflight-pass.txt
+-rw-r--r-- 1 yuubi yuubi      91 Dec 22 17:03 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi     414 Dec 22 16:09 session-attempt1-exit76.txt
+-rw-r--r-- 1 yuubi yuubi     414 Dec 22 16:19 session-attempt2-exit76.txt
+-rw-r--r-- 1 yuubi yuubi   43275 Dec 22 17:03 session.txt
+-rw-r--r-- 1 yuubi yuubi  548408 Dec 22 17:02 skel.bin
+-rw-r--r-- 1 yuubi yuubi      90 Dec 22 17:02 skel.sha256
+-rw-r--r-- 1 yuubi yuubi     111 Dec 22 03:23 stub.sha256
+BIAS_BODY_SESSION_COMPLETE STOP_STATUS=0

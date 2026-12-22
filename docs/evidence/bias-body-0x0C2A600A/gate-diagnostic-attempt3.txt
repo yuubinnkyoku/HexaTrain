@@ -1,0 +1,16 @@
+diag_start
+NPU_ADB_SERIAL=<redacted-endpoint>
+/c/Users/yuubi/scoop/shims/adb
+Android Debug Bridge version 1.0.41
+--- adb devices -l
+List of devices attached
+<redacted-endpoint>    device product:PQ85A01-UN model:NX741J device:PQ85A01 transport_id:4
+<redacted-endpoint>     device product:PQ85A01-UN model:NX741J device:PQ85A01 transport_id:5
+
+--- serial get-state
+error: device '<redacted-endpoint>' not found
+--- serial shell meminfo
+adb.exe: device '<redacted-endpoint>' not found
+--- default shell meminfo
+adb.exe: more than one device/emulator
+diag_end

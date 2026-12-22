@@ -587,8 +587,15 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   消費。次は Vibe/所有者の判断待ち。
   [BLOCKED_GATE_MEM_LOW.md](evidence/bias-body-0x0C2A600A/BLOCKED_GATE_MEM_LOW.md)。
 
+- **bias-1 Phase D 成功 → `B3_R2_BIAS_WITHIN_PREREG_BAND`（2026-12-22）。**
+  旧serialがadb devicesに不在と判明し、現endpoint指定で再実行成功。
+  contract PASS、G2 out-of-set0、G3 32/32（worst |mean|0.012537158,
+  seed1 S2）。B3 reconはbaseline−1が3cell・+1が0（全てallowed内）。
+  session/identity/body 1回消費、retry0。**Phase E待ち**。
+  [READINGS.md](evidence/bias-body-0x0C2A600A/READINGS.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
-  Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=192.168.55.12:5555` を
+  Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/
   body 0。USB serialno 指定の status も到達不能。物理確認待ち・再試行なし。
   [BLOCKED_GATE_MEM_LOW.md](evidence/bias-body-0x0C2A600A/BLOCKED_GATE_MEM_LOW.md)。
