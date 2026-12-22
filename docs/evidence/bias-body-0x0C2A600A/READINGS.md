@@ -75,4 +75,6 @@ d5fa5ec42388481696f1cbc8ddf6ca5ed86ec680bc064cc1a47efb67e707e383  run_utc.txt 91
 7bc9e86a128a5c54a044442687a1a74c78167bcea38be24f8b349875712228d3  gate-diagnostic-attempt3.txt 557
 ```
 
-Phase E independent post-validation is pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). Terminal confirmed;
+**bias-1 (stage②) is closed.**

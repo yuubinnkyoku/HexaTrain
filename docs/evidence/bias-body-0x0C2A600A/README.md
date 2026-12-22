@@ -1,11 +1,13 @@
 # bias-body-0x0C2A600A — bias-1 (Mode 50, N=8 seeds) Phase A evidence
 
-Status (2026-12-22): **Phase D complete — terminal
+Status (2026-12-22): **Phase E PASS; bias-1 (stage②) closed. Phase D
+terminal
 `B3_R2_BIAS_WITHIN_PREREG_BAND`** (contract PASS; G2 out-of-set0;
 G3 32/32 pass; worst0.012537158 at seed1,S2). The two prior gate
 attempts were dispatch-time blocks (GATE_MEM_LOW exit76); a
 gate-serialized diagnostic found the saved endpoint stale and the rerun
-with a current live endpoint succeeded. See [READINGS.md](READINGS.md)
+with a current live endpoint succeeded. See [READINGS.md](READINGS.md),
+[POSTVALIDATION.md](POSTVALIDATION.md)
 and [BLOCKED_GATE_MEM_LOW.md](BLOCKED_GATE_MEM_LOW.md).
 Binding prereg:
 [docs/hmx-v81-bias-1-device-prereg.md](../../hmx-v81-bias-1-device-prereg.md);

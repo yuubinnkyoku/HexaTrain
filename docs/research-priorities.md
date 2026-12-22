@@ -594,6 +594,13 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   session/identity/body 1回消費、retry0。**Phase E待ち**。
   [READINGS.md](evidence/bias-body-0x0C2A600A/READINGS.md)。
 
+- **bias-1 Phase E PASS・段階②クローズ（2026-12-22）。** 全9sha・
+  344,064 slots再構築・G2 census・G3 32/32・boundary-band census 全一致。
+  terminal `B3_R2_BIAS_WITHIN_PREREG_BAND`。pooled B3 means
+  −0.000428/−0.000990/−0.002481/−0.002305 ULP、mean|e|0.2389–0.2548。
+  次は **段階③（誤差蓄積の解析モデル）**。定数は B3 recon ベース。
+  [POSTVALIDATION.md](evidence/bias-body-0x0C2A600A/POSTVALIDATION.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/

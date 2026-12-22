@@ -8070,3 +8070,32 @@ local preflight PASS後 16:18:23 JST ACQUIRE (pid2232) →
   **Phase E（Vibe事後検証）待ち。**
 
 記録: `docs/evidence/bias-body-0x0C2A600A/READINGS.md`。
+
+## §116 bias-1 Phase E 事後検証 PASS — 段階②クローズ（2026-12-22）
+
+Vibe の §78 Phase E：**PASS・不一致0**。branch `codex/hmx-bias-1-20261222`、
+commit `e4b362d`。装置接触なし。
+
+- 9ファイルsha一致、body-slots≡stdout bias_slots、body-meta≡bias_meta。
+  meta688語・schema・guard echo・total890・8 seed echo・sync
+  {11,78,11,11}・FNV全値を独立検証。body-slots 344,064
+  (1,605,626B, sha6ed80a0c…) を4 chunkから完全再構築。
+- G2 三点全一致: B3 recon −1=3/exact=57341/+1=0/out0;
+  plain −1=3/exact57339/+1=2/out0。allowed hi−lo2全114,688、
+  r0全nonzero normal、oracle plain==B3。
+- G3独立再計算一致: 32/32 |mean|<0.05、fail0、worst −0.012537158
+  (seed1,S2)、range −0.012537158〜0.009969202。pooled B3 means
+  S0 −0.000428277/S1 −0.000989793/S2 −0.002480886/S3 −0.002304561、
+  mean|e| 0.238918–0.254820。
+- boundary-band census 全一致: 114,688×1byte mask、total57222、
+  per-sub8137/32859/8099/8127、per-seed7077/7106/7211/7117/7201/
+  7169/7128/7213。
+- 非ブロッキング技術記録: エミュレートshell `tail -c +N`は末尾Nbyte
+  動作（chunkずれの説明）。pooled means は **B3 recon base**（plain
+  ではS2 −1.36ULP等にずれる）。段階③の入力定数はこの定義。
+
+**段階②（系統bias測定）はここで完結。terminal
+`B3_R2_BIAS_WITHIN_PREREG_BAND`確定。次は段階③（誤差蓄積の解析
+モデル）。**
+
+記録: `docs/evidence/bias-body-0x0C2A600A/POSTVALIDATION.md`。
