@@ -642,6 +642,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   counter23/disasm11 PASS、verifyFast PASS。**PhaseB待ち**。
   [accum-f1-body-0x0C2A600C/README.md](evidence/accum-f1-body-0x0C2A600C/README.md)。
 
+- **accum-f1 Phase B PASS（2026-12-22）。** GitHub-onlyでlineage・
+  CVT2 override/include順・RS_PAIR0x10010001・policy同一・baseline/
+  counts・disasm1001・preflight確認。非ブロッキング文言2件（stubは
+  不変、runnerコメント）を記録commitで修正。次は唯一のsession。
+  [PREVALIDATION.md](evidence/accum-f1-body-0x0C2A600C/PREVALIDATION.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/

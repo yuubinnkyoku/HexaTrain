@@ -1,5 +1,5 @@
 #!/bin/bash
-# B3+R2 accum-1 (Mode 50, N=8 seeds) — stamp 0x0C2A600C.
+# B3+R2 accum-f1 Phase F retained-convert trial (Mode 50, N=8 seeds) — stamp 0x0C2A600C.
 #
 # Binding pre-registration: docs/hmx-v81-accum-f1-device-prereg.md (rev2).
 # One gate acquisition, one session, one identity call, ONE body run, retry 0.

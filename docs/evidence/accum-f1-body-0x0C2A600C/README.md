@@ -56,3 +56,8 @@ still issued once per variant at chain start. No other algorithm change.
 The root-cause confirmation criterion is in prereg §2 (dominant
 cumulative `near_cum` for n≥2 vs old single-step `near_step`), separate
 from the terminal label. No run output exists in this directory yet.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md)
+(GitHub-only review; no device contact). Two non-blocking wording fixes
+were made in the same record commit: stub hash is unchanged (not "new"),
+and runner line2 comment now says accum-f1.

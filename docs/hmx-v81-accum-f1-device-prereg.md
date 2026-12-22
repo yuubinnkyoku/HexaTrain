@@ -53,7 +53,8 @@ Implementation detail: `hmx_mode50_accum.h` overrides
 `HMX_RS_RS_CVT2` to `HMX_ACCUM_RS_CVT2` (0x1001) before including the
 shared realshape helper; `probe_dsp.c` no longer includes
 `hmx_mode50_rs.h` earlier (which would freeze the old 0x1000). The
-historical headers are not edited. Build/host/stub hashes are new;
+historical headers are not edited. Build (skel) and host hashes are new;
+the stub is **unchanged** (same sha256 `04539410…`, same RPC interface);
 policy files are not.
 
 ## 2. Gates and class (unchanged from accum-1)

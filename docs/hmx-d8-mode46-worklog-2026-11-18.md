@@ -7974,6 +7974,27 @@ Vibe Phase E：**PASS — 全項目一致**。branch head `25c443d`。装置接�
   `689222814d00fd6f50d6fe0af0d56ae38b6f13a8d1083e63497a5e739bc31e03`。
 
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
+
+## §122 accum-f1 Phase B 前置検証 PASS（2026-12-22）
+
+Vibe はPC到達不能のため GitHub branch `codex/hmx-accum-f1-20261222`
+（commit `e7ecc8c`）のみで対照し **Phase B PASS**。装置接触なし。
+
+- lineage `e7ecc8c→05bd37b→5183725→d49521e→fdcce94`、34 files。
+  唯一の実行変更（CVT2 0x1001 override、include前配置）、
+  `probe_dsp.c`の先行include削除、RS_PAIR0x10010001・selftest・
+  audit反映を確認。既往ヘッダ・policy5点はblob同一。
+- disasm: `r6=#1→cvt→r7=#1001→cvt`。`#0x1000`は無関係な
+  `memw(r6+#-0x1000)`のみ。CPU baseline同一、counts/sync同一
+  （plain48/B3 130,total1426,init2,mx1,cvt32）、counter23/disasm11
+  PASS、preflight/runner/budget整合、根因基準・文書整合。
+- 非ブロッキング文言2件を同recordで修正: prereg「stub hashes are new」
+  は誤り→ **stubはaccum-1とbyte同一 (04539410…)** に訂正。
+  runner2行目 comment accum-1→accum-f1。
+
+記録: `docs/evidence/accum-f1-body-0x0C2A600C/PREVALIDATION.md`。
+これで唯一のsessionを実行可能（§0 gate project `hexatrain-accum-f1`、
+`--min-mem 1`、timeoutなし）。
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）
