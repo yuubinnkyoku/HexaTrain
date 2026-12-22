@@ -1,0 +1,12 @@
+# body-slots.csv chunk manifest
+source_size=3670006
+source_sha256=3e41ae766afaf9c6ee1cc0d4d2c2af0578f2573e18f87f535ddc90b0fe922734
+chunk_size=900000
+concat_command=cat body-slots.chunk-*
+concat_sha256=3e41ae766afaf9c6ee1cc0d4d2c2af0578f2573e18f87f535ddc90b0fe922734
+
+c15ca68f7fc3e98abbd46be55bee9f2aa68ea80d623963d2a513d121f42c4274  body-slots.chunk-a
+d15907ac9703b63096fa391d6aea75b807683558a479923c2626a7144993f1fa  body-slots.chunk-b
+9b71d002622c8eae052c959695a274fb0f0b89c9f43ceba944623189a1b5371b  body-slots.chunk-c
+d2d8c042b22bab089b2a6514bf62623d3ba971bf090e73960b24035d587d0295  body-slots.chunk-d
+a524517ada2bd01e9dadb57b0f5cf89f47a6b4c2381722339debe2a3086e56c8  body-slots.chunk-e
