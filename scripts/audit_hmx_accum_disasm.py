@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 d=Path(sys.argv[1]) if len(sys.argv)>1 else Path("build/accum_disasm")
 t=(d/"run_mode50_accum.txt").read_text(encoding="utf-8",errors="replace")
+h=(d/"hmx_rs_convert_and_read.txt").read_text(encoding="utf-8",errors="replace")
 checks=fails=0
 def ck(c,tag):
     global checks,fails
@@ -16,6 +17,11 @@ ck(t.count("syncht")==11,"main_syncht11")
 ck(t.count("0x5a5a5a5a")==3,"three_sentinel_constant_sites")
 ck(t.count("qurt_hvx_lock")==1 and t.count("qurt_hvx_unlock")==1,"one_hvx_lock_unlock")
 ck(t.count("memuh")==25,"main_memuh25_echo_and_readbacks")
+ck(h.count("cvt.hf = acc")==2,"helper_two_converts")
+ck("r7 = #0x1001" in h and "cvt.hf = acc(r7)" in h and
+   "#0x1000" not in h,"second_convert_retains_0x1001_no_old_clear")
+ck("0x10000001" not in t,"old_rs_pair_0x10000001_absent")
+ck("0x10010001" in t,"new_rs_pair_0x10010001_present")
 print("accum_disasm_audit_checks=%d fail=%d"%(checks,fails))
 print("accum_disasm_audit="+("FAIL" if fails else "PASS"))
 sys.exit(1 if fails else 0)

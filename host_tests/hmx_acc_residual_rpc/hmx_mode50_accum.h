@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// ACCUM-1: in-acc chaining, S0-shaped 32x32, 8 seeds x 16 prefixes.
+// ACCUM-F1: in-acc chaining, S0-shaped 32x32, 8 seeds x 16 prefixes.
 // acc_0=0, acc_n=acc_{n-1}+A_n*W_n. mxclracc once per chain only.
 // Every prefix is converted/read to results. plain and B3 are separate
 // chains over the same operands and the same oracle.
@@ -11,6 +11,13 @@
 
 #include "hmx_accum_contract.h"
 #include "hmx_accum_cases.h"
+/* The shared realshape helper reads ACC twice with bias sets 0 and 1.
+   Its second convert (0x1000) has Rs[0]=0 (clear+swap).  For the
+   accum-f1 chain both reads must retain: second selector becomes
+   0x1001.  Override only this compilation unit; historical headers
+   remain untouched. */
+#undef HMX_RS_RS_CVT2
+#define HMX_RS_RS_CVT2 HMX_ACCUM_RS_CVT2
 #include "hmx_mode50_rs.h"
 
 static uint32_t hmx_accum_fnv16(const uint16_t *p, int n) {

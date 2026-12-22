@@ -1,0 +1,8 @@
+accum_runner_preflight=FAIL
+accum_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 50
+accum_runner_preflight_match_count=0
+accum_runner_preflight_checked_line=
+accum_runner_preflight_old_mode_line=
+accum_runner_preflight_old_mode_line2=189:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 48" > "$F" 2>&1
+accum_runner_preflight_old_mode_line3=
+ACCUM_F1_BODY_STOP argument preflight failed; gate was not acquired

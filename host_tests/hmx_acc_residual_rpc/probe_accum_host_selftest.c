@@ -81,7 +81,7 @@ static void fill_base(void) {
 
 static const char *label_now(void) {
   hmx_accum_contract_t c=hmx_accum_contract_check(meta,HMX_ACCUM_METADATA_LEN,
-       HMX_ACCUM_Q,0x0C2A600Bu,&hmx_accum_step_fnv[0][0][0]);
+       HMX_ACCUM_Q,0x0C2A600Cu,&hmx_accum_step_fnv[0][0][0]);
   hmx_accum_observation_t o;
   if (!c.all_ok) return "B3_R2_ACC_CONTRACT_FAILED";
   hmx_accum_observe_host(slots,&o);
@@ -89,7 +89,7 @@ static const char *label_now(void) {
 }
 
 int main(void) {
-  const unsigned build=0x0C2A600Bu;
+  const unsigned build=0x0C2A600Cu;
   hmx_accum_contract_t c;
   hmx_accum_observation_t o;
   int t[HMX_ACCUM_METADATA_LEN];
@@ -104,6 +104,8 @@ int main(void) {
   ck(HMX_ACCUM_EXPECT_TOTAL_SYNC==1426 && HMX_ACCUM_EXPECT_SYNC[1]==130,
      "sync_table");
   ck(HMX_ACCUM_EXPECT_BOUNDARY_TOTAL==131522,"boundary_total");
+  ck(HMX_ACCUM_EXPECT_RS_PAIR==0x10010001u && HMX_ACCUM_RS_CVT2==0x1001u,
+     "retain_second_convert_pair");
 
 #define MUT(idx,val,tag) do { memcpy(t,meta,sizeof(t)); t[(idx)]=(val); \
   c=hmx_accum_contract_check(t,HMX_ACCUM_METADATA_LEN,6,build,&hmx_accum_step_fnv[0][0][0]); \

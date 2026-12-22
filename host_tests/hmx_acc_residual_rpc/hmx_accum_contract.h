@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// ACCUM-1: Mode 50, S0-shaped 32x32, 8 seeds x 16 chained prefixes.
-// schema 0x0C2A500E, stamp 0x0C2A600B.
+// ACCUM-F1: accum-1 retained-convert confirmation (Mode 50, 32x32,
+// 8 seeds x 16 chained prefixes). schema 0x0C2A500F, stamp 0x0C2A600C.
 
 #ifndef HEXATRAIN_HMX_ACCUM_CONTRACT_H
 #define HEXATRAIN_HMX_ACCUM_CONTRACT_H
@@ -15,7 +15,7 @@
 #define HMX_ACCUM_Q 6
 #define HMX_ACCUM_Q_FIRST 6
 #define HMX_ACCUM_Q_LAST 6
-#define HMX_ACCUM_SCHEMA 0x0C2A500Eu
+#define HMX_ACCUM_SCHEMA 0x0C2A500Fu
 #define HMX_ACCUM_TRIALS 1
 #define HMX_ACCUM_NSEEDS 8
 #define HMX_ACCUM_K 16
@@ -69,7 +69,12 @@ static const int HMX_ACCUM_EXPECT_MMA_B3[2] = {0, 48};
 static const int HMX_ACCUM_EXPECT_TOTAL_SYNC = 1426;
 static const int HMX_ACCUM_EXPECT_INIT_SYNC = 2;
 static const int HMX_ACCUM_EXPECT_BIAS_LOADS = 2;
-static const unsigned HMX_ACCUM_EXPECT_RS_PAIR = 0x10000001u;
+/* First convert 0x0001 (bias0, retain); second 0x1001 (bias1, retain).
+   In accum-1 the reused readout helper had second=0x1000 (clear+swap),
+   which cleared the chain accumulator after every prefix. */
+#define HMX_ACCUM_RS_CVT1 0x0001u
+#define HMX_ACCUM_RS_CVT2 0x1001u
+static const unsigned HMX_ACCUM_EXPECT_RS_PAIR = 0x10010001u;
 static const unsigned HMX_ACCUM_EXPECT_BIAS_SETS = 0x00000100u;
 static const unsigned HMX_ACCUM_EXPECT_ECHO = 0x5A5A5A5Au;
 static const unsigned HMX_ACCUM_EXPECT_BOUNDARY_TOTAL = 131522u;

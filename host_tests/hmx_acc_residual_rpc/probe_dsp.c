@@ -1310,7 +1310,8 @@ static int hmx_vtcm_inside_image(const void *p);
 #include "hmx_mode48_n1.h"
 #include "hmx_mode49_ft.h"
 #include "hmx_rs_contract.h"
-#include "hmx_mode50_rs.h"
+/* Include accum before the shared realshape helper: its CVT2 selector is
+   retained (0x1001) for this registration, so the override must win. */
 #include "hmx_mode50_accum.h"
 
 /* The image-window test. It lives here, after the handler include, because its

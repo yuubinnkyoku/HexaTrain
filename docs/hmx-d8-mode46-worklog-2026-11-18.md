@@ -8211,3 +8211,36 @@ Vibe Phase E：**PASS・63 checks・0 FAIL**。commit `fdcce94` の証拠を
   accを消す、HMMA暗黙クリア、VTCM退避/復元欠落等。
 
 記録: `docs/evidence/accum-body-0x0C2A600B/POSTVALIDATION.md`。
+
+## §121 accum-f1（Phase F 根因確認）Phase A 登録（2026-12-22）
+
+accum-1 Phase E と Phase F 提案（05bd37b）の Vibe 前置検証を受け、
+**根因は第2 convert の clear bit** と特定。`hmx_rs_convert_and_read` は
+`cvt.hf=acc(0x0001)`(bias0,retain) の後 **`cvt.hf=acc(0x1000)`**
+(bias1, Rs[0]=0 clear+swap) を実行し、毎prefix readout後に accum を
+消していた。PRM Table6・`hmx_b3_r2.h:69` コメント・実disasmと一致。
+accum-1 の「全readoutが最終1step」を完全に説明。
+
+- new branch `codex/hmx-accum-f1-20261222`（base 05bd37b）、Mode50 q6、
+  **schema `0x0C2A500F` / stamp `0x0C2A600C`**。装置接触なし。
+- **唯一の実行変更**は readout 第2 convert を **0x1001**
+  (bias1, Rs[0]=1 retain) にすること。第1=0x0001、mxclraccは各chain
+  先頭1回。`hmx_mode50_accum.h` で `HMX_RS_RS_CVT2` を include 前に
+  overrideし、probe_dspで共有helperを先に includeしていた順序も修正。
+  既往ヘッダは不変。policy5点は accum-1 から byte同一コピー（非再生成）。
+- **RS_PAIR 必須修正**: `HMX_ACCUM_EXPECT_RS_PAIR=0x10010001`
+  (旧0x10000001)、metadata[28]も同値。schema/stamp以外の896語契約・
+  counts/FNV/sync不変（plain48,B3 130,total1426,init2,mx1）。
+- **base必須修正**: branch baseは提案commit `05bd37b`。
+- 根因確認基準は terminal と分離: B3 prefix n≥2で cumulative baseline
+  近傍 `near_cum` が single-step 近傍 `near_step` を全 seed×prefix で
+  支配（各≥90%目安）すれば root cause 確認。terminal は従来 first-match
+  gates。5 terminal 不変、pre-run `B3_R2_ACC_UNPROVEN`。
+- CPU: test12 PASS、host selftest26 PASS（RS_PAIR/CVT2 assertion追加）、
+  counter23 PASS、disasm11 PASS（0x1001 2 cvt、0x1000 clear不在）。
+  preflight exact6 50、bad47/48/49 exit90。`verify.ps1 -Profile Fast` PASS。
+- skel1,137,784B `fa5bd1a5…967f5c3`、host4,166,336B
+  `de7f3d7d…c09a96`。データhashは accum-1 と同一。
+
+記録: `docs/evidence/accum-f1-body-0x0C2A600C/README.md`。
+**Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**

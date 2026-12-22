@@ -24,6 +24,10 @@ ck(num('HMX_ACCUM_NSEEDS')==8,"N8")
 ck(num('HMX_ACCUM_EXPECT_TOTAL_SYNC')==1426,"total1426")
 ck(num('HMX_ACCUM_EXPECT_INIT_SYNC')==2,"init2")
 ck(num('HMX_ACCUM_EXPECT_BOUNDARY_TOTAL')==131522,"boundary131522")
+ck('HMX_ACCUM_EXPECT_RS_PAIR = 0x10010001u' in ct and
+   '#define HMX_ACCUM_RS_CVT2 0x1001u' in ct,"retained_cvt_pair_0x10010001")
+ck('#undef HMX_RS_RS_CVT2' in src and
+   '#define HMX_RS_RS_CVT2 HMX_ACCUM_RS_CVT2' in src,"retain_override_before_helper")
 expected={
  "MMA":(16,48),"CVT":(32,32),"STORE":(32,32),"SYNC":(48,130),"MX":(1,1),
  "RECON_LOOPS":(16,16),"RECON_VECTORS":(256,256),"PRO_TILES":(0,80),

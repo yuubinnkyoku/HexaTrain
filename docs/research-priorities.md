@@ -633,6 +633,15 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   terminal `B3_R2_ACC_CELL_OUT_OF_SET` 不変。次は **Phase F 根因切り分け**。
   [POSTVALIDATION.md](evidence/accum-body-0x0C2A600B/POSTVALIDATION.md)。
 
+- **Phase F 根因=第2convertのclear bit・accum-f1 Phase A 登録
+  （2026-12-22）。** `cvt.hf=acc(0x1000)`はRs[0]=0 clear+swap
+  （PRM Table6）、毎prefix readout後にaccumを消していた。accum-f1は
+  第2convertを0x1001(retain)に変更。branch
+  `codex/hmx-accum-f1-20261222` from05bd37b、schema0x0C2A500F/
+  stamp0x0C2A600C、RS_PAIR=0x10010001。policy同一。CPU12/host26/
+  counter23/disasm11 PASS、verifyFast PASS。**PhaseB待ち**。
+  [accum-f1-body-0x0C2A600C/README.md](evidence/accum-f1-body-0x0C2A600C/README.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/
