@@ -8161,3 +8161,27 @@ commit `2d0e56c`。装置接触なし。
 記録: `docs/evidence/accum-body-0x0C2A600B/PREVALIDATION.md`。
 これで唯一のsessionを実行可能。§0 gate project `hexatrain-accum-1`、
 `--min-mem 1`、timeoutなし。**liveなNPU_ADB_SERIAL endpoint必須**。
+
+## §119 accum-1 Phase D run — terminal `B3_R2_ACC_CELL_OUT_OF_SET`（2026-12-22）
+
+Phase B PASS `1a47719` 後、唯一の session を実行（live endpoint指定）。
+**contract PASS・guards3/3・echo・restore・total_sync1426**だが
+**G2で大量 out-of-set**、terminal
+**`B3_R2_ACC_CELL_OUT_OF_SET`**。**retry0。**
+
+- `accum_g2 out_of_set_cells=122848`（131,072 B3 cell中）、first
+  seed0 prefix2 cell0 obs0x47c7（allowed0xe30f..0xe311）。
+  prefix1 は out0、prefix2–16 は概ね8190/8192ずつout。
+- contract/guard/counterはPASS（state=contract完全一致）、identity
+  build0c2a600b MATCH、run18:21:09–18:21:30JST、gate ACQUIRE18:21:07→
+  RELEASE18:21:31 pid478。**1session/1identity/1body消費、retry0。**
+- **観察（Phase Eへの申し送り）**: prefix n≥2 のB3 reconは
+  `RN16(64·(oracle_n−oracle_{n−1}))` 単step値と 122,808/122,880=99.94%
+  一致。prefix1はin-set。mxclraccはvariantごと1回（contractのmx=1）で
+  追加clear呼び出しはない。**accがprefix readoutを越えて保持されず、
+  1step分にリセットされたようなパターン**（原因究明はPhase E）。
+- G3 raw: g3a_fail32,g3b_bad1,g3c_fail1,delta29442.625961,
+  worst_abs464493.339280 (seed0,prefix2)。ただしfirst-matchでG2が先、
+  G3ラベルは使わない。boundary b3_dev61664/65761。
+- 記録: `docs/evidence/accum-body-0x0C2A600B/READINGS.md`。
+  Phase E待ち。

@@ -1,6 +1,10 @@
 # accum-body-0x0C2A600B — ACCUM-1 (Mode 50, 8 seeds × 16 prefixes) Phase A evidence
 
-Status (2026-12-22): **Phase A registration; no device contact.**
+Status (2026-12-22): **Phase D run — terminal
+`B3_R2_ACC_CELL_OUT_OF_SET`. Contract PASS but G2 out-of-set
+122,848/131,072 B3 cells (prefix1 only in-set). No retry.**
+See [READINGS.md](READINGS.md). The design record below is the Phase A
+registration.
 Binding prereg:
 [docs/hmx-v81-accum-1-device-prereg.md](../../hmx-v81-accum-1-device-prereg.md);
 contract:
@@ -77,7 +81,12 @@ were **not built in Phase A**; fail-closed coverage is argued in prereg
 §5 (oracle/FNV/G2 and count/range checks). Phase B may accept this
 non-blocking, as with bias-1.
 
-No run output exists in this directory yet.
+**Phase D result:** `B3_R2_ACC_CELL_OUT_OF_SET` — see [READINGS.md](READINGS.md).
+Contract PASS, guards3/3, sync1426; G2 out-of-set122,848 (B3),
+first seed0 prefix2 cell0. Prefix1 is all in-set; prefix2–16 fail.
+Observed prefix n≥2 matches the single-step rounding for 122,808/122,880
+cells (consistent with accumulator not surviving prefix readout;
+Phase E to investigate). No retry.
 
 **Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
 Vibe independently rebuilt all digests/statistics, checked all 512 FNVs

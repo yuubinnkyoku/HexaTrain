@@ -617,6 +617,14 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   次は live endpoint指定で唯一の accum-1 session。未実行。
   [accum-body-0x0C2A600B/PREVALIDATION.md](evidence/accum-body-0x0C2A600B/PREVALIDATION.md)。
 
+- **accum-1 Phase D → `B3_R2_ACC_CELL_OUT_OF_SET`（2026-12-22）。**
+  contract PASS（guards3/3,sync1426,identity0c2a600b一致）だが
+  G2 out-of-set122,848/131,072。prefix1は全in-set、prefix2–16が
+  ほぼ全失敗。観察: prefix n≥2は単step roundingと99.94%一致
+  （accがprefix readoutで保持されず1step分になったようなパターン）。
+  G3 raw値はG2が優先でラベル不使用。1session/identity/body消費、retry0。
+  **Phase E待ち**。[READINGS.md](evidence/accum-body-0x0C2A600B/READINGS.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/

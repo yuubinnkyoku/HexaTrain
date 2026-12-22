@@ -1,0 +1,1035 @@
+accum_runner_preflight=PASS
+accum_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 50
+accum_runner_preflight_checked_line=189:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 50" > "$F" 2>&1
+accum_runner_preflight_old_mode_arguments=absent
+[gate] MemAvailable=7GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-accum-1 expected=hexatrain-accum-1
+ACCUM_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=2
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=2)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+ACCUM_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=8114844
+ACCUM_BODY_MEM_OK
+=== 2. deploy ===
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-1-20261222/build/d8skel/accum1-body-r1.so: 1 file pushed, 0 skipped. 9.7 MB/s (1137752 bytes in 0.112s)
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-1-20261222/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 17.3 MB/s (8128 bytes in 0.000s)
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-1-20261222/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 13.1 MB/s (4166336 bytes in 0.304s)
+=== 3. digest ===
+device_sha256=08d622107c4acde5ebe32974a64a4ce31dee5f2e99de9b689ede869dc3ad11bc
+expected_sha256=08d622107c4acde5ebe32974a64a4ce31dee5f2e99de9b689ede869dc3ad11bc
+device_host_sha256=7e16f00cc83bcd4bf5f0cc45b6f03e8b46541e929e9e945217a6132b3dad57cc expected=7e16f00cc83bcd4bf5f0cc45b6f03e8b46541e929e9e945217a6132b3dad57cc
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+ACCUM_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a600b dsp_build_id=0x0c2a600b build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+ACCUM_BODY_IDENTITY_OK
+=== 5. RS body (q=6, mode=50), one run, no retry ===
+ACCUM_BODY_RUN rc=0 file=D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-1-20261222/docs/evidence/accum-body-0x0C2A600B/body-stdout.txt
+ACCUM_BODY_accum_rpc_status=0
+ACCUM_BODY_accum_capture=1
+ACCUM_BODY_accum_contract=PASS first_bad=ok first_bad_seed=-1 first_bad_variant=-1
+ACCUM_BODY_accum_selector mode=50 q_echo=6 seeds=8 K=16 gate_points=5
+ACCUM_BODY_accum_schema=0x0c2a500e expected=0x0c2a500e
+ACCUM_BODY_accum_guards vtcm=0x3 l2=0x3 untouched=1 sentinel_hits=0
+ACCUM_BODY_accum_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+ACCUM_BODY_accum_failure=0 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0 results_ok=1
+ACCUM_BODY_accum_build_id dsp=0x0c2a600b dsp2=0x0c2a600b host_expected=0x0c2a600b
+ACCUM_BODY_accum_restore fnv_pre=0x84e168cd fnv_post=0x84e168cd wgt=0x84e168cd match=1 total_sync=1426 init_sync=2
+ACCUM_BODY_accum_operand_log 0x46543001,0x46543002,0x46543003 len=3 bias_loads=2 rs_pair=0x10000001 bias_sets=0x00000100
+ACCUM_BODY_accum_seed seed=0 lo=0x5eedf00d hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_seed seed=1 lo=0x5eedf00e hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_seed seed=2 lo=0x5eedf00f hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_seed seed=3 lo=0x5eedf010 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_seed seed=4 lo=0x5eedf011 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_seed seed=5 lo=0x5eedf012 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_seed seed=6 lo=0x5eedf013 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_seed seed=7 lo=0x5eedf014 hi=0xe3c0117e echo_vtcm=0x5a5a5a5a echo_l2=0x5a5a5a5a
+ACCUM_BODY_accum_variant seed=0 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=0 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_variant seed=1 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=1 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_variant seed=2 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=2 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_variant seed=3 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=3 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_variant seed=4 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=4 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_variant seed=5 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=5 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_variant seed=6 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=6 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_variant seed=7 variant=plain mma=16 cvt=32 store=32 sync=48 mx=1 recon=16/256 prologue=0/0 stream=0/0 mma_plain=16 mma_b3=0
+ACCUM_BODY_accum_variant seed=7 variant=b3 mma=48 cvt=32 store=32 sync=130 mx=1 recon=16/256 prologue=80/1280 stream=48/768 mma_plain=0 mma_b3=48
+ACCUM_BODY_accum_g2 out_of_set_cells=122848 first_seed=0 first_prefix=2 first_cell=0 first_obs=0x47c7 low=0xe30f high=0xe311
+ACCUM_BODY_accum_g3 g3a_fail=32 first_seed=0 first_prefix=2 g3b_bad=1 g3c_fail=1 delta=29442.625961080765 worst_abs=464493.339279568 worst_seed=0 worst_prefix=2
+ACCUM_BODY_accum_stats seed=0 prefix=1 mean_ulp=-0.001062845889 mean_abs_ulp=0.246956665717 gate=1
+ACCUM_BODY_accum_stats seed=0 prefix=2 mean_ulp=-464493.339279568172 mean_abs_ulp=471399.404319249850 gate=1
+ACCUM_BODY_accum_stats seed=0 prefix=3 mean_ulp=-993.842688640095 mean_abs_ulp=11107.550014692744 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=4 mean_ulp=-1273.062264117623 mean_abs_ulp=15402.378058429609 gate=1
+ACCUM_BODY_accum_stats seed=0 prefix=5 mean_ulp=-5275.097652092011 mean_abs_ulp=19728.810058908079 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=6 mean_ulp=869.347771535413 mean_abs_ulp=11803.254052254511 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=7 mean_ulp=-35228.370806314255 mean_abs_ulp=75537.619947229512 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=8 mean_ulp=691.255988118787 mean_abs_ulp=11802.257653642579 gate=1
+ACCUM_BODY_accum_stats seed=0 prefix=9 mean_ulp=118.083191597056 mean_abs_ulp=15564.411480369175 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=10 mean_ulp=27408.821793065425 mean_abs_ulp=58630.560729824108 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=11 mean_ulp=-289046.566352094756 mean_abs_ulp=308151.914746151830 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=12 mean_ulp=-4544.432392814960 mean_abs_ulp=20700.627628573275 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=13 mean_ulp=-34095.974084566507 mean_abs_ulp=51987.183273372881 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=14 mean_ulp=-26477.216472987093 mean_abs_ulp=46595.180256201231 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=15 mean_ulp=2381.317919981751 mean_abs_ulp=27844.872692829729 gate=0
+ACCUM_BODY_accum_stats seed=0 prefix=16 mean_ulp=-8323.125847024372 mean_abs_ulp=27774.069852969646 gate=1
+ACCUM_BODY_accum_stats seed=1 prefix=1 mean_ulp=0.003915029354 mean_abs_ulp=0.249416676162 gate=1
+ACCUM_BODY_accum_stats seed=1 prefix=2 mean_ulp=-9119.860458733341 mean_abs_ulp=17623.439897602268 gate=1
+ACCUM_BODY_accum_stats seed=1 prefix=3 mean_ulp=-180.751521634678 mean_abs_ulp=8548.091621056466 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=4 mean_ulp=-1916.166706501693 mean_abs_ulp=13923.332202531134 gate=1
+ACCUM_BODY_accum_stats seed=1 prefix=5 mean_ulp=2536.568457253487 mean_abs_ulp=19754.748543508096 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=6 mean_ulp=-1240.606643339260 mean_abs_ulp=13813.722474997183 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=7 mean_ulp=-2055.614058965974 mean_abs_ulp=20597.581613986160 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=8 mean_ulp=-6361.261291195448 mean_abs_ulp=19978.547901210404 gate=1
+ACCUM_BODY_accum_stats seed=1 prefix=9 mean_ulp=1404.034693987102 mean_abs_ulp=17481.795326274678 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=10 mean_ulp=-195479.115656218230 mean_abs_ulp=212393.194673992635 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=11 mean_ulp=-4924.092726001578 mean_abs_ulp=16677.861796815996 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=12 mean_ulp=1847.305827333850 mean_abs_ulp=27100.449698153141 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=13 mean_ulp=5801.333955205810 mean_abs_ulp=22480.262937462241 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=14 mean_ulp=22494.157583962780 mean_abs_ulp=54071.828618423606 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=15 mean_ulp=34178.081766398238 mean_abs_ulp=50364.432497152637 gate=0
+ACCUM_BODY_accum_stats seed=1 prefix=16 mean_ulp=-2747.464446629689 mean_abs_ulp=24981.142733167253 gate=1
+ACCUM_BODY_accum_stats seed=2 prefix=1 mean_ulp=0.003849031597 mean_abs_ulp=0.252596383620 gate=1
+ACCUM_BODY_accum_stats seed=2 prefix=2 mean_ulp=2120.241512120944 mean_abs_ulp=6827.185996450218 gate=1
+ACCUM_BODY_accum_stats seed=2 prefix=3 mean_ulp=-457.391377250940 mean_abs_ulp=14965.608727766681 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=4 mean_ulp=-24810.671413203134 mean_abs_ulp=31283.679276270854 gate=1
+ACCUM_BODY_accum_stats seed=2 prefix=5 mean_ulp=4083.270897053605 mean_abs_ulp=14778.702641472952 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=6 mean_ulp=13824.526993944650 mean_abs_ulp=24366.589070240021 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=7 mean_ulp=4969.822722339974 mean_abs_ulp=15313.608045780724 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=8 mean_ulp=-115.544849219054 mean_abs_ulp=13339.518078662968 gate=1
+ACCUM_BODY_accum_stats seed=2 prefix=9 mean_ulp=4382.106426015063 mean_abs_ulp=20075.251190082217 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=10 mean_ulp=14510.906934271570 mean_abs_ulp=60177.453983467814 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=11 mean_ulp=14383.249311093279 mean_abs_ulp=36774.975486267715 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=12 mean_ulp=-23193.158839265277 mean_abs_ulp=41514.317582643736 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=13 mean_ulp=18.197718507372 mean_abs_ulp=20681.023049899293 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=14 mean_ulp=-2981.176987877663 mean_abs_ulp=27335.441405541755 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=15 mean_ulp=7841.263506804306 mean_abs_ulp=23034.663276239688 gate=0
+ACCUM_BODY_accum_stats seed=2 prefix=16 mean_ulp=-696.839362838860 mean_abs_ulp=19816.804431498138 gate=1
+ACCUM_BODY_accum_stats seed=3 prefix=1 mean_ulp=0.007633106123 mean_abs_ulp=0.247964468161 gate=1
+ACCUM_BODY_accum_stats seed=3 prefix=2 mean_ulp=4049.589527340772 mean_abs_ulp=9493.552163638693 gate=1
+ACCUM_BODY_accum_stats seed=3 prefix=3 mean_ulp=743.167225436015 mean_abs_ulp=8520.180701193192 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=4 mean_ulp=-1215.800783784058 mean_abs_ulp=11989.778326920919 gate=1
+ACCUM_BODY_accum_stats seed=3 prefix=5 mean_ulp=5519.036129306112 mean_abs_ulp=13793.970872550412 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=6 mean_ulp=-8661.852568449864 mean_abs_ulp=22519.714779645037 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=7 mean_ulp=24749.098248817641 mean_abs_ulp=37189.103531339279 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=8 mean_ulp=-2488.334788993744 mean_abs_ulp=16699.841300351032 gate=1
+ACCUM_BODY_accum_stats seed=3 prefix=9 mean_ulp=15024.047336424648 mean_abs_ulp=39727.494323138053 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=10 mean_ulp=6337.933734009066 mean_abs_ulp=19411.307622495980 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=11 mean_ulp=1321.815652640194 mean_abs_ulp=17666.749262643283 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=12 mean_ulp=-5945.600932294421 mean_abs_ulp=34942.636692612832 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=13 mean_ulp=2199.387897231445 mean_abs_ulp=25864.597544739463 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=14 mean_ulp=25380.922284839206 mean_abs_ulp=47839.900452118796 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=15 mean_ulp=-6478.886967260891 mean_abs_ulp=39184.823273623108 gate=0
+ACCUM_BODY_accum_stats seed=3 prefix=16 mean_ulp=-12795.883621325940 mean_abs_ulp=36381.341601809945 gate=1
+ACCUM_BODY_accum_stats seed=4 prefix=1 mean_ulp=0.009724357638 mean_abs_ulp=0.257269670782 gate=1
+ACCUM_BODY_accum_stats seed=4 prefix=2 mean_ulp=834.622857338704 mean_abs_ulp=6938.265904319755 gate=1
+ACCUM_BODY_accum_stats seed=4 prefix=3 mean_ulp=-1322.465840888989 mean_abs_ulp=11311.888579473034 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=4 mean_ulp=33346.881543419258 mean_abs_ulp=46944.615538764250 gate=1
+ACCUM_BODY_accum_stats seed=4 prefix=5 mean_ulp=-3133.959459160151 mean_abs_ulp=11197.894973571074 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=6 mean_ulp=2344.130685867593 mean_abs_ulp=13016.302193248115 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=7 mean_ulp=3216.105145524585 mean_abs_ulp=15487.418219822219 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=8 mean_ulp=4445.696624967171 mean_abs_ulp=34125.709348910670 gate=1
+ACCUM_BODY_accum_stats seed=4 prefix=9 mean_ulp=17269.927163766159 mean_abs_ulp=35965.662161899512 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=10 mean_ulp=-25109.129565611674 mean_abs_ulp=43719.404498281328 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=11 mean_ulp=-4221.618194509099 mean_abs_ulp=20117.749018922645 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=12 mean_ulp=-1182.968416824671 mean_abs_ulp=20418.855318318580 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=13 mean_ulp=-4933.827574656030 mean_abs_ulp=21366.972777370644 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=14 mean_ulp=10236.807702929240 mean_abs_ulp=28087.921499845397 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=15 mean_ulp=11727.034226839169 mean_abs_ulp=32637.179649139671 gate=0
+ACCUM_BODY_accum_stats seed=4 prefix=16 mean_ulp=-7094.761142765022 mean_abs_ulp=27825.983434906557 gate=1
+ACCUM_BODY_accum_stats seed=5 prefix=1 mean_ulp=0.015068722009 mean_abs_ulp=0.249834790093 gate=1
+ACCUM_BODY_accum_stats seed=5 prefix=2 mean_ulp=-2060.278332851392 mean_abs_ulp=10495.581886696094 gate=1
+ACCUM_BODY_accum_stats seed=5 prefix=3 mean_ulp=-4208.102536998006 mean_abs_ulp=10200.211202229350 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=4 mean_ulp=-17408.650659060029 mean_abs_ulp=28648.650841402577 gate=1
+ACCUM_BODY_accum_stats seed=5 prefix=5 mean_ulp=-6852.935552455197 mean_abs_ulp=18808.787456411552 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=6 mean_ulp=8970.779666613616 mean_abs_ulp=50564.777388148919 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=7 mean_ulp=-9603.430966163580 mean_abs_ulp=32735.603455940232 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=8 mean_ulp=5397.258770621680 mean_abs_ulp=19524.827152993454 gate=1
+ACCUM_BODY_accum_stats seed=5 prefix=9 mean_ulp=12635.990548165111 mean_abs_ulp=30295.554130347802 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=10 mean_ulp=14296.167572020555 mean_abs_ulp=31326.697349907347 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=11 mean_ulp=636.746809499404 mean_abs_ulp=16426.770461335018 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=12 mean_ulp=-8058.024831531328 mean_abs_ulp=29454.981002115823 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=13 mean_ulp=-2234.086504863132 mean_abs_ulp=26096.891774335076 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=14 mean_ulp=-7719.291582637828 mean_abs_ulp=22974.139610284998 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=15 mean_ulp=3353.378013918991 mean_abs_ulp=32007.310832450221 gate=0
+ACCUM_BODY_accum_stats seed=5 prefix=16 mean_ulp=11266.530433988679 mean_abs_ulp=55409.657761553557 gate=1
+ACCUM_BODY_accum_stats seed=6 prefix=1 mean_ulp=-0.008593647263 mean_abs_ulp=0.257454351375 gate=1
+ACCUM_BODY_accum_stats seed=6 prefix=2 mean_ulp=-75.508272040963 mean_abs_ulp=6556.104569916188 gate=1
+ACCUM_BODY_accum_stats seed=6 prefix=3 mean_ulp=-1596.878454437889 mean_abs_ulp=17996.495880949919 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=4 mean_ulp=-17820.843870767567 mean_abs_ulp=29659.229830725246 gate=1
+ACCUM_BODY_accum_stats seed=6 prefix=5 mean_ulp=6706.893900492107 mean_abs_ulp=18968.140867909657 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=6 mean_ulp=-27043.142252975889 mean_abs_ulp=44305.630523627769 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=7 mean_ulp=17458.895629818948 mean_abs_ulp=27803.650712856954 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=8 mean_ulp=782.505255441024 mean_abs_ulp=15649.560245135652 gate=1
+ACCUM_BODY_accum_stats seed=6 prefix=9 mean_ulp=-3647.932149020321 mean_abs_ulp=14936.737597495076 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=10 mean_ulp=-2885.064833852553 mean_abs_ulp=24411.338060481889 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=11 mean_ulp=8406.377374834175 mean_abs_ulp=24352.509943912923 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=12 mean_ulp=-27039.384701930801 mean_abs_ulp=45669.178734503570 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=13 mean_ulp=-9322.525871164884 mean_abs_ulp=28666.518067846435 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=14 mean_ulp=-2372.116185666130 mean_abs_ulp=22057.209964173177 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=15 mean_ulp=8597.256311778021 mean_abs_ulp=31879.715759823517 gate=0
+ACCUM_BODY_accum_stats seed=6 prefix=16 mean_ulp=-440.946958052695 mean_abs_ulp=21065.895323037304 gate=1
+ACCUM_BODY_accum_stats seed=7 prefix=1 mean_ulp=0.012674374662 mean_abs_ulp=0.240835599326 gate=1
+ACCUM_BODY_accum_stats seed=7 prefix=2 mean_ulp=-14658.136380309707 mean_abs_ulp=22130.620960827015 gate=1
+ACCUM_BODY_accum_stats seed=7 prefix=3 mean_ulp=-1168.734795974515 mean_abs_ulp=6754.779542788743 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=4 mean_ulp=-16955.190134316887 mean_abs_ulp=29877.192339840563 gate=1
+ACCUM_BODY_accum_stats seed=7 prefix=5 mean_ulp=3948.596104861609 mean_abs_ulp=24275.263948710392 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=6 mean_ulp=687.571912531901 mean_abs_ulp=11576.681225160430 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=7 mean_ulp=2392.744602133645 mean_abs_ulp=12914.464301314794 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=8 mean_ulp=11971.063732583889 mean_abs_ulp=44190.450448414238 gate=1
+ACCUM_BODY_accum_stats seed=7 prefix=9 mean_ulp=16777.748471847655 mean_abs_ulp=36213.749477058409 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=10 mean_ulp=216.106500714015 mean_abs_ulp=27946.456938438943 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=11 mean_ulp=298.681360105634 mean_abs_ulp=16845.348004129664 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=12 mean_ulp=-273728.237402674917 mean_abs_ulp=286707.577413519844 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=13 mean_ulp=-1168.609969690047 mean_abs_ulp=25420.982457266353 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=14 mean_ulp=29720.943369488545 mean_abs_ulp=52262.609429487406 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=15 mean_ulp=7837.505295428363 mean_abs_ulp=28407.993554591882 gate=0
+ACCUM_BODY_accum_stats seed=7 prefix=16 mean_ulp=3771.674879141124 mean_abs_ulp=22288.114878308959 gate=1
+ACCUM_BODY_accum_boundary prefix=1 boundary_cells=4097 b3_dev=4 plain_dev=2187
+ACCUM_BODY_accum_boundary prefix=2 boundary_cells=4153 b3_dev=4153 plain_dev=4153
+ACCUM_BODY_accum_boundary prefix=3 boundary_cells=4107 b3_dev=4107 plain_dev=4107
+ACCUM_BODY_accum_boundary prefix=4 boundary_cells=4039 b3_dev=4039 plain_dev=4039
+ACCUM_BODY_accum_boundary prefix=5 boundary_cells=4144 b3_dev=4143 plain_dev=4143
+ACCUM_BODY_accum_boundary prefix=6 boundary_cells=4100 b3_dev=4100 plain_dev=4099
+ACCUM_BODY_accum_boundary prefix=7 boundary_cells=4113 b3_dev=4113 plain_dev=4113
+ACCUM_BODY_accum_boundary prefix=8 boundary_cells=4151 b3_dev=4150 plain_dev=4150
+ACCUM_BODY_accum_boundary prefix=9 boundary_cells=4139 b3_dev=4139 plain_dev=4139
+ACCUM_BODY_accum_boundary prefix=10 boundary_cells=4142 b3_dev=4141 plain_dev=4142
+ACCUM_BODY_accum_boundary prefix=11 boundary_cells=4045 b3_dev=4045 plain_dev=4045
+ACCUM_BODY_accum_boundary prefix=12 boundary_cells=4046 b3_dev=4046 plain_dev=4046
+ACCUM_BODY_accum_boundary prefix=13 boundary_cells=4115 b3_dev=4114 plain_dev=4114
+ACCUM_BODY_accum_boundary prefix=14 boundary_cells=4132 b3_dev=4132 plain_dev=4132
+ACCUM_BODY_accum_boundary prefix=15 boundary_cells=4128 b3_dev=4128 plain_dev=4128
+ACCUM_BODY_accum_boundary prefix=16 boundary_cells=4110 b3_dev=4110 plain_dev=4110
+ACCUM_BODY_accum_boundary_total boundary_cells=65761 b3_dev=61664 plain_dev=63847
+ACCUM_BODY_accum_pooled n=1:mean_ulp=0.005401016029,mean_abs_ulp=0.250291075654 n=2:mean_ulp=-60425.333603337902,mean_abs_ulp=68933.019462337499 n=3:mean_ulp=-1148.124998798637,mean_abs_ulp=11175.600783768767 n=4:mean_ulp=-6006.688036041467,mean_abs_ulp=25966.107051860643 n=5:mean_ulp=941.546603157445,mean_abs_ulp=17663.289920380277 n=6:mean_ulp=-1281.155554283980,mean_abs_ulp=23995.833963415247 n=7:mean_ulp=737.406314648873,mean_abs_ulp=29697.381228533737 n=8:mean_ulp=1790.329930290538,mean_abs_ulp=21913.839016165126 n=9:mean_ulp=7995.500710347809,mean_abs_ulp=26282.581960833119 n=10:mean_ulp=-20087.921690200226,mean_abs_ulp=59752.051732111257 n=11:mean_ulp=-34143.175845554098,mean_abs_ulp=57126.734840022378 n=12:mean_ulp=-42730.562711250313,mean_abs_ulp=63313.578008805096 n=13:mean_ulp=-5467.013054249497,mean_abs_ulp=27820.553985286548 n=14:mean_ulp=6035.378714006381,mean_abs_ulp=37653.028904509541 n=15:mean_ulp=8679.618759235995,mean_abs_ulp=33170.123941981306 n=16:mean_ulp=-2132.602008188347,mean_abs_ulp=29442.876252156420
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=1 half=pos 2c832d475ab152f3dd18c1b14bba23609801c515c9ac7e1d2b0be758600398ce
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=1 half=neg a4282dd9d7a20a0f596827955c60bf71491bfceabc7bd2f274617a4f8aa6dd39
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=1 half=recon c888b55c8c6089008b1fb03c896ee1c5faeb4d4bc50d5954a581b0fd95850b67
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=2 half=pos 7102c6f45949d08a62637bf64c85e353eb91c90c07cce2c83a86b38750293b68
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=2 half=neg 9d8dbdbe68ce29e2712aaa632b4dd8106c9a94a1f5f946f1aa4cc037dae53361
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=2 half=recon 850488616a1d5ba7a57b792d52412ae58f9c264b24343a1bd6c1982286ebe246
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=3 half=pos 269ccbd6eb0629b4933d0ca964e955bf86a2c877b2a3e4939689cb81e44eb657
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=3 half=neg c3c88828d1f710ce80afa6843719173758b987da0653a337a331a805ce3f63a9
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=3 half=recon 599d246a1246ea2f0c2d0a8d78891f529341ef0c88a89febfe4da85939c10654
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=4 half=pos 432e45a8577daece47b8131d2f7bc0a05d51b8b5ab93cef34e8f0abff054a0de
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=4 half=neg 1f3b6ba86652dee998a364740781f7a97dd1b025d3f593706c50cb6a09633512
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=4 half=recon 5b4eb8e82b03c40bf016f014cd24bb0b7bc9dd5d831fb13bccb104377a203721
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=5 half=pos 98d0b5d925b4a797c493234adae2a3085be097b03ee87edd8e55d65bc6d63a3b
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=5 half=neg cea6d40a1dfed4f670ce17cdb94b32d031b7ab7286c3b245f68709ac45d39e0d
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=5 half=recon 12cc4117388f5c4961983a7a73e5357c4de8b2ea7058264449b2c8548ece375c
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=6 half=pos 89e5b76be713cac72cc6098ce4dc853c4037048de7f7fcdece1584a18805e475
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=6 half=neg a57e7205bd70c2849a70dfb779c1ee97d838fba13faa46be4c8fe11fa0d07b4b
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=6 half=recon a935722df30784b3c244aa32959f214b3ff7e39d2b1e9ed7a6a626871438bc2c
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=7 half=pos 321537fc5d2edc1c9e50591fcf0098652e10f3256161d1dfce1bf99505a6b1ea
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=7 half=neg 00541d5ffb4cf76ce18f73eeb48e54c8e7af4bf0ee76e0e6bf02d100b7ba07f2
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=7 half=recon 7ee0708aad736a5e2a7c4d9b07e459bbae1346fc636c992cb2d7b60a4d81ef3d
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=8 half=pos 2c9bee544581cd2ec1a6d12dfdcb9182cfd002128ff99290dc5c935b3a327246
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=8 half=neg 26d8068bbf316fbb43c27ec5a48cd8b52633cc83a8973a5d7faa773328771b1e
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=8 half=recon b1b08a014a66af7e6706f42d659546779321988ee5c3a02b3db1004728071f37
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=9 half=pos 76c0bff099fbc8b53e71b05cea25c1821ab46cf5d72ce9bb241621d0700adf39
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=9 half=neg 522a787f76925882bbe45da1af0bc7c794e15370dbb895de562972e286d62639
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=9 half=recon ef1b99cf3082e07a89c2cf201e90985f08e4b77f0817673ec76e3001e7119361
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=10 half=pos c0e750aa50927cb24d54d3a676878108ef10a52b451ec6061c626d45df03e63c
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=10 half=neg 1efcef86035d7076042bc6301bc02bcfb123504c02f9fbf80875c98b3846b24a
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=10 half=recon 225aec36e0a42cb5538081554ef692dbabfef9c6bd51e51f073477d134872f11
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=11 half=pos 950e2f623029f4c771fc3f2decdac78e3b068d647f86c9c4f54e846928ffab48
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=11 half=neg 4bce2f42527e51e9a7aeaf65e76ea3102ad6838823a83914c38a8075da19d9e8
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=11 half=recon 7d18f4fe56bcced2bfc135a2e8a865a738f076c0316fbfab232e8a6cc5c11860
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=12 half=pos 4ec9a2b3cf00dc318f4037babbc0e5ac488ace535b56b6f303d14d1a304af090
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=12 half=neg d443d6307910e9ce9578d7e0cc1addaf7ea8c5c3b2733a5d81666775355da8c4
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=12 half=recon 97b504d4578594008381c3aa33e1cc69ef90ca3ae223841348fe4a119240f542
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=13 half=pos 8ab24abd42da1ea87b533f69ca8cb82083d266c51dcf91d257775d52e13b77f4
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=13 half=neg 93bdbdbd87641e72ea0a7c1b6a88da967acf354462d04566cccd612d383784c3
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=13 half=recon ce785d254429d10bb7585493519c76cfc3248a926f216a49ddb0993456b010b7
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=14 half=pos 9c4e0f44bcf1fbaa8d885bc8f4e2a11f378626a1121b6c655eedc3759eff54a9
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=14 half=neg d756737edc9f9c209cdf8842e6cb3b654b43b341870b1e16541c5d818c176d2a
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=14 half=recon 6d6116e41370ca42b1197c7ee68a47dd807b7a1fbc45bca8075da14549704826
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=15 half=pos 6fbf95edce09680a77503b353b782e409beb252cb04347fabaa084e750737ca4
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=15 half=neg 8cf12b4ef17872a812a341b768bb01260bb541f53627fdaac80a37c05156b322
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=15 half=recon 86f0070102ac3e36b6a892d7a58d194a71b4da7ef54ea869453bc03ceb1c1aaa
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=16 half=pos 501d3426f3815a3cc661341dcd9da68217214333e011d8f2f7cc08669e1d357d
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=16 half=neg 53fd87ce0e2dc7e4ff098642273ac0009169bf3fd883a45129c9c10ca669c2a7
+ACCUM_BODY_accum_sha seed=0 variant=plain prefix=16 half=recon efb33e5ab20fc12cd7bd419934f8c8b284cf76a1f629ca0f20e6a7d001251485
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=1 half=pos 81ca51092360b5efc754e30990ab175178e93e95ded3c7bd1c4aaf110630790c
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=1 half=neg 88534dca96fdf3687dc04466b82f9ad6f7b87e71600b556a52f9557edbddae92
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=1 half=recon c7edaaed96a28e12bc1f83d7dfe1d09e42088f55bee8283b03a2c8178518aa4e
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=2 half=pos 78ffc86575150dcacbc80df184337f9094d4eff19f987c39ec68ba057195927b
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=2 half=neg a29bd3a3562c2333c6ab2aaba244b4660911e74e2b993033f2cfc2533c15fd8a
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=2 half=recon aec508067f4ff6b4163007d80c80e17e3302a91fa5636a11b880d5b12d1d1dee
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=3 half=pos 8027877c26ecdf0a37491484e416ded037ff25b5a417c24bbd1ea157f6c6383d
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=3 half=neg 54b91e2f71b666dbc7d550c3f096889748bb6ab72772578a2ec196f12afca072
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=3 half=recon 999fe49c46489594f01af845ff877c2e635608755cd00fc3d10da931a0266b53
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=4 half=pos e5df5ab33d0acd53e31a595010c4a147f9f1ec1c2f42dd21b05e3f4def8ed1ed
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=4 half=neg 0364434b3e7f7bb808202ff9a5810b62b04b95fbe8e77d97649b0cb8112c7b88
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=4 half=recon 8f4d2c29fb37d12afaa2bfdac79c4f2a10c21516796c546300384902559a0c59
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=5 half=pos d31d7a62011a04db110f7629147bf890a561c22e44bb93faa0184581864b4952
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=5 half=neg 52368be30b0da0f5afe7d1a327ab8f9d59f9c661ba84ef33954416fff6b35854
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=5 half=recon c074f967d2cdbd256b043e55aed25d15fa58b1120bca0371641a3ccdaa505f94
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=6 half=pos 83a838746d9222cec43d900a266b3dc4688d0f7a54a42034dd548fd9b5de58aa
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=6 half=neg 4fbd2dd961193e6ecebe999f62a2767046de0ac132b49a1a8a9fefa112399580
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=6 half=recon fa23f58ed115dbf5a00b59d4c1e08013fd02976c2e5fe257cd66b00658b034d7
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=7 half=pos 530b5466f27ce9efccb3dc1be0fb0832819cbb358b64ddcadf84d9a69970e5db
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=7 half=neg cd095969401be36a779e9d901227248e4c792de478dde410607614bc3e9f0692
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=7 half=recon 98c03d09fb6c062c0177a25471ebeae5360c072f717560de070fdfb432258563
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=8 half=pos 364cc24af60e26093e063f4c56f1f61a28473c5c45e9b7ba76a586b39b63c024
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=8 half=neg f4787ee5de1022a86d09351ca131b77a0d621cbd6fe1703301e46637201ad933
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=8 half=recon 76c9229172f795281619e0d813a2cf904a0983aaa4034496f324c1389bb71f1c
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=9 half=pos a75596393db86aad5f31b6379255f202319785a05da71c8aeef3afd8e4765e5c
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=9 half=neg 5658dbc0a2d243166fc7073fb601a9d477d7943cf7f9411d8f49bc887b3d660d
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=9 half=recon 760c38acaa1d2c93de236bb84016e9e8b3625404dc36b4adf1fc04fa46650f50
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=10 half=pos 44f6e929d0a7ea9e240e3c02ad1c50bf3d78acf9c0888a9381e951d505e8a236
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=10 half=neg 563f56d9a3677ecae7af59de2e9c42100b131cfbdf64bdfd466440a8f16c276b
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=10 half=recon 9239cb9f365fb36a11973fd37bdf1f6622a484dab7536044ca23be41f9f4730d
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=11 half=pos b412040da093a8c5ea1730aa490a136dc14ac7578b5e99d68f54b70b033744e6
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=11 half=neg e97062ab649efcac5409126c4b9361c5f6c493e782673b90bdd2ffc14c050861
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=11 half=recon 13bf55c4feab423c47d359cb7c62e8c2bc7507e45f3c24bb236ef7faf5174340
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=12 half=pos f28ec7409bd670380093b1bf77066b355501a5e0118671ba61403fbd15f071ac
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=12 half=neg 23591809d95b736c5f4ebfed29075cb0a907c69cd95b3091bc1fff5f440ba969
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=12 half=recon 53bd7db2c3342cab5f31f4eb97fe7fd550ab2f7dac7eec10741591b4a8c1e45a
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=13 half=pos 234f7aa5a28daec390269da1e34d4270fefe521107490131b27e46e0313dbb86
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=13 half=neg 46e1b7dd531f40faeb88c950d9a48afce5b895c633ce6d5978cc7b6ca936b1ca
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=13 half=recon 8e6090072d4f3d83ed6d9a019feec981f26c4e7e323fe164b1daf4511dcbfef4
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=14 half=pos a2b40a2f6ac53397239de63c7321898c206b7261167669ac2e264614cff43ece
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=14 half=neg 8ce14ac9ace145d55651c08ff627061affd7b340b956a42ef66dd9bd3396743b
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=14 half=recon 97dcfd2f49da8e09e321c03c64b8ddc95913bfcf91684404ebd0fa558b4efbbb
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=15 half=pos 2adbf25c91cb2979be984f66775fed2f4c992cc6d5e9eb5df979e6f9c6fef766
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=15 half=neg 60677da7749aa93dffd19be209174ed0891ffa58ebcc191004882c353fa9339f
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=15 half=recon 91a8f0f0f0cd0273a8ea607679111e55e1a06d1cf3529a7781226c8457f31f56
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=16 half=pos ce6f9eb930da12c3fe45c5b3a129e6777731f0f2fd6ed1a7c2189a5df1792007
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=16 half=neg 2d45a08c13a220c90e562710b86650f3e7575a1b8503138766c689016a122aa9
+ACCUM_BODY_accum_sha seed=0 variant=b3 prefix=16 half=recon af3967b86510e1f3266b9791ddc864dd2627ceedc329b03f8689cf134f9518b4
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=1 half=pos e3a225b4ebac22ece6ed68e1adc3e00a75cb8d8d3d010a75af836671ae989771
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=1 half=neg 1560580e61ab945c28812417fddc6e0dcfefb4a36f7581fc89cac7c9ff9c1dba
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=1 half=recon 8795852091ebe00588a537c3615261ed9c0efa1c48fa264ed62aa384d8303049
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=2 half=pos 1a7484921c7b0eb0953bc83f574387632ab486e01a921270d5e14926b67534b2
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=2 half=neg fdd30e0dfd6890b56bc1ab5e2f9fb33c534ea3d3570c756fdb715ce9c5c14ea0
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=2 half=recon 50f5f75c9aa9fe03b5826f466fa6bfd5875dd0fc042d00d0252973d7e9f0a4b9
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=3 half=pos 28c512132282064deee83b1f0bb10cab23dffb3998d3451d6d3f1500e330003e
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=3 half=neg 688fe46fa834f29bb3ca7bcc9f2e494ccb0dbe2e1c88a686c4c1430966c21d01
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=3 half=recon 5cae2e61d07e9f9cc2695e02e73469bbeffe5cab9db5bbf9f69967321c9cb3d8
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=4 half=pos 27b8d5e5406835e050fb318bfd168f3f871e2d0c9ad5c62c81535a57ea8e0db0
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=4 half=neg 0f5f570648110fb29026ecdca8838d4e730889c8f0c7d868ecac822a33293f55
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=4 half=recon 7f63a8f50a1048b3d599acb1aa40cb737e003453b8d6132b46f3daec7b223f93
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=5 half=pos 7722e9700caa4830b370796eec9d65378cae8c56b2081589bd8bf65d22b438d9
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=5 half=neg db233246403cd547fec0da1bf96deb69ad6b05a50287788fdb5ece5fd85b3111
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=5 half=recon 3aeb7ba64349d79af3ccb79a33b3333c06110192074a76fcd35bf4773414eec3
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=6 half=pos 67ef083e69c50576fe5b1cac953934357fd064e76ba1dd6e76953027347303bf
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=6 half=neg 4c1c82dab18d5ac02c62e97f86480ee76a716b8dd1f3f110b10b37c596d39f33
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=6 half=recon 44be6201ccba74b98c4846958236c59064715d3ba098c6826ad279e8dfe9cf8e
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=7 half=pos b6e849d030bbd75f250cb29d5436fc02a6d4f3e3f86e16df22bef27bae945873
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=7 half=neg 518c456150d6d6f0bcb1b4469716fc09c6fdee15f315dee01c95d5fe5158071b
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=7 half=recon 67aea3918043be8c2604f7d996b8e3c593b607df8178fa6486fe1d2668864eeb
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=8 half=pos bd3d4ed0c571a483e72bdff207af8be8fe8e4bab3bfa9b50f15c68a5b6030ce9
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=8 half=neg 616e35ea42de8eaf9352f8964cf28f2045fad9940f93b12e76783e809e061368
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=8 half=recon 57559c01617b5b0f7c7662b51765f53035c33759ae71c78032b9809f4427600f
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=9 half=pos b2208364e731308267b435f4a01492f804fa654dce9a873212e6edef51f79673
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=9 half=neg dac427100b912108909f2b84d1134c594a30ef2e10010af7932d48995006dce0
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=9 half=recon eb8ff271fb2d7855d61fa324074057eb2a9d123a0653c12a2fde72a191dabdc8
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=10 half=pos 39a6e4f95644fab19b75267b27603db0357dbf7ab719eda38accbe81b2b3b529
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=10 half=neg 86ee71f88423014a7ea539ded2d6c85d53d04a1b2574d8662ae7a8bd5135630c
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=10 half=recon f89b113807ce16768cf7422cea8b98d50578138ecb991643f0e2a857b23f76d5
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=11 half=pos 334c1f7eaf142316d2fe69a07fcf4c9c9974cded7d2302548fe0733288ecd23b
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=11 half=neg da3a95aebbebede46ae124e65892674cf2ae6d1a392c8a11638594dacdb9de17
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=11 half=recon de12fbdb233ace8de9882db8bc8d337d2832a0c70a5c01d76d84e6e1505afd4f
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=12 half=pos bb79153278c49ceada5059de15997650b666be493c6cd081bab08e9d808ce3ba
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=12 half=neg b740314444519ba73d8b59cff5071682c00a1a19cab4b09f842d796c380b20b5
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=12 half=recon ce545bcc0a8a70a680a8ac4c1e502a084daf8959eb1afd4fa7a38046633676a0
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=13 half=pos d761fb5550d9946a1b51e0d0fd86bb9ceac6c8f33e4b24e1e7dd340cd1f4daf9
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=13 half=neg 973946ddc532e08fa31283e538fdc7df10ee2e8093c995086af045236a032a27
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=13 half=recon 976cc0a8b47ada4f0ec3a556b11254fa5091872e4b723358223f58b8b61077a7
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=14 half=pos b2de2de882bff54400e9201eff73164b69a1b8a2cb06332213f83e77db6362f7
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=14 half=neg 7f4a51084b80a1472178d5ac50bd9b2b42b2d6bd63365db4c91ef5ad26d26717
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=14 half=recon bc23e0c18e681074577f5b55ee3224240d6663fba861ee2d0e011d26414ab92e
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=15 half=pos 3a92a4c83b88eec24751788fcad4c6e8bd7d2c86ed1fcb90f730a19606b9e8ea
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=15 half=neg eeed0072386da13847d5897eeee46410113d488d75280342f092aabeb4636a75
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=15 half=recon a35012fe6e667ae43b934abaf21d2eba9dac11303b398d9dbb933cfd498a8ebe
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=16 half=pos 8baf95df02700869d0cbf3551d5cba4c0753c248ae393b03975a211a705512aa
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=16 half=neg 273dc1b3ad9a82444156a3ca72e6e8f4b3d43893c15cb243a583a83892e70d37
+ACCUM_BODY_accum_sha seed=1 variant=plain prefix=16 half=recon 0b68b29f0b875b6d347f59afd16395ce9654c4db3bad2b88c1d80b6841b2deca
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=1 half=pos 86ebd87fcdf550eefafd3f5ff92691158709921ca072dc103af628592a982b4b
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=1 half=neg 73fc4b027191bf03329c7c11f6a42b9ff2198d5a7e582653d7b8e871908fcd28
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=1 half=recon b47d5958bc5f647ed0c38636e7aac0e4cd7a1b6a944aaf74ff11cfc720f99236
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=2 half=pos a83fdd7c8fe9fe439e77b308543dd4716163a65538a3f32e404b4091b53912de
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=2 half=neg 50f5b59a32ab45089967a1e696dc173d129ed9058ad3ce37dbd1ff8044fbfe83
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=2 half=recon 8021c6ccfbe4f5460a59ea469a88047c410200ea50d6485527f6f19b99bbba9a
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=3 half=pos 8583a9627b07de935bdc14f1fff5e54ac3e5aeb3c06a10f5af0b20853d7ec8a8
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=3 half=neg a7b589428e0443b9334d3739926d764fe79f336fabfef55e5b4d90e86ba5be3d
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=3 half=recon 7cd2d3ba56c85042096dc26b625d1a18a89a419e2274e0915742a62237fc6faa
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=4 half=pos b5035516a2de5358a8ee39130043519a1c32a2a50f9a731d94b8a06f0e48d05e
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=4 half=neg ef5ebe3318ff2cd02f9bb9b01931aac2840b99306c280b0b019e16a767ac4710
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=4 half=recon 3eb7f215e411b8d6fe38b29ad31b70bea93d0f045fbc001085356dfedaa1dba4
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=5 half=pos e6f5a2c1ad4de82f779f9b57cb91c1be647c1e1002b0f3ca1412b766ad06cb44
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=5 half=neg 532ff570fc121b315673e893bc116e87145c4bc34c1ddf6c2c6487ec055bc69f
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=5 half=recon 5c9ddeec5595aea1b8f258124c9c192bf0e02b39c925660df19158b16a9870d5
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=6 half=pos 2b09f6315fba1818fdba558f4333ae5a231197ffe67928799ef88d5581d34f3e
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=6 half=neg 34bb1e27dff91acf88f3ced7653f30fed433fa757bf6a4f8f092213046f97d13
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=6 half=recon a07b9e71c6bbceb38a642ba8b7dfabab2816e47ddafae0eba4b708bebb45e871
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=7 half=pos 70560599015fe9d39d92cd966b64f6c02ab05252564fe41464817c32a2b3da89
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=7 half=neg c31a74bf6b5806a5a88baec320c08cdf57f80a35bfdf0eb5ebd2421bd4bf0aef
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=7 half=recon 8377a810ce5a9eaa6d82cd1c596e9ed61e54586477b211f0e30ef6574728e15f
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=8 half=pos 9e57d99ec851d7741979fb24b4f8a7be0d535b7fc27de8976f9b2d1f0e95ada3
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=8 half=neg 90fe1e442cfbcdef76ceaef15cab4fae32ff736961a5a92a4e7dc9ec71b14191
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=8 half=recon 0d2a01085e43a38868b4e31431c841d63adf08d23dca8a340a82d8e387c76272
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=9 half=pos 61a957e968861ebb7831871b352362b65a73a67cfb26015e93666525c35f55c0
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=9 half=neg 780afbde2c4fa9e2b47d609f840d970502dc6c466e31cba7ce52ce8c4fc238ee
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=9 half=recon 9c92e4a285455428f596441efdbdd75e64d0a8466171dc3fa2d749207f72a582
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=10 half=pos c016ddb0f13d85e05bd51542bcddbe0166aa9a71f9b19121525425280d0eb019
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=10 half=neg 692a5a28fe5c2e8e8a3f6ff1dce259d81eb2c9414c620d3107192d6ac43bc6fb
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=10 half=recon b6a364198954af97f311c61594cf9269aba42e544b97168fec3d256380ca12ae
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=11 half=pos 8b6bfbf50efd1d24e2975852cda356024a6d2143335de02b48b81e211bed56d7
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=11 half=neg a22c63b09e917f3cdc3d149872a48ad209acc37520caef4f3e3bbce0e070c5b2
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=11 half=recon 91b3232d5821aef77f08cba6262ba8108bc7bef8888047450fdb98ae991a6c36
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=12 half=pos 5c7cfd5f9668975fb3374523074df61c895f840276cae0fa20b6f78ce957142a
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=12 half=neg 4e3549af334747ef968d4f95250b780828e54a7cc45d52563dd546521b06befe
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=12 half=recon 4bd85f5be4043ea6a18658a37611b7dcba7bc276ceb85ff1fc88ee6a77085f9e
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=13 half=pos 149a90e7bc092b00d6d13a6a795fd89f91551cf91ea84e6ac7ccb87221576e59
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=13 half=neg cf16777eec37d224d5654ec4e3351f31021eacfa66658b5a5bf59ebc87da75ce
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=13 half=recon 00c9e81b2117bd9e0b890be39a7a79978a0f0a3261a4ebb6bd50d0f9b813b8a2
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=14 half=pos 8c02491956fbe12d80a0eae62870d4f2bc275d5926aafc241fcb2a0bd63ba55b
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=14 half=neg 41d4e21c4688640d7801eb75b070f6e1e7d62ad2736e9a9acaf3b461ccf2db42
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=14 half=recon 857288a57be99a5d163f6560577fd35cd96e2f580aaef48a8d8e4170a04827b7
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=15 half=pos 363c3296f0fc2317a4eeaa0c585731b3c13e7a35bef24058d36320e415e2adfd
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=15 half=neg 526d8badd7911ab94d9942634cc27a9e201488bb57ba757ecc0a8ca85f25c8d6
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=15 half=recon b64382fdd3aff8500efcb8d53bfdcb594b7bd916788fbd4fa222292013674749
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=16 half=pos ac1568dac20e527dfcdfc4ae1027da7b7cd3fce1e7e420cb8679a412e9b0af23
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=16 half=neg aa1ccdb068304d2cbf458b8ea68882bb306a3e85543679aa1af331be2ecbe976
+ACCUM_BODY_accum_sha seed=1 variant=b3 prefix=16 half=recon 2b3845a39130520b0bd41ee333c710ae5f293ddad2c6efff69115ea005039e77
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=1 half=pos 3d0e2853b7681815373a76c588febd8a49936212555356f3650f5cbcf0f6caab
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=1 half=neg cdb6fd8c653db6feb9dca38218d1f0e1c3f067ce44b8a3ba5fc82cff8ad36d70
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=1 half=recon 650f71242f908ea7ceb7a56143fbb40d99056e6c28e6c9c3207ff8113e1b33e9
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=2 half=pos 9ee90312576eca5096a756955957b1ae6e7a0640ef0aee3986691b943cd90bd6
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=2 half=neg 9dcc5f216dc4c00a8fa9796484d360047ebcfd368a3c4eba2ad27b96d29c3c51
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=2 half=recon 3d81bcec7b7570f3d14579e7a31ebcfeb95a2f4c5751186d3619ae03a5f67d55
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=3 half=pos 66ea26136ac7a1119a4d7df053cd778b4c89cb4fd239809c5674179667a97cbb
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=3 half=neg 534eb2410c742a798adcba3fe69b2ca1fedf443edded3b64fd76802c7a52d205
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=3 half=recon e9f4b81a6c5ff5083718a330605dabc0be15b35b9d34856347d9a861a86dde4e
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=4 half=pos 85bcbe1ee7754d93d964d114e56698dfcc42a5177c8469d595de4c23e8f35ad3
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=4 half=neg 08b94648c18b14c082af2e77d09809f974c8c82da440f9b1124bdcafb908819a
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=4 half=recon ae2cf96e397ee250e1427b17086d56d78c18d29fac5c1adc61593ee6658fe08d
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=5 half=pos 8ebea122af56b6b755dc2e8d2abc59a5002042b32e0d60af8642e41e798a8150
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=5 half=neg cefac54e840509c846f1dd5b65860f14d36ff8d2f056ea8586ff4e6e73e20109
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=5 half=recon 7bab9f5f60ce408ead03fd0c765f1d8c66e84efc1fa7c09640a88808f0f032e0
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=6 half=pos f5803bfedf758a722cb798e751cf2a0123b068d8180c8213a949871a4437b1e3
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=6 half=neg 8ba1dc3f03c6cb427e9523780e19112e11cf429b7680fe3b6fb2ca3d9c49d396
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=6 half=recon 61677ec2ee0cf83c74fb7eae2f7e0ecd1c8347f8fa1e7d57ba50b3fdb16fd19f
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=7 half=pos 099ec852eb167d7ba139ad07bd706b980c56895af5201031929d40755f767671
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=7 half=neg 3f61b977d14b439da113195a294168709724d4c2ae27942025b1b6ca916bc440
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=7 half=recon ccce0c0c391bc24f864392c8b92e5d8faec7bd512b5b9941aed7d25441cb9836
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=8 half=pos cd83a0c1dfd67f0cdb01080dedefe834a6d52c1d927747794d09ef615aa686f6
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=8 half=neg 1a9ab68af0c54767cfa224246ff8c3bf58e577960129144c6e4644baec255421
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=8 half=recon 95b402e55c038e976de6c3edf67ec60c35153ef9334a67fc6875064eff29e400
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=9 half=pos 514a2eb64c2dba370134d5b563d797c76ab2726396bbd736fe2cd02c6e3d3f5e
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=9 half=neg aad8c80f7c223e1988e03fd7d37eaccd45b7c18f94a4fb277abcfa2e10b7b8cd
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=9 half=recon 30f2bed1d8761de6085c2c51f1112c382558fa03f116f644e5fdd848f78c89da
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=10 half=pos 2e71d8e438ce91ed39232d301dd3ab01e8b144d5e230bc0b39587914cf2eac84
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=10 half=neg 578fdba094ac0e56113dc5b001c5d3030b5c793c4832c16a43f56e765c32a38a
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=10 half=recon 23c0a369f42ce23b72b5c7d2745c4033c8946939124f29883c6e46ef46d99a6c
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=11 half=pos 77538b8c5cd7f7b28a20fe32cdbf6c0afb8099ac44c1b5db55db565273b12889
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=11 half=neg 6339b4a99f824f4d8657eae5798d09a3aee597013fe0f383775b0a239ac17edd
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=11 half=recon 031343e7dd726e50c51fcf89501f8e122e69b41ddd361728df42a9597a1e96a4
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=12 half=pos 9445b79cedee8ae73300136c4a5ac82cafd53855c707ec759a37e47d5f0e786c
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=12 half=neg 1e088fc3d17390f8355d040d91b29dffeca70d3218b7ab5dece42d3161556dd1
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=12 half=recon 7c4b3b098dfb307d5b51d79cd3335dc8b2d41fa762dc1e0c1638435f19a090ee
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=13 half=pos d3fca118483aa6fdb5f55336cb36eea5ba96e020c97a6c104978d748ff95821c
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=13 half=neg fd8dcc5202499b68e55a06b5bd40b5cc49971c25025dc153af36760a190a246b
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=13 half=recon 004bb6f5c705957ce3b811058d61b1892aa2e5aece3250e8a48b81ade6892b94
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=14 half=pos fd2cd95d47c8055adba18d10a204c29aa9ab84aa1ac7632fedb778874052e2a6
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=14 half=neg 85eb1304a8d75d570402c015c7237de95f3ac771cf67efb1187c9727d0a49bef
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=14 half=recon e2a4347bfe5694391f0f422b15355c1d337d5b7cbe8c29b915923869a34f0fc0
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=15 half=pos 1b3a13401dab1b583013d6643e181cc7f0745f0ae73e256b91d786367bb755e6
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=15 half=neg ad220aff74df4046e7d6331cd16d9c14879e32fca3f46b45a935df4ee95cdde1
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=15 half=recon ca59101af469fed68232ecf4814f29f44b0eee29ae3da79c4171828be60f84b6
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=16 half=pos 721b67d21d26826e53a23dfc835b7117c60cb5651a9c815bfb63b26032dcc42c
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=16 half=neg 8c1c0dde8edbecde15edb37ae27e944766a45f97d4e4edc40d921be1358a7d73
+ACCUM_BODY_accum_sha seed=2 variant=plain prefix=16 half=recon 082a5500180a64aa20fa6ed15595fbc0017b63923b61139ec0fc6ab23e251906
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=1 half=pos 6c7998ada8a73799b78b6d33335a754926d4ba0027f6c77ac7ba0b62cddb1b22
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=1 half=neg 467fa339944527a9167968faacdf2423640ab7a8353446f4566e39a891e620ea
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=1 half=recon 2afea364f94ac013d213464a13e03af4fb8ecbdc502affa23930840341caf46f
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=2 half=pos 1a1632b1e4da4b859f5b63efe3021a826472b394d4589cc8971d2b8a6c997f49
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=2 half=neg 45174ccb863dbffa6b29757b80e58d50a0f0f163eddc444b0c5ac0fff1a0c7e5
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=2 half=recon 92b5eadbe682a280db62ac85630e93614b28298364a03b6299d1b05d23da587c
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=3 half=pos 4502562241e904b17a8651315050f5d054cecdc53be569d5fdd8a0cf50cfb4f8
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=3 half=neg ea5bf33d624c0cf721c3f6f1e88186396bc9321f2b35c77c0d3f53952df0d2c4
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=3 half=recon b0c3f57748fe38814af05517bba7d519ce6686876760adfe57c86b653cfc6c8d
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=4 half=pos c91ed5a7602fff068ac93e320bba07a6975639bd78f2dec16d22c496b0c7596f
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=4 half=neg 8a1b7d2e360fa55a6787c17da283efe5c6cf559b76251a24850252a16766dc73
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=4 half=recon 5a37acaceada0ef6b4481ab55c5e1f0e15a74622434817602fbfe380f6cbbfc7
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=5 half=pos 9309b4031a6cd678fb7b0c56c1d713a491046c65608409ecd0687fd7a4a1a832
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=5 half=neg 0bc642565d62a1366d42f03a2a25642b146c8629ada5c34ba13c6fcc19b9929c
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=5 half=recon 1c13d4c5cbad3d94da25a16fc47a1727ea1f1e5430e05cebec4418931cb2ea23
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=6 half=pos e19e25fa45d16aeb2b64ea120b9162702a1a9d447801aa1e989716e80d8d0006
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=6 half=neg 5bbe08c0683e31b7b1f34bc1a9d61c51a3d534c7fd551c67b909794fe5d9d54e
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=6 half=recon 2bfecf39665d6bc1dc9f583178970e1c1e396fc11067c7e265ec3b9d88421b6a
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=7 half=pos 7fdd8c655a9af0ad526a08d92e3f3da613bac9016dafb544c07f50ace317b146
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=7 half=neg d15953f680010481d184f311a0aa571e96dcc18f88b699b098b75b9b63601b37
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=7 half=recon 066b9e18ea10f2906d8bf489e37afc851e3d64bf7727cb2137f81dc749078909
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=8 half=pos 97a43b72dbd3489efb6ec93bc5fbf55d8383b9f8c5293f7abf64e35beea5fa19
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=8 half=neg 600e2432cdc4ab1e867f9bdf85ff3cce34e955a5a29b2d219d78748ea2cd79a4
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=8 half=recon ffbee5e51d3dab78314289695ceb4aa93d6592f4549c91cdd0dba29764fbcc90
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=9 half=pos 9ad35b30878dcadbec4f4a9c33125d82c9fb173f8dce105b70c74fabddf5814a
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=9 half=neg 048295fe15f22f14d789c592a0610a743d65a90a023f5295783e495338db2db1
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=9 half=recon ada40262b06ca823dfcb7c00fabf7459152791a02806b095d7f8c1849db3f1cf
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=10 half=pos a69ffd767fe57a86167430152aad746879b170524960d8a0bcc94d6499590ad1
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=10 half=neg 415b6bb4d6bc09f0d69e9f0dfe04f0b48dcd013e973f13802f0ddfb7af94a8dc
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=10 half=recon 66406e5c2b0406550ba0698cbcfed4f0210457c36a2bcde7e99b473b87f4a372
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=11 half=pos cdab6c04d3fa8f0be17643fe11997779d0ff547468651186f9f5dae7a052c135
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=11 half=neg 9fa1151f8b486e6c3d3df2b86bb843b9f6789b2bdef83e1d9b52c543de5c4483
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=11 half=recon a95d5585d5f66fa52b13f0b5040128f43390fb0b9b1a7816c5b1aca13bd2bef8
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=12 half=pos c1ff3e878df41d0dd5e957e7a0c290adb537bce289f88eadf83ec53ac207be43
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=12 half=neg 5015c0a7da67b23f041375dd7da7761d9e07ef8c10fcacb5790f629f89833e42
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=12 half=recon ca562d2c34feab4f242ee1e68a1171912f5d4a3c6e33b60c116e3b3ca014eb02
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=13 half=pos d4c2410801527652dfbc070c8862ee06328e103ce0e5c024cc6538e2a82aadea
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=13 half=neg 36b0f87150011e4a027b68ae6b05275a0ebfc9fd757db77bb8bab4d9b36d5ffe
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=13 half=recon dc0fd145c17663c8f3684859310e85d7c10bba05d97c862ae1828485c5705bf4
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=14 half=pos 191da3a19561f29f7078f9875ef4d0e479933df368e9a2000362dc88a2718142
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=14 half=neg 430eefe0e3be8e2ff5dc7115aa19ed85465267f690ad868d832c695e24c933d7
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=14 half=recon 8468462d8cf4ad2442805e7c0500a0e65a282e5f34657753f36fbfd766ac86a3
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=15 half=pos 5f9016cb3addf4c3c1eba2eb018f51137ac2fc42ab905413dbeeaf68ce84dc0a
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=15 half=neg 02df6973784205f3e29c1bb52b4768d3ec8b62e017dc9fb6cf3c37762149b5e2
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=15 half=recon f3d40b35f394e6707ae86462e93a293a107c282a83601017f641e33c0a8916c2
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=16 half=pos 2ea681684703f6ad2e14f827c550a4d3f3bf373f01dacbe12a724b5ab99d15b9
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=16 half=neg a2d8eed4620dfefe29379c8836003bf20a1131a7511e692dc22a1dafac641f07
+ACCUM_BODY_accum_sha seed=2 variant=b3 prefix=16 half=recon b4e260690b5efa1fa938ba16bd20e17e046f2d20cfc5a67d1a413f389ddc270a
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=1 half=pos 41b999159ef1a4edc7a6ed710c0e80e01e52ba519e87219fbeab784ec635339d
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=1 half=neg dcaa8127bdfa88a78c15f29e088d43224c4bad60b412d64a19519bb44b9bf3ed
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=1 half=recon fbd8e8993f1c34cfd2526e67d0b51c82ed11bb1f57f36d2cc9cc71e7e20ebb55
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=2 half=pos 60f03a61262126938f7f86fa2a154529de036a59ec82fcfcb18a5f1df8286bea
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=2 half=neg cfaf82f330e8cd9d86fc83f7fa49047426d097f5ac2b3e10885942ae1e86d92a
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=2 half=recon ad8acc7f1307b42ab27499d73f5292328427a5b73b92b95754359682f43cd23d
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=3 half=pos 7c23a8f22f1bf6cfc15446315a9bdfa7821adaf4ee7bad1798e86a292e16d8bd
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=3 half=neg 39012d9f22d22b23f4007aa57acfb5187338336805e273d2938dbb7127940b38
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=3 half=recon d98dfa573646b980055652d3c69fee759d7b17403b35b202d7ec6bfcc087a2f6
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=4 half=pos 0e8a728bf72d0526ffe00dd5cd21bf736ca7c5532c7fd35b09246a198c75a12d
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=4 half=neg 96018083570cc774dc38d1450fe199da2a796b845c909a1298b9164a833bdfb6
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=4 half=recon a04d27ae3862162f2edbb3d571100225c3db676994a2e114ec187c5fda40cf12
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=5 half=pos a613f91ce6aeb40280c9e6d39e900636da9af876dd9bd1b6100cf4482a811968
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=5 half=neg 7960b614f0b86134785faccc6844adcd0820621c58d52a80368e5ae2eb181986
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=5 half=recon 4b13f99e280e0068a70a4f2a8fda246e48ac085ca107529de99a57277eac77be
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=6 half=pos b97dd3e0d26a7c381f4bd07d915d93cdb3fca6546d53e0e4a9d87053bc488d18
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=6 half=neg c0a94020a418535fd99476c1a5dc4ebc6babcebe877271d39d8bacc6777846e5
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=6 half=recon 18114b66d630ee8ade0a2defab3d0c6715c0f703580424624a851579014d836d
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=7 half=pos 56b8fd456c4e01916318b3471b7834fb1e1628d920ee67755bfb96cd48728dde
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=7 half=neg 14a6125378331b4f44339088923c2629e9b8df91cc3152333e25fed35802bce7
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=7 half=recon 64431b2cce89ceec41de0ad6c1a8b72930ba1a8fab85379bb73dd8daa6976296
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=8 half=pos 13da715f85b6a4ac716e5861f81bf8fff4e7c55af74db4ab6388c42d1783f3a6
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=8 half=neg a1e34e8e0844129dd7a9323fc10994b79aa1a9153507994f1765011de08b7496
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=8 half=recon 539eb14fe3f2175c0d7fca8d32073d1201fb402b94526019dd1209587ca1a69c
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=9 half=pos f4acc63b63a86e5fccfa0e099a8c2accbe9bddbacaf20ffa666423b2662b79c1
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=9 half=neg 7ea55ca48bd6d59fdea88c850d120b2d79457d65fbb5d60b5d90006e9b896f07
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=9 half=recon 2825408f93e79558a016780a5fdde54043a60fec7b7625ec0e8a9f9fbeb41197
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=10 half=pos 6d7e3f61ef2658ce39e7536b3022c8857ef290ea209bd98742baa14b3985337d
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=10 half=neg a0e02f7aab38b1e50be34e47ee6d521454ce8234803efec812541d7c2ab27f94
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=10 half=recon 17600dccda5c2e146a2d31dcb30b88eda228520d67fff3df530277de42d5a08b
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=11 half=pos 49e9406cf6cb84818dc444cb1b3071f5ca7b73dc26025ab831c8972668f5b88d
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=11 half=neg 2a40df7a94de2f280ce48bea95c43c5c0f66b356939097415e1c55bd616fe90f
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=11 half=recon 96c5d34d3d88c5eb45c5e805edbb161b3083dbe82a17a9ec917a8d7933d5aec0
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=12 half=pos 3843236c89bca5f1962703325f322bd9db6bd68d6b07bc6497847277b0405abb
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=12 half=neg e95bf2d1c6aea2af57763adeeacb8ee68c0b3b4ebee987220f765c25b79addad
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=12 half=recon 0404d73a69612f366c44b9b25dbc31a9f953a59ea4031dad6543fc594ccc03bf
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=13 half=pos c26af1416b4afbc70066ce3744629ccb67a44aa09293d21f382883f25bc4740e
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=13 half=neg 157f4ca6966837144c61293ae0dce53362f6af122f906816c3f3fa5c52caa608
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=13 half=recon 466ce681d57279bf715d250a2cb5ee82508c142e13101a6665e6a4ddbd2b8ea2
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=14 half=pos 072a85ea6f2ea8c93168c5ebf143bdcafee3814496d0f583114de0de36ce8405
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=14 half=neg 587158d3cbf4f567ed1971e747135ba0a823bac4719f31d444f5bf4bc195fdd5
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=14 half=recon 3d1fd417c6dda40bc2a0abca09374ec3fdc971c33689ac89171040a866a188fc
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=15 half=pos 6bcc923b96f7b7162f36658311e57d3631b1234912bca6b16450fbc1ff29dc82
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=15 half=neg c24874a867c5436f961c9bc9c0d8d7cdbfc616f7b9d67f551c9c60cca9f2d7aa
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=15 half=recon 4cd8b8e8f74f636dcae689f7699ae834ea7be367ea09a51183a999c21980d02d
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=16 half=pos 12b21ce66acafcbb961832690cea860ef89f920327837835cadaccd82be3eb42
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=16 half=neg 79d822aedb376467695d3674d2d33e235ce1724fa61012daa3326498a9cc6041
+ACCUM_BODY_accum_sha seed=3 variant=plain prefix=16 half=recon 60b76fdf53b69dbcbf4a6812bc21bf3df076d142ef13bdfa68a82b2ffb03fa1f
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=1 half=pos 891c288f2ec4d084dcbb48ae6ef44675dd051983342b9b8a9527cbdb82fa23aa
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=1 half=neg 24bc594434528df20be6ae8a76ec9995aecd305a70929b0b82aa256a81f393d4
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=1 half=recon 5cc32f56f6ca55a8bd88dda91f49df2524d978e0fd579d7203e6fee5673b2837
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=2 half=pos 1bbf55c3cb45b24f3beab26ea6e1e616adea218fed260d38890fab5004e03a09
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=2 half=neg f1ad9008b021b8bd99571200df71d5ec91f49fd1841e006940653f308cd0e98f
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=2 half=recon 9405967fcea6763f9add78168a8fca19d34a8bc0994fb2587bafee02e7d066eb
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=3 half=pos 360c34a38cb9b37516792a7dea42369287a409867cf15884ffbad9a95719b5a5
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=3 half=neg 70530066af216f78bd411dff1f770a20e61dbb2b6a362ce9cd521894aaf75b7d
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=3 half=recon f39b8f730f4704889a40ab97cfc91820e3e87b52d413f53d738c607467096ac1
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=4 half=pos edb81b920b6cb981c2f6008534d43579a136ac9d78d433e332bce4f7d5df5e70
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=4 half=neg 5b142e9fd77c915d9b8d8c13f703dc451bbcc6e047236b3fa9448b95efee5717
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=4 half=recon 2a91e9dfc831adb0c1e3f1ce268b43dbed7a5292de68e465aa0cdba54e2c371c
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=5 half=pos 3d395c7a6d122df94a5a3440e11ec7da3268c526354fec71d652599f2d3cb447
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=5 half=neg 2922000b97d890060085fc9740d9289ee53dd547ed41e47f9df15c32b2b2ff3c
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=5 half=recon ff2df98385ae275c8c2e2e9563f5da6bfb9f72390427d75437268261d75a5659
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=6 half=pos 3ebe110327e1c971f78371ff02030d6dc31e784bc34af7d205d623dc3e1205dd
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=6 half=neg 17a1919b93c797cade00447c5339ffdabeff6e02db24940dc7861639b5fc882e
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=6 half=recon 503463b0fb98190f7cad670544e61ba2e61e933d4946e6c762b5ff6fbc7bc11d
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=7 half=pos 93ad26127013e9580b5e26385559d947467f06d4f4086b4510456b29685e6512
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=7 half=neg 1b845b505866e9af4fcaa49db59e54554854c8b264f23dcb5ded15872fc37e01
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=7 half=recon 2cfd36364d98a7ea790fc2335fde63c8ce0b47e524f62391044f49c1e99bff1a
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=8 half=pos 94c8df532d996576fa85e5b3966cc0e49abf69b0fd6fcd5953ab32b70efcc333
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=8 half=neg 5f9119ac547e86f6a604f9e25d4e650085780db7e08fe213e34b910693f1852c
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=8 half=recon bc1debb7355d701e01908bb9021391bc2331ef4553cf3bba7856338528add134
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=9 half=pos c43e1f16759741c03378eb489a3846d851f44980f42da6459fb1164b02350fce
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=9 half=neg e42fd9edf3b31c793bf0eb87d8761be78ab1c4b4e7a31983bccc6334dd24847f
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=9 half=recon 025b57919ab19320a2eba4e05798c4588b0969892fa4be4a8d52904618c75acd
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=10 half=pos 7db224b3e9ca7c256cd178d86b246e93c430e938ed5c752424c90509f30bd375
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=10 half=neg 8c8e20f5ca2cfe9fa91dea4fadc6d0f3f37d4a378ec9af5315eb122d5882f1de
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=10 half=recon 3c24f58afd020c9583dd75eba5cf3a49024ca175e73080e6aa20f892e7c69b87
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=11 half=pos 3fc4afc49553fbc8405848945e92bf1c2289b45c3111d1e6d8535890c22c6dd8
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=11 half=neg bb9d8985398498f7c11074a58638e6992aac91d31a60a8ac2d2e2853b2e176d0
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=11 half=recon 8608ff3a5a499492b2bef6a805a9f18c5d5d1a530aa28536b089cab4f488ec9c
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=12 half=pos 5b85e55bd6d3f046be56e7aecf42f9785e404898b73defb415c262d02c96b24b
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=12 half=neg 08daabb173e3ed7ac244c11f0047d3acecce60094003932ade7023b924b8f314
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=12 half=recon de747815aff3ec262064a882a1ee0366d8f9e6de2942c81c75dd3728aa995733
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=13 half=pos 3f84eadb2698dfbfb97e94ca12c24201abc64498e4d5d99e4c18de4b385924f7
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=13 half=neg 9eb50fcf53f314c75ada7a98631e90e269285b9cf96ade7d0f8a29641eaf6163
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=13 half=recon 9fbcc10053074af003a9b8edc7389529eda7f06b4f3623e9a00d491a3ec9c706
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=14 half=pos 9d8fea998947021bd61f63fa9f3fe238f3682aaf83739ec30bd2229b0fa137c8
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=14 half=neg a948b22abb794033bd1b76257d205fd1d1b357fa32e83453cb4de22a73f800e4
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=14 half=recon 106735e45c2ac3ec61c2c1185adf2b8bf011278df91097c5741068744025cdff
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=15 half=pos cdd19500acbc05ccfd431a4409cc3a4db5e2d7e9cc1309fbb10a28ba3270ac33
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=15 half=neg da0c5bd4443e80ac93c11836bc7799551fe3e49e2228e9b244fb82acd6619206
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=15 half=recon ab0a5e736e3514faf7f663179d0dc59ee1b5c1385f8a5a359e02b495462c32bc
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=16 half=pos 72b05d336da16cab4ca7c1976151025b620db9927990925cfea9cc72710bedcb
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=16 half=neg 00d3e3c76224a6e4ede824806f74c14258c604e179a4a42056bac8146f87041b
+ACCUM_BODY_accum_sha seed=3 variant=b3 prefix=16 half=recon 5aec88156a485e1c374af7386ecdf95266e6eb3ceb423dc7e60a340e021c9e2c
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=1 half=pos af0a16754d58eb0d202ddb065a32e5a1bbcfeabf3271ccd6ff03c69480f1fb74
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=1 half=neg 10d22b1981d9ff0d0b070261ce771afcca5eafb9a744878a13fbed0c4c266068
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=1 half=recon d80cd42c9c0beabad9fef923ff206a6f447ae658a85c769c7a2d02a09e812559
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=2 half=pos a66f038a6471bb0e2900ebd8fb0a105de6a672468c6a0c8faa21dc39c0693b8e
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=2 half=neg 6953eb78f1f1d7a5bf3fc5311f3e51342a76cbdeb8d95a9bbcbe7abbeb863ab9
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=2 half=recon e54296cc494bdc5950b94151ffca4fbc987c1cb150d17a59ec04804cb76960af
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=3 half=pos 16b50d668f186601060ca7039494adcf29f01cd82813676f18df2a17ec1e8ce4
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=3 half=neg ec4e2849ccfa0c00594dc8adf60537043654d2891a4c011cde005637b4e3d0f7
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=3 half=recon f01e929594786470bbbe615c6fd2ea579cc33f7932b4cd1d1b18a6f1e8bc29c4
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=4 half=pos ee0e4b4cdfb2c3a456b1a901c44d0dee099ceff7771d61657071bc7209a340be
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=4 half=neg 80356ef42fa96ccc23552e8cbccbd945aba2275b44662fc5e9edb27221cff952
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=4 half=recon 9e34158f6cc4255460a042b5af0a34839f34432235eef561c0af7b5df11b7105
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=5 half=pos a901e6c386faa6fd78d2820e516d66a157beda4947bb752b0bdad751d31cd58c
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=5 half=neg bf961b7b2ad02f38d96199a98098d1f89b8019278e7f1deb5029e7c33d38b94b
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=5 half=recon 324c551f0688c80eb79929ae6f6666e53ea3ea5d5a99e94ffa69d36dffc2a3cb
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=6 half=pos 52e5b2af083ccd6e40d49710e537d14cf95f365dcd8ac26b1ee3ce3ef037e758
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=6 half=neg 7e3a1e90034f43596e7e2a56a838753cc8db277cf5274fdf192b2e44bcf7afd8
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=6 half=recon ae81a627898070668a534dc58e1f5e77422e53647fb225cb2e1f7ce4050f59ac
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=7 half=pos ac0fd61f9534e44af99338a2caf0a996b9e711f99cfc7b5edcc2d24cd6184b61
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=7 half=neg e807fff20baa2dc4285d1e5579b4ae601e2efe86b3e6751acdf10790d9f826c4
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=7 half=recon becc7fc2287ed6ab69d00402e6a8f09d97b74f2cd60b5fc8c4cbdb56b9405a80
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=8 half=pos 332a38896c9fa99ab1d981b67ac3b0a5ae5bfd047eb92101957104f494f2f60b
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=8 half=neg aa026bcd421f43aa39581032beb4c4f5c4845269821f9b748600c7fddd3eea28
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=8 half=recon 895707f899ae236b27aeb8e07c793b130ea5f7430c741760294f24ce9b543905
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=9 half=pos 7f47f048411f979f2c5ef9d7fa649f41d5f5184a38c83a7ce2ba86dbbf6441c9
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=9 half=neg 5352073578cdb73c3f34a02baa046a28f3a96a83afc9d52df409cc0341be9433
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=9 half=recon de17318221e6312526cdcfa669bfe53112a851a13189e94e34fe50aa07477cd4
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=10 half=pos 7117529680fa5aedd34d90b835d82c3782c8898e94b11f4ec014a3771084ad7e
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=10 half=neg 667dfefe9fd27ebb4a29e19b96f81f087d26e5ad017f6470f9451cbd4d48d93a
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=10 half=recon f8da5fdacfa398de025e418d24575f7bf97139eab56718c36efbdd5466742bde
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=11 half=pos 3fff453bf2217c19baf7e476cbf5d0b563c5b1d3bd9c51467c9e347e3eb0be3b
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=11 half=neg d3e8aa847cc61bde4480ff2b0dc9b98ccecf246ad53d79bd17a9fb1be63308ad
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=11 half=recon f84b2d7ee5e9d25f0cdd1166efe14e1f8da9787e12ab574c3f6ab65623b4b451
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=12 half=pos 064744cc567703f7ee0b68b75df07e7ef15934b44cc7bb0ed5f982d33a13a023
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=12 half=neg 4d2b0628f943ad92561a40a3d2e4d6fa95395af5aaf7bc382b302259ad06cef5
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=12 half=recon 2dea2f05765888338ce6ef46572d6c3d9608847ce0759f01c5db77bea81926e5
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=13 half=pos 4e3739cf47783062f3b23cae7675d000fa69d64bcd12d4c451a71aaf1fd59e6b
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=13 half=neg 5ccedc4ac8924d590b6c24af87ae7b0239841e9f1283d368a01f3b03936aacb1
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=13 half=recon e51a08627db13cfd39187269ea2b7029fa51a49a6fe5481a051be6a6fcdb0832
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=14 half=pos d9d6a6aa9f05c806e354a6591c91a4ee215554388c0aa276244193964c738c6d
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=14 half=neg 191abdc1ef871a13b2203bfbbeba2d7e43dce12b297c71bc77a2aa7c83c03892
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=14 half=recon d742ea65a2561d5a88b523f676e30bbbc40332cb468fbdfe9d87d42e167be7f1
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=15 half=pos 2dcbf8fde9b9fe7a1c6fb7453a7206fd12a34ba88242d539bb2d5d59b121936b
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=15 half=neg c0fb198d15e2ae62fec07b0953cf2a9e4810e749ee663ce11353902c755132e1
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=15 half=recon 5c79e3dd3b5aefb258dfc52a6f1be76c8288dad06d46c36b641c4d444ea1cb8e
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=16 half=pos 8cf3a1483e0ecdc0880dd4386f25ddffb538765237715ecd4459ab0728d993f6
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=16 half=neg 545deb039005f4fb279879c60705322f0c31709aafb544c6afe3566ec6a86594
+ACCUM_BODY_accum_sha seed=4 variant=plain prefix=16 half=recon b90b982f73c5f6ad54cd3fc02949dae64ce7132a3961035eaa1db832e6baef4f
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=1 half=pos 94a6ba3e730c4a7b22f91c263b1b9ee5e09c6a9b1c4dacd5c8aff9ebb75fc78d
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=1 half=neg 452f7d4b70e9cbfd2babea5a85de600225d509640a6996d37b49b0deabda3db2
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=1 half=recon 565faf88a942082553a9c2c0ac05a6a9ef04c84102a853c2cfe4549f51de96fb
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=2 half=pos 0699fd64b7fb20755d88d25943e4dd2e96c5444332d1cc0d8c21439bde6ebf5d
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=2 half=neg a34cb0dae540fb70b2a5a90d8e4ab20749c89ba9a5fa0027d1f719be896ceee6
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=2 half=recon 8e20d61ebbadd09f31db14dbaabf54fc4875a30352251371eb1d4ee1b68a20bf
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=3 half=pos 4371f70647a6bd6ba75aa207786ea3bedc67f8dbded786a82d46c03394cc4a52
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=3 half=neg 855c29f4e481eb37df0156506858cca40ee220441be27fce66dd734a2079e033
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=3 half=recon 89654b6443d91df33f39433bcdf897d8c56e3fc3f8e2c51f7252531bcd9d16ad
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=4 half=pos 553dd40187889606d04b9f794095afd336efcf5958198de46df1e0ca3189edf3
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=4 half=neg 18e5e9e0971c9992de5930e53c553ab4540f781eccc18e29cefb1c9ecd7ad3b4
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=4 half=recon 039522c6752ff9bcf43e56113093dc8c3a470872da20fc7bf53ca40c5cd71cfb
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=5 half=pos 70a5a9b77adb2c1cced5061909d8e415ad5de82d11d9580d68ed37f51e9fc554
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=5 half=neg 51cc21e3b6ecf5437e4ef93ea715bdab29ad07faa3124369f6a5ade9a73cb8c1
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=5 half=recon 1dc7d44683e17bc35a60f589ed27d8f9b70317223d1b25d818a927c2f2ebeafa
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=6 half=pos b900abfddfba164369f33960bd73a5ea445f5d173a674eba7fde1738a03427b3
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=6 half=neg ce4498fb386bf3bbd02fdbf2fb4790599bc1d41afd36b6885608c18378482a83
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=6 half=recon cce7d9ccada81d7a7e0479aa1a73cddec91454e2acef30376a7098637eed7314
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=7 half=pos 9b5acb02e9133141de50fce96c1c9ab2ab8d139673a6053954740df7dad6943c
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=7 half=neg 05dd4075336e0dc69d0b931a243c7b8b479b258995b87d184100767dba0d2d9e
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=7 half=recon 30bf6c7c55cccf2ef538e0559246707d6b5db2f77e5bb62e8a122902820a9213
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=8 half=pos 140afed2e191cac1763b0c8ce0d2a18e9743081d36a5cdd7038a1079ba29ced8
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=8 half=neg bf43bd1bc93a4e0e4d03c8f3e09103d929b251c748f76aa9cf8e773808adab46
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=8 half=recon 4d35073644f4ccfcf16690744b829678c4069508b6a7a15dec03f37928fcf481
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=9 half=pos bb7ed9acce0b17819ab706e19c5610cdf5d829289c8459c05c974bcad20c568c
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=9 half=neg 957b248c937beacffde491975347bed2df669f1f5818b2f33c248977356c1ad3
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=9 half=recon efadfedff419a2e606d5cdc8191219f1c8390d40966532fe8628b89bed42f808
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=10 half=pos 6e205dd83921a9f0b6697db176895d7ccd2436e2395fed63ce4c339c38199cb5
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=10 half=neg 6d339073cd0134d1ffe1b0ce8273adc569d715b1a8cd25aaca7d9f1fc0ae26aa
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=10 half=recon 607cc38c5318a0e651c678c01fee1df032de4c44cc062f993d70bbb1ce75f23b
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=11 half=pos 9c6c822d195e56904a24b3b58117bc0018860b8cf656848c629c6d3954232b51
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=11 half=neg d839e4d035b7884bfce21fbf5f8e4df7c2c25194192fb3ab3e272221a4330c85
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=11 half=recon bf7c534bad715c7a81dc38a037ba6aa4f924a51c5b59b770d8146c31f81548ea
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=12 half=pos 0a64c3bb0838105f7e052041d4981a11153ab559c97deaa6f484efa8b38b045b
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=12 half=neg aaf18bd19040a3c2aed1768ab06384f0f6d4ebf45b72b842cfee5665b6aeec0b
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=12 half=recon 00f1fd47a559a33bdde5b8501c95459ddba541e237a72d7eb96f26afc1248030
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=13 half=pos 688adcd30b53d629f06cca310c0c4cc13f77f98f4a416b886cdbc049a483e715
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=13 half=neg a1757faa5b9817fe549c93696edf2cdd7d2406756d9e7697f5c7c057afb694a3
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=13 half=recon 95d84d17b71e647e144f601c84b293e2edf78871f2f8eab346b2322f5c4b65c6
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=14 half=pos f50f6bc561831460ac60a93832ddf1027861baffcbc87d5b4c4e817ad8af5dbe
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=14 half=neg 748532d2fe3c2fec6cadac05deaf8ce1d3a9e697f07960189e20547a202b01e4
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=14 half=recon 82b8ae905c70c641c47a8107423fd99a70745c9a8fdf4df0dde4a0eb3e41cf1f
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=15 half=pos 5389a319924cc237ef6a4679267cf63a119a22019cd01c56493c5cfe2e421246
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=15 half=neg 5b866ae7b95a8cbb4cb60916e394229f42de77790fba508b2e53996ac9cb2057
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=15 half=recon 8d855d5a58ab953963060ae3d5cc2d9ec015c55125ec9093a5296adf86fbc5f4
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=16 half=pos e403e10974be74c692dd43576811394ed6133cdd741f17c43fb33f776248ab5a
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=16 half=neg 9353b0c83823bfb35ebd4f54df418b7fb8de73a1985929be4bc294e4e9f6562b
+ACCUM_BODY_accum_sha seed=4 variant=b3 prefix=16 half=recon 07e3bace948601d9a43927838744cc75c6b604daa0d00914278688dec1e2e2e5
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=1 half=pos 5d85a355fc3761fc57596168390ae8f0bd25ee2f2172ba5e3f77b03558983a7c
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=1 half=neg 4331472e9b01a44aba062f22b6ec4de9dd42569163b41f95ccf13575dee219f7
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=1 half=recon 2839e379d529baf3b9241b040b02bfa84ed7e6cdb634ec7f621d89fda5daeb95
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=2 half=pos 5e7db83a96f31053b91691821c43cab49fb2842bc4d6ef5e48b92f85cdeb3fb9
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=2 half=neg e83094676e58b58b7de25b7b2c508e0a393620a75c7003259562c06cd121694e
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=2 half=recon 2d1e9726c67d5da220d27666c8c20cf4851503a4499bdfb89c661259f66e52b5
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=3 half=pos b8dd8e5a34c48204ef1072f4f2e2f92b967c0d30a6e4a7dba8c8ef1536373951
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=3 half=neg 46a35922e0e2cd1e81b7f0b987583490d3aeeff2fba88ffa6f92105c35b20ad2
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=3 half=recon 2784860fd99ec010896dcdb541d8a539e53917e968a8a768b9788dbe9344486f
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=4 half=pos b446980d567f6e3cb46271b59dfb46e40a6b9a7cd5eb254e1441a7ba412ccb59
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=4 half=neg 6d06a449e7c72b8aab415d2199192b24e1ec80ac105b4676092f4f4e74a57519
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=4 half=recon eb1829469e0ff6afeeb49b40f71908dd9c65f4560ca8a9f1bb353753e2510948
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=5 half=pos 2764bf4a3213286f4ad06ab76aececcf69748506477a477537a8066a43e1b1eb
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=5 half=neg 92dd22f51242afe7bdfbcba20127d4895ff100cdad6baef0de461c6a742ba1bf
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=5 half=recon 847c7b85458f75d93bea49412e0ec5528eec9a953d6249b1af984348b8c7ea68
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=6 half=pos a98cf4d77223377a6d92c9c9f39f6039ab72275f1605d4d27edc8dd00dbbcad7
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=6 half=neg ccc1f4cdccfbf22bb4c8f2aaa821d176d8abba5c028ef9aec9ce2058386fed8b
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=6 half=recon 19559a2bd63b211bb6d9fac7656fa689348e38b6278852eea961d12ec64c8e09
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=7 half=pos db4e8e57fc35e96a848400cb73e36e1841a82cff47070c17dd96f07d0e418540
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=7 half=neg 6a10322ea5f7760e5bda7cb7ea8978d3bb39357415cb93597c5a9d241e7bb71a
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=7 half=recon b9ddc6f3f8665389a5081fe3d67f3df64eb53d734de694fc8ee3a1436e456fa6
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=8 half=pos 998977cba3bb4df9d737df836f2073926e5744d92a6f05083bc2e15e9b1ee60e
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=8 half=neg 7cbf6a71e59592c71819dbb8232e92d3ce6c30a9a4bd3858247d9c5af995f216
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=8 half=recon 011b29b73fa40bf2b2543c0bf948059500b3341dbe97f553fc97dd94d67f1575
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=9 half=pos 0ec95dd7efd45e64ed2349bd8fe9cd6e2dafb384410330c2894005da9b1736c6
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=9 half=neg 48b91f91ee9a27ed6642c9cb71833515e8f7b63ecb3026f0e1ab84e238b7888c
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=9 half=recon f8aa8c2ea42a0cb259662b9c5c3ab554318661ed20d02b855164179e74eee4e3
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=10 half=pos d347252871d443650dc2624dec98be67a61298b0157d42b5452f3cca7f3dcba9
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=10 half=neg 043c6639d2712d0346cbaf6922f379f672071e875432efb9bfeb0b7891594b4f
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=10 half=recon 2c829ad8404e06eb1a1b1666bcb810e53705c82f8ca4d560d74c2a1b924c12b8
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=11 half=pos 13e993c3bc68c1b7ede7602f09af8d917532fbfbf1b481a28dce72579169ba65
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=11 half=neg 74af4b6eaafbd935c4a39f68db16027b731a39a09747f4ad1a305dd3118357cf
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=11 half=recon a34450ede50ded8e38bdd05e018f51eaaf1a983217df55b8ecb62e4b152b99b7
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=12 half=pos dbcf53f4d68605f770d98f7f11625deba7875dc789e5b17388bec2cd9cf9a667
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=12 half=neg ee2ecb9f1833abd330effcce78493a36acfb6edab485120c5b59c3dd567dcdeb
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=12 half=recon f6fb0e16b6145930c0a5992cf633fc0df98489c93504844862cab493c9686028
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=13 half=pos 99e989545e0076272e631a4767eb674c09714d6663bdb30e2ce9d543d141a1b7
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=13 half=neg 0b54076e416247d6567877a841fb9e70d02438f91f785b7ca415554bf3ffcfdf
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=13 half=recon 85f022b3c99eadc8ed8912675055ff5fa16ac30ee7b6e5e855a4b2bc5a94cee0
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=14 half=pos be91c0f3731c6f483048d5477e95913299a9ff6673fc288de2cbd326d8bca0af
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=14 half=neg 6889a8c4fff2fbfec5bc1435a1dbc788353cebb5408102757c2e047aa4e167c2
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=14 half=recon 23781239b5b4a84b3e83d0667be7f2b648f051ebddf3668731cca52d3ecd2a1f
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=15 half=pos 8c8f2fbea2aa2127ad3d4ccd276bbc517c506b63c91479720ae978fc363a695d
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=15 half=neg 8861d3efca8c572224c4698e89b80e8dec455597e20ff1ab55c8b40850565319
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=15 half=recon ca5868cd947d66ecd2ad71335ea0f35ad55f8a870c4fb82d6abddfba5390b22b
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=16 half=pos bdcd1820a9d59a2f31fc1d5bac525723afa2a5170e9ee43a320a5bc2709ee4eb
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=16 half=neg f4b68a07bfdd9f1f239388636caf62124b4d89ba7729b0d8d45500bb0ec69f1d
+ACCUM_BODY_accum_sha seed=5 variant=plain prefix=16 half=recon 6d0527bbd6b9f884a07eb2dc6e189664d344518bb4f4159592ab28de2d8cedbb
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=1 half=pos bb19601dea8111bc08640f316ee84e52b2ac538fcd7ed8d07a9f9a86e3b2a9d4
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=1 half=neg 880ec52cab27ed8c1001135841094eb5a1727f5ca2f4c4005362ecf732d140a8
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=1 half=recon 77dd8fdfa4c3ced021d17bbd07706b6b62422a3446fe34a1dedc6d1bd01e12f1
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=2 half=pos 048d1a472c6f1e2b05a73ad1b06c71d55ab5ec363d6a429fe3a0cf0fd92688d9
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=2 half=neg aaa39e9f40935aadc3ec2910eacdc4541bfdf57fc29e470b70da720eb3dfa84e
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=2 half=recon 391b7928989de5800b581bb2066203e4b8c8edcd19a42c4cb6611d6f37982b4e
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=3 half=pos 3b96caafebd946b66a6bf87a059ad45d89be6b24f8ed4f0a5c7f8455ebd87462
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=3 half=neg c7a6c5206f779d9b4ecb09deb453db21e24636aff83c17a6f7699b5d06dd378a
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=3 half=recon d095f9479a06494daab2ab5d9c2a5ffea4ca9046981d1402ffdf8b509776215c
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=4 half=pos ef860c08d75fad8226229b2613fe974fbbb13a6e1cff250b9b732f4e723a9222
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=4 half=neg 7c17e92da4cac66a026676b320c49213c54f97adfbe2d359ea8f581894868b06
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=4 half=recon 8baa5cbbb9f5140d59f563f8708a260f3ff7856baab959f99256745d8e7eca18
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=5 half=pos 15316b8652950c8e316b922b50432a57f150e949e95c7332d2196a5bdff4714b
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=5 half=neg 9c7aac451a90a64f5e01045e5a6d3c2d49c122414b84f70646e5012c5e7ff20a
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=5 half=recon a0c49550df4d6b656de64366e8ad6c1a0f2e57a6f3720594f8c241988e8b5d85
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=6 half=pos 77ba57098a3cfdb99cd8c6ed90aff2395a011f300502ac679c831d0e2997605f
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=6 half=neg a93a804ae5504be6398d9436dc7df4c5a3fedeae63cd16e958807a8f6331b914
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=6 half=recon 62f53c1d6c2288040fb3330f27d83e6ac80e0e40466016d3ab21356dea14040a
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=7 half=pos 5c82cd4782b2383dea11ddec3a39fc20e813b7afaab48e5e6d9f818b89cba988
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=7 half=neg 2311dd1ed2bfe27683f51d769f722d928d2848278eed1b8983e05fa8b58ef915
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=7 half=recon 4d6d171b6145be179329e576f3b795268edf447fe8d071777463252fa13ffbcf
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=8 half=pos d6d37d057171bf292a4928831cf9ed264cbe0d0d41e9294b65ce468e2a48ae0f
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=8 half=neg edfbcdfc23230f2e0734955646c95b4bea2c5bba99d261a270f2a76b653409d2
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=8 half=recon f6b57f468deb11d15ca4ae2d4bf72e2bf772b652ca7489687015d1e4e8b5e8e8
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=9 half=pos bbc33bbafe7baba83aaa93e008cf14658e0edbb02ba9cb0d14efc10c87babc43
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=9 half=neg dba97185a2a6f2fb89da3094b1bd66e27ffea23bfd667a96adea1d2d34d9d8ea
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=9 half=recon 883f04dc57edcde787a95c0af62872b30e4e62c6e51d69613b0bde5e5a44fec9
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=10 half=pos b4b2a6855a8b396cf3acccdf44dea207fa26f4740c5ebb4b21b4d7410cf4e816
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=10 half=neg ae37c4ae9342193fec178d353a59315d591f1fb0cb7b4e5b5a1fc6e19259d63e
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=10 half=recon a763dcd511f88ed0abf12af137261a5f4247c53c750dbce292f4c223679cfc5f
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=11 half=pos e135ae8b53bada4d6c6b1daec5b8c55028cad00687d998c8583e85d9cb895240
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=11 half=neg dd96def8678e7101d35803415648f016d61220a4ef06ec8e7da477cb00107fd8
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=11 half=recon e9eee446010bbdc696cbc3afbf9e7079149a22a57503dbb0a43cf9b9573e0455
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=12 half=pos 87876dd3b9d490d3602bde3c8f895625b190331d430f86463dae5584ebf2967e
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=12 half=neg 57aeaa9774f5bd77cb2e5537e4b364da538a35ef90e71c4d787400515a983e98
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=12 half=recon db57a227a5920b1824efdf2742f7be42ef9993c83a7c27434909c5d9d09e1223
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=13 half=pos 0cc189895b1a70960337e06722e897dd5de3ee2f7d96527eda21441d6036c3a7
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=13 half=neg bc17e29a7e60101ac78f0520cb1eee9a7da815e1f4bca605f7905e2fdc877882
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=13 half=recon 8edbbb2eec2e183cccf535ba3027b2287ac78e7463a32b239dca7cb971a841d2
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=14 half=pos 1df212e78ff825512dfd5181e25eff55fc2a97e87d32613c4ec6a526f722e369
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=14 half=neg 68e30ccdf335a9a5718eed84f2fb165e3fbe21289aa8646e4ffbcb5769ea0548
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=14 half=recon f678282735cde33728b731635a43d40d2ce3e03a5e507c8e090fb1f51112eeff
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=15 half=pos 911eca4641ff854b4bf7cb3eb23a27c9734863dbad2361b2bd2cd8bb9f2eea3c
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=15 half=neg da19cc7f3c7e02baf067bc028ad1d70c296231da3658d4e202e18f642c1f2acc
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=15 half=recon 3a1d28d4b8546d2f7d206ae44b5c56c553a97d2e35a3140b7132d5601ac9f254
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=16 half=pos d9f46a7b253ba0cd7924d1e1d0f72136a8e0a815783e6dc0a1aa3025f8dc9bd0
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=16 half=neg ca03108d476fd90400843ab979caa052e07367502ca87ae3d708b934c297d4ee
+ACCUM_BODY_accum_sha seed=5 variant=b3 prefix=16 half=recon 46ed1989600f0d205f0e0aef5a3803ddc0b7f1b2563a027e7ecd9eff0ee5a5b3
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=1 half=pos b0d854a20663f64af0ef60db20937de576a825837510b40378f828951626ca85
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=1 half=neg 8178cc8a3519d0eb611e64170722ae211798fb083cd25fa66859c7040b9f32e7
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=1 half=recon cfe9a7c24457f075588145091ec96f5e310133fe92af000eadd0bf2a9c5cef69
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=2 half=pos d2eb3f4a4f79a40235671d9789daae9b1c0fd74117ec7621da1d102b36208f66
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=2 half=neg 6cd1850c374ca37917c1c74e3ab4b53e01222dd282c2facf22f3be50ac2fb290
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=2 half=recon 832f889e6f9f37fe1622ed33cb9b06051f800aa1548cd6cd31b96dd5f6b0d4bb
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=3 half=pos b008d5633407ab38f5af893ff99709faf5ba7d345e2d09ff83017851f8cbeaae
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=3 half=neg efc9f56509ad9fc20cab0af1bd189c3b7c6ce11efffd21214c620565294350db
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=3 half=recon f3076263fbc2f3bc3652d0feaa0f7c3a07e156b2486f697be06e4214e2893200
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=4 half=pos d20103e0277f2df5b030d21b372bbacfa6700c4c3ba3d59802760bd7e9d89d80
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=4 half=neg 53a1867a62efd388c20c90c2b976ab983e0be06719f9a3e63198ef89191f958d
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=4 half=recon 3b484773cf92ce0ae3a0f6ba1d8466837e8205a92da3d7d848d4eea2c86c726e
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=5 half=pos 3b739ba354a25f1841f56b3f5f844b37feb1a7a1f4477b0335b958f8b8114dda
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=5 half=neg ed0ecbfebf836ec3cef94b6649faa1a6318943d9a103a67af69df7f9a7078d9c
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=5 half=recon 5aa80832d842802463c7c3abc9e2f25fe98454daf8a4db738c6194177d2945f9
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=6 half=pos 736f8226fd167b33228902d67df817f406bb9b74ba3c20647d5637301ebde8e5
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=6 half=neg 1112eae19ab7f4ea250e8fc6d0591f9782fdd4e4f91924e34ae76aae3fa0c21b
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=6 half=recon c708cab7fda965b268f52ccf9104b16ffbccf1bae5c6d84e19215d17546ebea6
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=7 half=pos 1e44cd14626ef34d31584b9c352c09c7bc769ebed8efa7e32098e5dbb1d738fb
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=7 half=neg d4cd625e52721f75528647ef46d267535199b3b6c7b1b822cc10e35f9a7518a0
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=7 half=recon bac05b58d34af824dfd2085129f46e2467f92500893a8c65cde1a9a52e94f62f
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=8 half=pos 3dfe0134f536d48357f5dfec0cbd7dff74d39ebc23e17af129770178be225ee7
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=8 half=neg 57555e6c05c86e473b69f7a4120520bc5f9bcf3351b9197e744c24b17a55e7c6
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=8 half=recon 0c0ea26ddd85d07be62ba6b9e36c65235010afa996fde4474f2fc7bfb06c41fe
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=9 half=pos a6b79f7a7375d26db9efa79aad5d79b5ad36a194552ef726eb6759627b8636c5
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=9 half=neg bcea764e6638476f333da0a7ae587d66b2f58bb22a66b0a14b6bd5407cfe6897
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=9 half=recon 0caf107b00f24f3e1ba0be1b0eccbdc6f687adc1f2e760de116d70c6181de064
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=10 half=pos 40d9bf7c7096b21b619bd7f71ecf7269a988b9452479f917c8682b0e397652a2
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=10 half=neg 5095fbb6c68f13923092af2dc079bc900e6f05136f44264e8cee0980e3e25be4
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=10 half=recon f7342c5694f666b22beb71e9f43b23c59f158d291a246759bddd9951165fe05a
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=11 half=pos 8df038b876e3724db0996ca67507860e2bee28b513fcc145af72cd6009025cd8
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=11 half=neg 684dad62f3cfac835bed34df039f6c75e05e6bbebc1a379ddb07e8347980e12b
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=11 half=recon 13f406516a2965d3b41e4b59b190390c94e7d9791b8c27d755afe9af61874574
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=12 half=pos 545bc143f579a9c74cedf5f1d9b1508f32085ad7846c0cfc1e00d1fc939439f0
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=12 half=neg 83ea502aa15cb70a8ec261595e567a0b3f8ca918c9e411a5cbde3afc03e86876
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=12 half=recon 2e26c49fe698048e1c51200b143480f189ec0e4e2e4563d8f72ce6331d338f7a
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=13 half=pos 37914128f8e938f5fc261163a019564849ed2930ddc7ede35efb1c5179fee996
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=13 half=neg 63c25e04f9e997f1ada8b4deb68e737378c3a432d83c6e092ff0229c4d7fef9c
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=13 half=recon 3c89e7dc1d539a7993341bcbdda967c4cc5c229b25a755feddd1e67e8b955f4b
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=14 half=pos db09b343509e7b4cee13f30fb61d12451d5a7649472e7427d9771e79d288b36c
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=14 half=neg d84e708edc79298f25f0b083ee4ffba77695bec24bd389803aec2d49828eeabc
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=14 half=recon 0fbc910930356cdb1cde25e551db80f4690f6f630af8cd6e16e141271719ce2c
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=15 half=pos 3bc563bdabc94b6e8dcc708d933afdb970d4481fee097f0342f9045011fd4e98
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=15 half=neg 8109ebf58d1acd07cac8268cf78962a39104eecc56aa114c9dfc3841c70c1f0c
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=15 half=recon d033259b6391e9d86aa00b9f6720992e60751844b6eb470e5651d6936120ffe4
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=16 half=pos 953a8ee4bad349274bb0c67966568e25bdee11b909c96db3c1f740a16ca9d10a
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=16 half=neg e210858d9351d843bed66ef38be053189ce169bc4375f52e3584c2d18b4106f2
+ACCUM_BODY_accum_sha seed=6 variant=plain prefix=16 half=recon a3775f8e6db5a8d3d26bb73b9444ef91a276698041f022c36c89041619866883
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=1 half=pos 7b028a1520f1d40447fc8186a5085fbb9d9d8cc3b8a7ac8e417bc687e23df458
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=1 half=neg 39b67f23c3374db9f1b5f14d297714827859e2a7ec637004b683cf08f1b1bc63
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=1 half=recon 9d09b57eb029998db4a8f5d63af697c0ea002c40af0090cfe4d25e1b9a3230e2
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=2 half=pos 827b4b1976731ec6e76808231e4e7cf0bb92c61f143b026a312a5ddcba6e5a40
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=2 half=neg d41d8040b404df97ea93d2eba5dc3977086552cacd4846e8081909a7eae05124
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=2 half=recon 861c243870bcfdd1cf6453c5344fb8bdf72a50944ee8c031fd489895b0469d25
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=3 half=pos 5477f638200f14f9facce8e5c4a02c7f4413cf79ab5c327895c621a0bfc9612b
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=3 half=neg bd3e56656978a7cd0defe042224414bd6bd9703553c8e9240f0a5a1592419a70
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=3 half=recon e2d39ee008f3e3dc5592bfaee492377455102ead38752643cac8b6e85693215d
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=4 half=pos 290991dc66b1a096cc9748dd5a4ffe0b8134f6b99490ef4e35adaf31455e39cb
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=4 half=neg 6a7bfc71131467275300afac2f900aa3afc6a62cfe36357b5220e51158617991
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=4 half=recon ac39de17549494d422882ea1c34eebb3ff30038af9d303bf542418171fac3a58
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=5 half=pos 3d81c1eeefcc4708ce69af1e31e9fc90816452ac47d80011d64d51f84881b6e9
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=5 half=neg f59c7414f88590591f4fc598d8287260c9c636835f33f208dc1377c3272f831f
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=5 half=recon f1faef7ea674bf67d1406be5542811c8b658925dc7d75a9f4a956a39b71f4b4f
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=6 half=pos 03376bea31d4738d8fab32992082063e255007c5cebfe66297a04095bb0a3e4b
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=6 half=neg 95bf354c47d4c3454a5203e04921a6acf594c102a11775bcca2def6a9bc52e9c
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=6 half=recon 4dfa0da4df9e503cd28f0f0838aa3c859aa19402c19df6668993c5b7ce7cd8f7
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=7 half=pos f77840c2db0ea91278833f233c3a7b9eaaffa3131539dd9dcd3f46b45e9df13b
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=7 half=neg 229116c2289543ed7d2467175e26d655330454ea54ba7ab9e7588633410e7fcc
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=7 half=recon b08e8f66c682f5cbe1addcce3c77a2467aa13488996792fad20624aa323056cb
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=8 half=pos 15573f6e6285f36c2ba2d09aee5be27ee0aa736faa6be0c1f1ed41da6fa0ba65
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=8 half=neg f4da5a5147a1cd74c79c6b6d86cd0cd7430ae449c1f36e98fef5730477a73ed4
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=8 half=recon 1baba8125d904efda6aafa63b6cd9936129de5aca542c90c514d23d324d49da3
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=9 half=pos 4624985f8d7f79fc48b7bdd570ed05748379baacdbc15ef2d97dcde161037a00
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=9 half=neg 128c33a35616510c3563c482bb17832aad60bd5bb1f6a4b61c478e52801dcd07
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=9 half=recon fd2487895d04b7d9367fe2fd4135c4b1252362904c72b1c0d9b3435c55d6c81d
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=10 half=pos 83fb11afe51381a4058e5bcbeeb93f1f7b88b16d5eb2f0efa99094c13c637d49
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=10 half=neg 5926cb64b4ffc10d151aad69f7fe2f05dbc0bef9fedbd3d0a8ba1915b14e2d4b
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=10 half=recon 0222de90a72210d6f39087e4336f3550984db06750fe7ce3a3104d03ba2902aa
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=11 half=pos db90d8dd5f9e65ad5b1e28483ee4d656183c38f44bbfe5608099862aec456da3
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=11 half=neg e0f1139b20816c5fee464006fdc8171689f632113e43c11d569cd06f998c897f
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=11 half=recon dbcee425204a42da7209db6613d3d2f23ad10fd7d531885cfec1b6715490f1c1
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=12 half=pos b540905f3fc346102d18480c8e04809597cceece7b8a81b34f2a4b28e8603084
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=12 half=neg 4149d9e95c37c4a9039b36925c8b3b4dd53705bb9d913906a7bdc54a32864519
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=12 half=recon 283184b5a01f7e9c095e00eb4d081e400ed6c2272ed2d8b7407db8aa621c9f23
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=13 half=pos c78da3872a01290a6563b79afe18302b4ac3fd76233915fbaeb532614ddae2b9
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=13 half=neg 98daabd87029655c1dbe315eb350b3f3779c3a2e7ec40ba591b915d291d379fd
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=13 half=recon 401e8e57c4d1de7902c921624227a81dc0d2695043d97c3c7eadc7b087fbde54
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=14 half=pos f800376c6b1881867c69fa35b292a3d890112017fa4829123073a31c5d9ed7af
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=14 half=neg 8c5c6bc2bd6bc4c163c53478be12f3913cc467951aedc490e89d95dbd5fff56e
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=14 half=recon 63ae955e61c5c5ab106199de20e207cba939bd8622db29a347d62395722ce230
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=15 half=pos 49995ab266d75db1eea1f7dd550c7ec8587b5ae720d9ecf7841184eea66833f6
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=15 half=neg 20be05e4cace03ca0c182ebb3b4b66f4fc5a506dff0ea057587387902ce18f17
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=15 half=recon 199d5f5b1049fe3450cf070c21b52ebe1af6b33a8537b85d1ec10962e82bd696
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=16 half=pos d8eb82451d2f9ee8793d9235a529f9d0ba28c96dd4486dc006b82b642e6b9dc4
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=16 half=neg baac94f379139443e76afbd6fa058e0a8e32cd11d9a6e10799f47a058a400122
+ACCUM_BODY_accum_sha seed=6 variant=b3 prefix=16 half=recon 68214021ec3c0d073318c505be52b2a80c0d0dad42d6b5ac129c5c3d638f7e54
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=1 half=pos 5d10803181c75571414917e827080acef66724c4cf956a0362d6cac1c101d98f
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=1 half=neg 03f3a3bbf4eaa4d1d90e057efc0de2360019414da8a178e15fba4a212ab9f630
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=1 half=recon 0aadf4ebca185f1085b3060eb9c3aff9b305c9932a07bbd4618570a3b4600b62
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=2 half=pos c72a641a056eeb2eeda0215901d8185be037176deb0fed37839198800cc8d62e
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=2 half=neg 00d8e7c5c1aa027ef0260fb5a01f853211efbfa1a6a1b0b391cdf7aea3ddc7eb
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=2 half=recon d4ab59fe204130f954b08bf8ae6f87903ece930df924ebd734e8a201a740f1a1
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=3 half=pos cfe6695fd3f4bb25f13d6370354879474507d34c9fe888306e2a01331a82f61f
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=3 half=neg ee05c35a984254dee53bf21a59ea59a60cb51d0ff51a4de363e98611cb819539
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=3 half=recon 96191b969c675cf67ada93350b09a3ee274fdecf983a131dc76ef689f2989831
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=4 half=pos dc592e5daa74438e997df0a033be4f78c6af27e802e65723d18f7dd5a7940d42
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=4 half=neg 487efbb1783d6b18bf3d1db97d2a86279958ee6271385f348cbeb5fff2f6ed49
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=4 half=recon c2e1f3aa155dea28f16843fac84c046fcf46f8a93c8f876b61282c05db59f3a7
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=5 half=pos 4a6d8119babf83a67905c5006d4d4a2eba717752f2215b704162b50dd1fc27f7
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=5 half=neg 7e5daa18cd357f63074ccfc73be972ec39622225e604305af5ac8e21b7fe3917
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=5 half=recon 40447469c8f92fafa1a852dd8affcfd4045b04f7e2176007f81a84d165bce991
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=6 half=pos 0df5e07aee20429ea4c93d2c59dba4063b28402685142600f7d1f4cc1aa357c9
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=6 half=neg af59623202dc7bceba5c80d0232d3be431e741d5ceb8c2e605c2bada5a8deea3
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=6 half=recon 17ae07f112960e7fe56f115c60de9ca100b676a6cce356e991c5cc12832c008e
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=7 half=pos dc702d905d9974bc01bc7d00778b9a63fc0c24a03843a2cd3ee21af9686fb368
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=7 half=neg 813a262d8141de88a9406a56650fffedd456b62df230dd1236bc530b1947befc
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=7 half=recon b75c6dc58acf5bf014059199571592f3399a71d931e75c64c2e85b90310758a4
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=8 half=pos fc00349aec13f72f498245f3bffcc0b0af22330b716101381d44870da529878c
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=8 half=neg 75a9c7b65e33f7fbb2979166ca86808544eed7b9ef5440e413e546cf56563b1d
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=8 half=recon ff2e1839385638f0e2653454db52244426bf8935db75bec26d8bac0aa71e1f9a
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=9 half=pos e6122366727035795b794e394fe528b37af76e6f5c4a7267842bf8af5c0ad9f7
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=9 half=neg 5299ebb99773b03fca1fb07d0fc8078ccdc388374932aacc756501bb85b9aa0c
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=9 half=recon a1b874d862479b93db0bd824005f519b15a5964b918319fffb98fac2a6174e6d
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=10 half=pos c90af978a2342c1fc2c0e96bcc0fc84940a5f01528a72869676b0387801dd1a5
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=10 half=neg c3101d5d9f983c2851bbeeccc67448cb4611ed58cc5214a37bfa7e773204b336
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=10 half=recon 48d5bfd874c2757f40d79489896da92bcdb8ce8c3314952a6411c12fc397dc24
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=11 half=pos cc8bdc8f387735a547ba062ae6caa6cdead323e99ac049ae73bc240fb8318795
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=11 half=neg b72dbb8c39d59b727818cae4e7e45478ea5f03b9568e36a42cce6abe7533f6bf
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=11 half=recon e39da478757a15cc3bda686656a98e6d422b54017d8f06a53f174a71737f3986
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=12 half=pos 22f62821c6e98b7ec1eadc759ee79b7a143a2b5c7da7d6ca9e53ae7de4773e83
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=12 half=neg 449535a6a1a29dc490b30ff9c6563b82e7d5bb35c93150e71289e0a4b093e430
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=12 half=recon aec4447a3234edebd1eaf2c54e859c046da99891866ed7b802100b194d2e156f
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=13 half=pos abdafe0ec29d8dd6de95cd6e8a72c333724c12d72aa648b5c8606880b5acb241
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=13 half=neg 1f514222a4a3ceba83af9191623afd68edf9fef106e3d97a8798e5beba304759
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=13 half=recon cdb8ab15bd1231df8f86cd556a3018e5ef9a9e53b6725f75518be7ac7e5b56d4
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=14 half=pos a04a067d03a48f731e68d48cb9116e42e5704bcd6cb4a80bebc01f44fc4a1154
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=14 half=neg cee0a22fb2cb2d30f485c4e1b37ee9a1f5a77323657605504863578fb53f1ba4
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=14 half=recon a08b16b2849cb974b67ceb7ebad05190cdcccad70a7ece4dc60a59b3a192d0f0
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=15 half=pos 9fc490b7f4d8bca57eb3f0d5ef713085d538891106440e771884ace513eebf5c
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=15 half=neg 068604f7dcb16b17be0aac4266791446c9a1b3dd088141225698297aa072f745
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=15 half=recon 515d3ecfbea826663cdf3ec0318dea67a92fcafc668f262d20bc436b7499130c
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=16 half=pos d80c8039dcb30eaa6ce9759dcc527ee305829d915a25058669c3b2c6f6b57ac6
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=16 half=neg eb14ea01c34fb4b6c6c27a633f795a1a4023c6cbff7f20608cf2426045621ab1
+ACCUM_BODY_accum_sha seed=7 variant=plain prefix=16 half=recon 4f1414ce5f2433570638f8658ef909439f614bb5a26f282108f74bfd1de29ecb
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=1 half=pos 20b8e25c3853823bceb52005f00f574862c6a161b831297ad68868b2023eb613
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=1 half=neg 028adccac6614219fa7b2fad358b3a90d24fd2bcfe316bc2326b34134903867e
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=1 half=recon ecd9ee163bf927914fdebfa7ee6c5021dcc9e79bbd1f3404ce4120e0a39b0bfe
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=2 half=pos 9125358ea131a055e2b907ac14c162d6a7e04142b4d7d906acc8bdb5753c46e3
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=2 half=neg e747d3d9dc4e747583b1ed3effef446eb5ec178595318739ef17d4f05ad71718
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=2 half=recon 4080cb3036ed2eec6de3f567f86a4910e2d7969294961aec525f4c822b2d92da
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=3 half=pos 498b80953f3e906ecfa5be59e372875f185325d995d3cb8b55b5fac0f3c585f2
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=3 half=neg 2e6d4611ffb54027c18989d4c5f8c615ef51ce7e435e04d95c89e306062814c5
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=3 half=recon d7ba38be37f6f9c9779800270205985df087ca8630a42b1ec41eb37c774fe8bb
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=4 half=pos cad202f37e4b0d393aaa6a9bf2966b199d2b8492c059ac4a7e195f72c81b7fc4
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=4 half=neg c23b68356cb9ff1e0a2637179eedca6ae55482dca87a6548578476258fbdc314
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=4 half=recon 9845d1b6b4941b68cb9cdbec82eb6ce5b27c9cfaa3029e646740fc63102e890a
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=5 half=pos 4f0234ff71f32c7aab80ded35ad3edb0da0aeed3f95d904b6bed3b4822576643
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=5 half=neg 24087e5e8013e32b0b02569faba9aab09c1f5b2321f535a5503a96a6b38f2020
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=5 half=recon 46c1d8e0a865aaab39bf7d62ce40dde8349bd949b63ac5d0e6f2e384a98f5f35
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=6 half=pos fedfbffb34494311691361c9b34d879f32229f1f074b53ab455cf467a674116a
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=6 half=neg 4f2c911db6e2880d6da461a97a16dcb1f7388ac6183d7a6a6fee630a5f47c43d
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=6 half=recon ee5d2cf944ca29e0978df17a707a36ae85456e9d68c7093b4782a1f3f6e54819
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=7 half=pos e27ba83a314ba08e0ccd3ea1f710c299a3e2604afb0d81608833e26c408be5a6
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=7 half=neg fa7286784753bf932de383f84cd0532da8193b44d6e07ab49a9fc267d0a5e3ce
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=7 half=recon f20b9f6aaf50a4d756025eac8c4b6a76abdd00b24ee3e9cc8b80a31a4e5d8ff7
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=8 half=pos 99394e936e7900d0e6a786519a58435b1d933736a63a57ecef4a4c185e57cfd6
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=8 half=neg c86bf548286b7b3a797cbb65a5b37c3bb925d96e10ded0e565aa4718ab92fa8f
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=8 half=recon 24e7048e55ce5ce97d77506af23ef3383a51776c8ebc78f72dbc13bbafa36926
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=9 half=pos f50294764bad394c245a90468fbc5a55ec2471fa3c24abaf4779cf7f9839cab0
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=9 half=neg fd00d8d39e5caa988cb7bb6a347e6f163a7ec2d545802b97122c8d2e52d2ecdc
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=9 half=recon f5e9a27e8d35acb41a8b47a77aa372653aeaaf382dc03914582d23ea3bc821ab
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=10 half=pos 57d8d122f8379bcb066c964c4336135fce4fb0c8048e45d29232d95dfed494cc
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=10 half=neg 8b1bc9f669cd0aaf921359ee8d4df56c94f7bbc4adbe6fec2d5f55299d24e85b
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=10 half=recon d247a9a28792447c8a695868f7cecb592cdadd45516327995ac2d3465985e8ae
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=11 half=pos 9197c282deea4f5a7c5fb5c9a49e7be3cf11f3e7713743170c6e9049f7c72546
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=11 half=neg dee879aea2b87df56552757896734e9dcf984603fbd0831583373b2c90b0c5ed
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=11 half=recon 99862ba3183a889683ada0d4eea0b33839b17e9d21b00f8b9b588f9c7a49010d
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=12 half=pos bb842da938e17adf2b36904a79cd229aad01feb1be049dde9b993b3c74385b91
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=12 half=neg 0ffeddacbee773e48ec8aff4698af3f5a0a2eb4d5374926d3d7eec11b4a9a4e1
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=12 half=recon 51382bfc62a195e73d3cf71f0038bbbf459fd6a7c2bf105f22d1ad36bf8e36a7
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=13 half=pos fb64e1e67cf1ba9b85cccff55a7c2c9e36623a809bc66b16565177a938d55e7b
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=13 half=neg ad558eb458b7fe66a6df30626e673e1153ae3ec37a73aba970ba713137c7d541
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=13 half=recon 84ca5b90a98cfa533f86a81bc259fba38195dc85e894ba34b3a0cad97a11e3a9
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=14 half=pos 628c4fc3d1b48d51f2b84b9bfab297a79d8e5670603d01d0772bba898a7fba37
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=14 half=neg ab219a490cfd54fd9ad67a2ddf937cefd5e647c0f6117c2c12fae9b990717593
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=14 half=recon 8096a72e50835905fa750ad1437e0f1d26119b0f0b3418b8fe8243e249c8cb23
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=15 half=pos 15f72afc8ba390a10e8aa1866a9e273968cc94f4c6106dcb72d3279600e9650b
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=15 half=neg fa71c73f27014c68b30b044e36f270889ae8ae943781f96d195116bb896a77ed
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=15 half=recon dc51f0c319bc4d8db9415ddae9c1985efe8ab68a5e0ef5963b2366b93180d319
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=16 half=pos 2100d4b821bc192be846921f4e918c6ef95a65e5ecaccafb915ac6559663cda9
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=16 half=neg 4d1620333cfb550be941a0eb272342ac04a355b2f5563a9b163cfbafc76a3650
+ACCUM_BODY_accum_sha seed=7 variant=b3 prefix=16 half=recon 4ab7a57cbdd550894931cca2c0659ac443d971d20823626a039d3b57dd861c42
+ACCUM_BODY_accum_label=B3_R2_ACC_CELL_OUT_OF_SET
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 25716
+drwxr-xr-x 1 yuubi yuubi       0 Dec 22 18:21 .
+drwxr-xr-x 1 yuubi yuubi       0 Dec 22 17:41 ..
+-rw-r--r-- 1 yuubi yuubi    2577 Dec 22 18:20 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi    4422 Dec 22 18:20 README.md
+-rw-r--r-- 1 yuubi yuubi 9660989 Dec 22 17:47 allowed-sets.csv
+-rw-r--r-- 1 yuubi yuubi 1048576 Dec 22 17:47 allowed-sets.serialized
+-rw-r--r-- 1 yuubi yuubi     454 Dec 22 17:54 audit-counter.txt
+-rw-r--r-- 1 yuubi yuubi      61 Dec 22 17:54 audit-disasm.txt
+-rw-r--r-- 1 yuubi yuubi     515 Dec 22 17:54 audit.txt
+-rw-r--r-- 1 yuubi yuubi    6991 Dec 22 18:21 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi 3669996 Dec 22 18:21 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi 3784779 Dec 22 18:21 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi 4495829 Dec 22 17:47 boundary-band.csv
+-rw-r--r-- 1 yuubi yuubi  262144 Dec 22 17:47 boundary-band.serialized
+-rw-r--r-- 1 yuubi yuubi     419 Dec 22 17:54 cpu-gate.txt
+-rw-r--r-- 1 yuubi yuubi     110 Dec 22 18:21 device_dir.txt
+drwxr-xr-x 1 yuubi yuubi       0 Dec 22 17:54 disasm
+-rw-r--r-- 1 yuubi yuubi     232 Dec 22 18:21 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi     113 Dec 22 17:54 host.sha256
+-rw-r--r-- 1 yuubi yuubi     773 Dec 22 18:21 identity.txt
+-rw-r--r-- 1 yuubi yuubi 2097152 Dec 22 17:47 oracle-double.serialized
+-rw-r--r-- 1 yuubi yuubi     460 Dec 22 17:47 policy-digests.csv
+-rw-r--r-- 1 yuubi yuubi     501 Dec 22 17:50 preflight-bad47.txt
+-rw-r--r-- 1 yuubi yuubi     501 Dec 22 17:50 preflight-bad48.txt
+-rw-r--r-- 1 yuubi yuubi     501 Dec 22 17:50 preflight-bad49.txt
+-rw-r--r-- 1 yuubi yuubi     374 Dec 22 17:50 preflight-pass.txt
+-rw-r--r-- 1 yuubi yuubi      91 Dec 22 18:21 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi  119836 Dec 22 18:21 session.txt
+-rw-r--r-- 1 yuubi yuubi 1137752 Dec 22 18:21 skel.bin
+-rw-r--r-- 1 yuubi yuubi      91 Dec 22 18:21 skel.sha256
+-rw-r--r-- 1 yuubi yuubi     111 Dec 22 17:54 stub.sha256
+ACCUM_BODY_SESSION_COMPLETE STOP_STATUS=0
