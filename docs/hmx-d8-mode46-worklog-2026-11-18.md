@@ -8141,3 +8141,23 @@ budget1 build/1 gate/1 session/1 identity/1 body/0 retry。
 
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
 記録: `docs/evidence/accum-body-0x0C2A600B/README.md`。
+
+## §118 accum-1 Phase B 前置検証 PASS（2026-12-22）
+
+Vibe independent Phase B：**PASS**。branch `codex/hmx-accum-1-20261222`、
+commit `2d0e56c`。装置接触なし。
+
+- 独立fixture再生成が全digest・全統計値一致、per-step FNV512/512一致。
+  audit 2本は改変なしで21/7 PASSを再現、selftest25の中身・contract
+  mutation・全5 terminalと優先順位を確認、文書/preflight全て一致。
+- **negative sensitivity 15変異中14 DETECTED**（counter: mxguard両側/
+  site削除,K17,N7,total1425,boundary131521,B3sync129,MMA47;
+  disasm: mxclracc/convert/syncht/sentinel/hvx_lock/memuh削除）。
+  唯一のblind spotは `if(first)` 片側のみ `if(1)` 変異で counter audit
+  が通るが、`++c->mx`がガード内のため契約のMX期待{1,1}で
+  CONTRACT_FAILED・毎step clearでG2/G3も失格。**装置側契約で包囲・
+  非ブロッキング**。accum固有negative未実装もPhase B受容。
+
+記録: `docs/evidence/accum-body-0x0C2A600B/PREVALIDATION.md`。
+これで唯一のsessionを実行可能。§0 gate project `hexatrain-accum-1`、
+`--min-mem 1`、timeoutなし。**liveなNPU_ADB_SERIAL endpoint必須**。

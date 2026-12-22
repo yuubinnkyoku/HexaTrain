@@ -78,3 +78,10 @@ were **not built in Phase A**; fail-closed coverage is argued in prereg
 non-blocking, as with bias-1.
 
 No run output exists in this directory yet.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
+Vibe independently rebuilt all digests/statistics, checked all 512 FNVs
+and the selftest, and ran a 15-mutation sensitivity test (14 DETECTED;
+one static guard blind spot is non-blocking because the device contract
+catches it). The four accum-specific negatives remained not built and
+were accepted as non-blocking.
