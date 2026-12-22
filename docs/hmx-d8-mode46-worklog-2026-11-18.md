@@ -7975,6 +7975,25 @@ Vibe Phase E：**PASS — 全項目一致**。branch head `25c443d`。装置接�
 
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
 
+## §126 accum-freq1 Phase B 前置検証 PASS（2026-12-23 JST）
+
+Vibe Phase B：**PASS — blockingなし**。branch `codex/hmx-accum-freq1-20261222`、
+commit `4327ba5`（base17ce7fa）。装置接触なし。
+
+- 唯一の実行変更は hmx_mode50_accum.h（+29/−17）のreadout flagと
+  fresh-chain二重loop（j==0のみmxclracc、j==n−1のみreadout、他cvtなし）。
+  counts独立再列挙一致: mma136/408、sync168/850、total8146=8×1018+2、
+  pro680、mid408、mx16、cvt/store32。
+- policy 5点blob不変、stub04539410…不変、CPU baseline同一。
+  disasm cvt0x0001→0x1001、audit11 PASS、5×5a5a site開示済み。
+  preflight fail-closed、runner新規（project hexatrain-accum-freq1、
+  --min-mem1、no timeout）、prereg §0・4設計メモ・worklog§125/priorities整合。
+  worklogの+100/−68は誤挿入§122–124の順序修復（内容不変・開示済み）。
+- API files previewのrunner取りこぼしはbranch上で新規存在を直接確認。
+
+記録: `docs/evidence/accum-freq1-body-0x0C2A600D/PREVALIDATION.md`。
+これで唯一のsessionを実行可能。
+
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）

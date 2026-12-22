@@ -4513,3 +4513,8 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   accum-f1とのdiffで判定（diff0→内在、any diff→readout副作用）。
   CPU12/host26/counter27/disasm11 PASS、verifyFast PASS。
   装置未接触。[accum-freq1-body-0x0C2A600D/README.md](evidence/accum-freq1-body-0x0C2A600D/README.md)。
+
+- **accum-freq1 Phase B PASS（2026-12-23）。** fresh-chain counts
+  （136 steps/readout16、sync168/850、total8146、mx16）・readout旗・
+  0x1001 disasm・policy不変・preflight/runner/記録を独立確認。
+  blockingなし。次は唯一のsession。[PREVALIDATION.md](evidence/accum-freq1-body-0x0C2A600D/PREVALIDATION.md)。

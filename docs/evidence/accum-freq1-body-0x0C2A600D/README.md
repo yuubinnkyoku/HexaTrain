@@ -53,3 +53,6 @@ Discriminator (prereg §2): compare all 786,432 result ints vs accum-f1.
 diff0 → repeated readout has no effect (six intrinsic); any diff →
 readout side effect. Terminal remains decided by the same gates.
 No run output exists yet.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md)
+(no blocker; no device contact).
