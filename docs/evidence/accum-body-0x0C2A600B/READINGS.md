@@ -88,7 +88,7 @@ a96bf7b1e1f9795b9f3ab7a3a73c67f7d46d5dfad2435f6f3821164d09abded4  body-meta.csv 
 d21635189857410d3c721d80ae103c5da016d620a74366562b645f2c3bd4c8d9  gate_status.txt 232
 385fa7afe0491ba9862d32923387d72368f51094af721d42bbca37a34a56b068  identity.txt 773
 1442db7d35db2f21d7cb940e2235ccea3f8dcc72cba7f5e076bedbf5357ac0d2  run_utc.txt 91
-bf9ad05263bae209636b8f077326981880bd57902e7c4ebaa8048572b28fe986  gate-audit-excerpt.txt 190
+bf9ad05263bae209636b8f077326981880bd57902e7c4ebaa8048572b28fe986  gate-audit-excerpt.txt 153
 ```
 
 Phase E independent post-validation pending.
