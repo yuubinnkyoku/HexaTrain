@@ -23,8 +23,12 @@ unchanged. No device contact / push; `PROVEN` unused.
 - Baseline is the **pos/neg split half-value** convention:
   `p=fp16_rn(64·a)` zeroed if negative, `n=fp16_rn(−64·a)` zeroed if
   positive, `r0=fp16_rn(f16v(p)−f16v(n))`. This interpretation first
-  makes the allowed file byte-exact. The old shorthand `r0≈rn16(64a)`
-  is not the way to implement it (it would read as 2×64a and fail).
+  makes the allowed file byte-exact. As a value, `r0 == fp16_rn(64·a)`
+  is bit-exact by RN symmetry (confirmed all 262,144 slots). What is
+  wrong is deriving p/n from an un-split pair and taking `p−n`, which
+  reads as ~2×64·a and fails. The split/zeroing convention is mandatory
+  for the p/n path; the direct-rounding shortcut is valid only for r0
+  itself.
 - The verifier's initial two FNV mismatches were **transcription
   errors** (`0x62EC5F14` and `0x468EBA49`). The PC file is correct:
   **512/512 match**, so the device output is entirely correct.
