@@ -648,6 +648,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   不変、runnerコメント）を記録commitで修正。次は唯一のsession。
   [PREVALIDATION.md](evidence/accum-f1-body-0x0C2A600C/PREVALIDATION.md)。
 
+- **accum-f1 Phase D: 根因確認・terminal `B3_R2_ACC_CELL_OUT_OF_SET`
+  （2026-12-22）。** retained second convert で累積復活。near_cum
+  131,066/131,072 (99.995%) vs near_step32/122,880 (0.026%)。
+  contract/guards/sync PASS、G3全pass、G2 out-of-set6のみ。retry0。
+  **Phase E待ち**。[READINGS.md](evidence/accum-f1-body-0x0C2A600C/READINGS.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/

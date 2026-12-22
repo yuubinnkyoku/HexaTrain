@@ -1,6 +1,10 @@
 # accum-f1-body-0x0C2A600C — Phase F retained-second-convert confirmation (Phase A)
 
-Status (2026-12-22): **Phase A registration; no device contact.**
+Status (2026-12-22): **Phase D run — terminal
+`B3_R2_ACC_CELL_OUT_OF_SET` (6/131,072 B3 cells). Root cause CONFIRMED:
+retained second convert restores cumulative behavior (near_cum99.995%
+vs old near_step0.026%; G3 all pass). No retry.** See
+[READINGS.md](READINGS.md).
 Binding prereg:
 [docs/hmx-v81-accum-f1-device-prereg.md](../../hmx-v81-accum-f1-device-prereg.md);
 contract:
@@ -55,7 +59,10 @@ still issued once per variant at chain start. No other algorithm change.
 
 The root-cause confirmation criterion is in prereg §2 (dominant
 cumulative `near_cum` for n≥2 vs old single-step `near_step`), separate
-from the terminal label. No run output exists in this directory yet.
+from the terminal label. **Phase D confirmed it:** near_cum99.995%
+(min 99.90% per seed×prefix n≥2), near_step0.026%. G3 all pass; six G2
+out-of-set cells remain, so terminal is `B3_R2_ACC_CELL_OUT_OF_SET`.
+See [READINGS.md](READINGS.md).
 
 **Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md)
 (GitHub-only review; no device contact). Two non-blocking wording fixes

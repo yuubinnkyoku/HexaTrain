@@ -7995,6 +7995,34 @@ Vibe はPC到達不能のため GitHub branch `codex/hmx-accum-f1-20261222`
 記録: `docs/evidence/accum-f1-body-0x0C2A600C/PREVALIDATION.md`。
 これで唯一のsessionを実行可能（§0 gate project `hexatrain-accum-f1`、
 `--min-mem 1`、timeoutなし）。
+
+## §123 accum-f1 Phase D run — 根因確認・terminal `B3_R2_ACC_CELL_OUT_OF_SET`（2026-12-22）
+
+Phase B PASS `abe3e02` 後、唯一のsessionを実行。**contract PASS・
+guards3/3・sync1426・identity0c2a600c MATCH**。**retained second
+convert で累積が復活し、root cause 確定。** ただし G2 out-of-set6 が
+残り **terminal `B3_R2_ACC_CELL_OUT_OF_SET`**。**retry0。**
+
+- **根因確認基準 PASS**: B3 recon near_cum（累積±1 band）=
+  **131,066/131,072 (99.995%)**、全 seed×prefix n≥2の最小1023/1024
+  (99.90%)。旧single-step基準 near_stepは32/122,880 (0.026%)のみ。
+  accum-1の99.94% near_stepから完全反転＝**0x1000 clear bitが原因**。
+- `accum_g2 out_of_set_cells=6`（131,072中）、first seed3 prefix8
+  cell114 obs0xa802 / band0xa806..0xa808。6セル:
+  (3,8,114,obs43010,base43015), (4,9,322,41819,41813),
+  (5,8,424,10760,10758), (6,3,841,9597,9595),
+  (7,13,76,43992,43990), (7,16,443,46280,46278)。
+- **G3 全pass**: g3a_fail0,g3b_bad0,g3c_fail0、delta0.000079584575、
+  worst_abs0.022403423 (seed4,prefix14)。G2が先のfirst-matchで
+  terminalは CELL_OUT_OF_SET。6セル以外はin-band。boundary b3_dev66/
+  plain_dev35068（65761中）。
+- gate ACQUIRE22:45:19→RELEASE22:45:40JST pid1517。snapshot
+  22:45:37 MemAvailable4GB(4543132kB)。run13:45:21–13:45:39Z、stop0、
+  runner0。**1 session/identity/body消費、retry0。**
+- metadata word28=**0x10010001**、schema0c2a500f、counts/FNV不変。
+
+記録: `docs/evidence/accum-f1-body-0x0C2A600C/READINGS.md`。
+**Phase E（Vibe事後検証）待ち。**
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）
