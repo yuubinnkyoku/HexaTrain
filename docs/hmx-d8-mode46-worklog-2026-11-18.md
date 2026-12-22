@@ -7975,3 +7975,31 @@ Vibe Phase E：**PASS — 全項目一致**。branch head `25c443d`。装置接�
 
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
+
+## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）
+
+Vibe の Phase B：**PASS**。branch `codex/hmx-bias-1-20261222`、commit
+`5bdb172`（parent `962f978`）。装置接触なし。
+
+- 系譜 `5bdb172←962f978←25c443d`。GitHub files preview（30 files）は
+  巨大diff打切だったが実際の変更は新規7ソース+probe2+docs、realshape
+  資産不変。凍結 sha: oracle 917,504B `9cf77a9f…`, allowed 458,752B
+  `28d21a2b…`, boundary `0f277411…`, skel `15ccf824…`, host
+  `68922281…` 一致。
+- **seed0 S1 oracle = realshape-2 S1 oracle byte一致**（レイアウト解決）。
+  S0/S2/S3は新規 seeded のため相違は想定どおり。r0 は q6 スケールドメイン
+  (64×oracle)。G2構造: 全114,688で high−low=2・r0 nonzero normal。
+  G3独立再計算32個: 全|mean|<0.05、最大0.012537158 (seed1,S2) 一致。
+- contract/runner: schema0x0C2A500D、688 words=48+8×80、EXPECT_SYNC
+  {11,78,11,11}、total890、6 50厳密1回、旧47/48/49 exit90、terminal
+  4ラベル、audit36/8/9/21 PASS、旧 counter negative2本 FAIL 再記録、
+  preflight4種。
+- **非ブロッキング指摘の文言修正**: prereg §6 の未実装 optional
+  negative（seed loop1・stale operand）を、「未実装・Phase B受容」と
+  明記。fail-closed包囲: fixed344064 results+per-seed FNV+total890で
+  loop1、G2 out-of-set+guard-syncでstale operandを捕捉。README既記載。
+
+記録: `docs/evidence/bias-body-0x0C2A600A/PREVALIDATION.md`。
+これで唯一の session を実行可能。§0 gate project `hexatrain-bias-1`、
+`--min-mem 1`、timeoutなし。1 build/1 gate/1 session/1 identity/
+1 body/0 retry。

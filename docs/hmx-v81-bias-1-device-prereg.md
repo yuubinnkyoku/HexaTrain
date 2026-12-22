@@ -137,9 +137,13 @@ CPU: bias baseline test 9 checks PASS (allowed low/high are baseline
 realshape-1 S1); host contract/classifier selftest 21 checks PASS.
 Disasm/counter audits and negative controls are recorded in the evidence
 directory. Phase B must verify lineage, policy digests, per-seed loop and
-guard protocol, counter re-enumeration (11/78/11/11, 890 total), new
-negatives (seed loop 1 and stale-operand reuse; plus prior negatives),
-preflight, hashes, docs.
+guard protocol, counter re-enumeration (11/78/11/11, 890 total),
+preflight, hashes, docs. The optional new negative controls (seed loop 1
+and stale-operand reuse) were not implemented; Phase B accepted this
+(non-blocking) because the fail-closed checks remain: fixed 344,064
+results plus per-seed FNV and total_sync890 catch seed-loop-1, while
+stale operands trigger G2 out-of-set and guard-protocol sync failures.
+Prior counter negatives (extra++ and loop off-by-one) were re-run.
 
 Budget **1 build /1 gate /1 session /1 identity /1 body /0 retry**; §0
 gate project `hexatrain-bias-1`, `--min-mem 1`, no timeout. Only command

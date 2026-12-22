@@ -64,3 +64,8 @@ but is **not built** in this Phase A; Phase B can request it or rely on
 the source loop/counter audit. `verify.ps1 -Profile Fast`: PASS.
 
 No run output exists in this directory yet.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
+The prereg §6 wording was corrected in the same record commit to state
+that optional new seed-loop/stale-operand negatives were not implemented
+and were accepted as non-blocking (fail-closed checks cover the cases).
