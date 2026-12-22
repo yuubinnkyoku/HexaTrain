@@ -33,8 +33,19 @@ accordance with the gate's own rule; the command was not dispatched.
 - **Pre-run label remains `B3_R2_BIAS_UNPROVEN`.** None of
   `B3_R2_BIAS_WITHIN_PREREG_BAND` / `OUT_OF_BAND` / `CELL_OUT_OF_SET` /
   `CONTRACT_FAILED` was reached.
-- **Budget:** the one gate acquisition was consumed (exit76); identity
-  calls0, bodies0, retry0. Per the gate policy, this attempt stops as
-  BLOCKED; there is **no second attempt in this task**.
+- **Budget at first stop:** the one gate acquisition was consumed
+  (exit76); identity calls0, bodies0, retry0. The gate policy made this
+  a BLOCKED stop with no immediate retry.
 - `session.txt` sha256 and the after-status/audit files are the record of
   the block. Do not re-interpret this as a measurement.
+
+## Vibe ruling — same-registration re-run allowed
+
+Vibe reviewed this BLOCKED record and ruled the failure a dispatch-time
+environment interruption (no measurement session/identity/body was
+consumed). The established environment-INVALID rule means the
+measurement budget is untouched; **same registration, no prereg change
+or new registration, is allowed to re-run**. The blocked log was
+archived unchanged as `session-attempt1-exit76.txt`
+(sha256 `a746154ada233e92bb0d18a984aa32486706bb75e4ada82764fbab0762f0a4e6`).
+The next attempt uses `NPU_ADB_SERIAL` pinned to the intended endpoint.

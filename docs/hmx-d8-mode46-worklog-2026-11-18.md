@@ -8020,3 +8020,9 @@ local preflight は PASS（6 50 exact 一行、旧 mode なし）。§0 gate
   このタスク内で再試行しない。
 - 記録: `docs/evidence/bias-body-0x0C2A600A/BLOCKED_GATE_MEM_LOW.md`、
   `gate-status-after.txt`、`gate-audit-excerpt.txt`。
+
+**Vibe 裁定追記（2026-12-22）:** dispatch 前の環境中断（identity/body
+未実行）は0 retryの対象外で、測定系予算は未消費。同一登録・prereg
+改訂なしで再実行を許可。attempt1 の session は
+`session-attempt1-exit76.txt` に退避（sha256 `a746154a…0a4e6`）し、
+`NPU_ADB_SERIAL` を指定して再実行する。
