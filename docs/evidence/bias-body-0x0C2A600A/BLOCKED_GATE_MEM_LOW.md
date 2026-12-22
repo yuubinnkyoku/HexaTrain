@@ -75,3 +75,14 @@ unreachable state. The serial-pin remedy therefore did not restore
 reachability. Physical device/USB confirmation is required; **no further
 retry is made in this task** and the pre-run label stays
 `B3_R2_BIAS_UNPROVEN`.
+
+## Vibe clarification: the two adb names are the same device
+
+Vibe clarified that endpoint `192.168.55.12:5555` and serial number
+`324753221196` refer to the **same NX741J**, not two devices. The two
+status probes are therefore not independent evidence of separate
+endpoints being down; both simply name the same device. This does not
+change the blocked conclusion: with either name the gate could not read
+`/proc/meminfo`, while when SER was unset `gate status` also returned
+unreachable. Physical/USB confirmation is still needed before another
+attempt.
