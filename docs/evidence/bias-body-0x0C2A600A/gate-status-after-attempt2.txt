@@ -1,0 +1,4 @@
+== NPU gate status 2026-12-22 16:19:59 ==
+lock:   HELD project=c97 pid=3200 since=2026-12-22 16:19:25 age=2s src=heartbeat
+token:  (none)
+mem:    端末到達不能（adbを確認）

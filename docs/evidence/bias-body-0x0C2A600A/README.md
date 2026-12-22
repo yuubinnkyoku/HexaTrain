@@ -1,6 +1,6 @@
 # bias-body-0x0C2A600A — bias-1 (Mode 50, N=8 seeds) Phase A evidence
 
-Status (2026-12-22): **Phase A/B PASS; first and only run attempt BLOCKED
+Status (2026-12-22): **Phase A/B PASS; both permitted run attempts BLOCKED
 at the gate (GATE_MEM_LOW exit76) — no identity/body executed. See
 [BLOCKED_GATE_MEM_LOW.md](BLOCKED_GATE_MEM_LOW.md).**
 Binding prereg:

@@ -1,3 +1,6 @@
 [2026-12-22 16:08:25] ACQUIRE project=hexatrain-bias-1 pid=1656 ownerid=1656.1797921773
 [2026-12-22 16:09:19] MEM_UNREACHABLE project=hexatrain-bias-1 need_kb=1048576
 [2026-12-22 16:09:20] RELEASE project=hexatrain-bias-1 pid=1656
+[2026-12-22 16:18:23] ACQUIRE project=hexatrain-bias-1 pid=2232 ownerid=2232.1797923739
+[2026-12-22 16:19:21] MEM_UNREACHABLE project=hexatrain-bias-1 need_kb=1048576
+[2026-12-22 16:19:22] RELEASE project=hexatrain-bias-1 pid=2232

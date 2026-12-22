@@ -587,6 +587,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   消費。次は Vibe/所有者の判断待ち。
   [BLOCKED_GATE_MEM_LOW.md](evidence/bias-body-0x0C2A600A/BLOCKED_GATE_MEM_LOW.md)。
 
+- **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
+  Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=192.168.55.12:5555` を
+  指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/
+  body 0。USB serialno 指定の status も到達不能。物理確認待ち・再試行なし。
+  [BLOCKED_GATE_MEM_LOW.md](evidence/bias-body-0x0C2A600A/BLOCKED_GATE_MEM_LOW.md)。
+
 ## NOW — Active Queue【最大5件】
 
 1. **評価engine高速化**

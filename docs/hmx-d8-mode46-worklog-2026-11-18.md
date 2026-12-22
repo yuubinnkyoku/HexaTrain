@@ -8026,3 +8026,22 @@ local preflight は PASS（6 50 exact 一行、旧 mode なし）。§0 gate
 改訂なしで再実行を許可。attempt1 の session は
 `session-attempt1-exit76.txt` に退避（sha256 `a746154a…0a4e6`）し、
 `NPU_ADB_SERIAL` を指定して再実行する。
+
+## §114 bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）
+
+Vibe 裁定による同一登録・同一 commit の再実行。attempt1 log は
+`session-attempt1-exit76.txt` に保全済み。`NPU_ADB_SERIAL=
+192.168.55.12:5555` を指定した（attempt1 でも同様に指定していた）。
+local preflight PASS後 16:18:23 JST ACQUIRE (pid2232) →
+16:19:21 `MEM_UNREACHABLE need_kb=1048576` →16:19:22 RELEASE →
+**exit76** 再び。**identity 0/body 0/capture 0**。
+
+- session は attempt1 と byte 同一（sha256
+  `a746154ada233e92bb0d18a984aa32486706bb75e4ada82764fbab0762f0a4e6`）、
+  `session-attempt2-exit76.txt` に退避。
+- 指定 serial の status も `端末到達不能`。USB serialno
+  `324753221196` 指定の status も同じ。serial pin では復帰せず。
+  **端末の物理確認（USB/ロック/USB debug）待ち。再試行しない。**
+  pre-run label `B3_R2_BIAS_UNPROVEN` のまま。
+- 記録: `gate-audit-excerpt.txt`（attempt1/2全6行）、
+  `gate-status-after-attempt2.txt`。

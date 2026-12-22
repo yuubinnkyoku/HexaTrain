@@ -1,7 +1,8 @@
-# Bias-1 run attempt — BLOCKED at gate (GATE_MEM_LOW, exit76)
+# Bias-1 run attempts — BLOCKED at gate (GATE_MEM_LOW, exit76)
 
-Date: 2026-12-22, after Phase B PASS record `18ed901`. **The single
-registered run did not start. No retry was made.**
+Date: 2026-12-22, after Phase B PASS record `18ed901`. **Neither the
+first attempt nor the Vibe-ruled same-registration re-run started; both
+ended at gate exit76. No further retry was made.**
 
 `bash scripts/run_bias_body.sh` passed its local preflight (`6 50` exact
 once, old modes absent) and then waited in the §0 gate with no timeout.
@@ -49,3 +50,28 @@ or new registration, is allowed to re-run**. The blocked log was
 archived unchanged as `session-attempt1-exit76.txt`
 (sha256 `a746154ada233e92bb0d18a984aa32486706bb75e4ada82764fbab0762f0a4e6`).
 The next attempt uses `NPU_ADB_SERIAL` pinned to the intended endpoint.
+
+## Attempt 2 after the ruling — also BLOCKED at gate exit76
+
+Same commit, same registration, no prereg change. The attempt1 log was
+archived first. `NPU_ADB_SERIAL=192.168.55.12:5555` was set in the
+invoking environment (the same pin was also used in attempt1).
+`bash scripts/run_bias_body.sh` passed local preflight then acquired the
+gate at 16:18:23 JST (pid2232). Gate audit:
+
+```text
+[2026-12-22 16:18:23] ACQUIRE project=hexatrain-bias-1 pid=2232 ownerid=2232.1797923739
+[2026-12-22 16:19:21] MEM_UNREACHABLE project=hexatrain-bias-1 need_kb=1048576
+[2026-12-22 16:19:22] RELEASE project=hexatrain-bias-1 pid=2232
+```
+
+Wrapper exit **76** again; the message was identical. No identity call,
+no body, no capture. The attempt2 log is byte-identical to attempt1
+(same sha256 `a746154ada233e92bb0d18a984aa32486706bb75e4ada82764fbab0762f0a4e6`),
+archived as `session-attempt2-exit76.txt`. Post-attempt status with the
+pinned endpoint still says `mem: 端末到達不能（adbを確認）`; a status
+probe using the USB serial number `324753221196` also returned the same
+unreachable state. The serial-pin remedy therefore did not restore
+reachability. Physical device/USB confirmation is required; **no further
+retry is made in this task** and the pre-run label stays
+`B3_R2_BIAS_UNPROVEN`.
