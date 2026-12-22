@@ -1,9 +1,10 @@
 # accum-body-0x0C2A600B — ACCUM-1 (Mode 50, 8 seeds × 16 prefixes) Phase A evidence
 
-Status (2026-12-22): **Phase D run — terminal
+Status (2026-12-22): **Phase E PASS; terminal confirmed
 `B3_R2_ACC_CELL_OUT_OF_SET`. Contract PASS but G2 out-of-set
 122,848/131,072 B3 cells (prefix1 only in-set). No retry.**
-See [READINGS.md](READINGS.md). The design record below is the Phase A
+See [READINGS.md](READINGS.md) and
+[POSTVALIDATION.md](POSTVALIDATION.md). The design record below is the Phase A
 registration.
 Binding prereg:
 [docs/hmx-v81-accum-1-device-prereg.md](../../hmx-v81-accum-1-device-prereg.md);

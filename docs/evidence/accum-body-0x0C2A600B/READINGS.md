@@ -91,4 +91,7 @@ d21635189857410d3c721d80ae103c5da016d620a74366562b645f2c3bd4c8d9  gate_status.tx
 bf9ad05263bae209636b8f077326981880bd57902e7c4ebaa8048572b28fe986  gate-audit-excerpt.txt 153
 ```
 
-Phase E independent post-validation pending.
+Phase E independent post-validation: **PASS** (63 checks, 0 FAIL) —
+see [POSTVALIDATION.md](POSTVALIDATION.md). Terminal confirmed
+unchanged. This validates the result, not an in-acc accumulator:
+Phase F root-cause work follows.

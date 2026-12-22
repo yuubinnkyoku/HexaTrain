@@ -8185,3 +8185,29 @@ Phase B PASS `1a47719` 後、唯一の session を実行（live endpoint指定�
   G3ラベルは使わない。boundary b3_dev61664/65761。
 - 記録: `docs/evidence/accum-body-0x0C2A600B/READINGS.md`。
   Phase E待ち。
+
+## §120 accum-1 Phase E 事後検証 PASS — terminal 確定（2026-12-22）
+
+Vibe Phase E：**PASS・63 checks・0 FAIL**。commit `fdcce94` の証拠を
+独立再構築。terminal **`B3_R2_ACC_CELL_OUT_OF_SET`** を独立再現、
+ラベル不変。装置接触/pushなし。
+
+- raw/frozen3 sha一致、plain==B3 duplicate、786,432値[0,65535]、
+  baseline独立再計算がallowed全262,144 slotでbyte-exact。
+  meta896 spot checks、FNV512/512、G2 census122,848・first一致、
+  per-prefix表一致、G3 128stats・pooled16・g3a32・delta29442.625961・
+  worst_abs464493.339280一致、boundary65761/dev61664/63847一致、
+  分類 first-match再現。
+- 確認事項: baselineはpos/neg split半値、`p=fp16_rn(64a)`正なら保持・
+  負なら0、`n=fp16_rn(-64a)`負なら保持・正なら0、`r0=rn(p−n)`。
+  FNV初期不一致2件はVibe転写ミスで原本512/512一致。
+- **新証拠（Phase Fへ）**: pos/negも累積baselineと約84,000/131,072
+  不一致だが per-step仮説と99.97%一致（pos38/122,880, neg34/122,880）。
+  readout全3種が最終stepのみを反映。リセットはreadout前の累積器段階。
+  prefix1reconはRN16(64oracle1)と8188/8192一致（残4は±1band内）、
+  plainも同様にout分布（prefix1=1334）。両variant共通。
+- 内容は結果の検証であり in-acc accumulator の成功確認ではない。
+  次は **Phase F: 根因切り分けの設計・登録**。候補: convert_and_readが
+  accを消す、HMMA暗黙クリア、VTCM退避/復元欠落等。
+
+記録: `docs/evidence/accum-body-0x0C2A600B/POSTVALIDATION.md`。

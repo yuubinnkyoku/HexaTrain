@@ -625,6 +625,14 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   G3 raw値はG2が優先でラベル不使用。1session/identity/body消費、retry0。
   **Phase E待ち**。[READINGS.md](evidence/accum-body-0x0C2A600B/READINGS.md)。
 
+- **accum-1 Phase E PASS・terminal確定（2026-12-22）。** 63 checks
+  0 FAIL。raw/frozen3 sha・baseline262,144 byte-exact・meta896・
+  FNV512/512・G2 census122,848・G3 stats/pooled・boundary census 全一致。
+  pos/negもper-step仮説と99.97%一致（recon99.94%）で **全readoutが
+  最終1stepのみを反映**、リセットはreadout前の累積器段階。
+  terminal `B3_R2_ACC_CELL_OUT_OF_SET` 不変。次は **Phase F 根因切り分け**。
+  [POSTVALIDATION.md](evidence/accum-body-0x0C2A600B/POSTVALIDATION.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/
