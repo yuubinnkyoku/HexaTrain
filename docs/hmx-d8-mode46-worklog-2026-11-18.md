@@ -8003,3 +8003,20 @@ Vibe の Phase B：**PASS**。branch `codex/hmx-bias-1-20261222`、commit
 これで唯一の session を実行可能。§0 gate project `hexatrain-bias-1`、
 `--min-mem 1`、timeoutなし。1 build/1 gate/1 session/1 identity/
 1 body/0 retry。
+
+## §113 bias-1 Phase D run attempt — gate `GATE_MEM_LOW` exit76, BLOCKED（2026-12-22）
+
+Phase B PASS 記録 `18ed901` 後、`scripts/run_bias_body.sh` を1回実行。
+local preflight は PASS（6 50 exact 一行、旧 mode なし）。§0 gate
+`hexatrain-bias-1 --min-mem 1` で待機後、16:08:25 JST に ACQUIRE
+(pid1656)、16:09:19 に `MEM_UNREACHABLE need_kb=1048576` →
+**GATE_MEM_LOW exit76**（16:09:20 RELEASE）。ゲート文言は
+「端末到達不能のまま60秒経過のため断念 (min-mem=1GB)」。
+
+- **identity call 0 / body 0 / capture 0 / retry 0。** 実測は成立せず、
+  `session.txt` は preflight 4行+gateメッセージのみ。terminal 計測
+  ラベルは未到達、**pre-run label `B3_R2_BIAS_UNPROVEN` のまま**。
+- 1 gate acquisition は消費。gateポリシーにより BLOCKED報告で中止。
+  このタスク内で再試行しない。
+- 記録: `docs/evidence/bias-body-0x0C2A600A/BLOCKED_GATE_MEM_LOW.md`、
+  `gate-status-after.txt`、`gate-audit-excerpt.txt`。

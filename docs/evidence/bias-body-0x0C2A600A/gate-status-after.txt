@@ -1,0 +1,4 @@
+== NPU gate status 2026-12-22 16:09:43 ==
+lock:   HELD project=llada pid=8574 since=2026-12-22 16:09:29 age=0s src=heartbeat
+token:  (none)
+mem:    端末到達不能（adbを確認）

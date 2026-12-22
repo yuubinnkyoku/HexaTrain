@@ -581,6 +581,12 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   counter36・disasm8 PASS、verify Fast PASS。**Phase B待ち・装置未接触**。
   [bias-body-0x0C2A600A/README.md](evidence/bias-body-0x0C2A600A/README.md)。
 
+- **bias-1 Phase B PASS 後の run は gate `GATE_MEM_LOW` exit76 で BLOCKED
+  （2026-12-22）。** 端末到達不能が60秒継続し、identity/body は未実行。
+  pre-run label `B3_R2_BIAS_UNPROVEN` のまま、再試行なし。gate 1回分は
+  消費。次は Vibe/所有者の判断待ち。
+  [BLOCKED_GATE_MEM_LOW.md](evidence/bias-body-0x0C2A600A/BLOCKED_GATE_MEM_LOW.md)。
+
 ## NOW — Active Queue【最大5件】
 
 1. **評価engine高速化**

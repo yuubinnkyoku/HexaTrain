@@ -1,6 +1,8 @@
 # bias-body-0x0C2A600A — bias-1 (Mode 50, N=8 seeds) Phase A evidence
 
-Status (2026-12-22): **Phase A registration; no device contact.**
+Status (2026-12-22): **Phase A/B PASS; first and only run attempt BLOCKED
+at the gate (GATE_MEM_LOW exit76) — no identity/body executed. See
+[BLOCKED_GATE_MEM_LOW.md](BLOCKED_GATE_MEM_LOW.md).**
 Binding prereg:
 [docs/hmx-v81-bias-1-device-prereg.md](../../hmx-v81-bias-1-device-prereg.md);
 contract:
@@ -63,7 +65,8 @@ An optional seed-loop-one and stale-operand negative was recommended
 but is **not built** in this Phase A; Phase B can request it or rely on
 the source loop/counter audit. `verify.ps1 -Profile Fast`: PASS.
 
-No run output exists in this directory yet.
+The run attempt produced only `session.txt` with preflight + the gate
+message; no measurement exists. See [BLOCKED_GATE_MEM_LOW.md](BLOCKED_GATE_MEM_LOW.md).
 
 **Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md).
 The prereg §6 wording was corrected in the same record commit to state
