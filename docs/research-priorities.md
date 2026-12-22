@@ -654,6 +654,14 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   contract/guards/sync PASS、G3全pass、G2 out-of-set6のみ。retry0。
   **Phase E待ち**。[READINGS.md](evidence/accum-f1-body-0x0C2A600C/READINGS.md)。
 
+- **accum-f1 Phase E PASS・trialクローズ（2026-12-22）。** 全768
+  accum_sha・G2 out6・G3全pass・near_cum99.9954%/near_step0.026%・
+  boundary dev・分類再現一致。根因=第2convert 0x1000 clear+swap、
+  0x1001 retainで累積復活。terminal
+  `B3_R2_ACC_CELL_OUT_OF_SET`不変。次は Phase F の結果を踏まえ
+  段階③/④の設計判断。
+  [POSTVALIDATION.md](evidence/accum-f1-body-0x0C2A600C/POSTVALIDATION.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/

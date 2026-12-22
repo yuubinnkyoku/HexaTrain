@@ -1,10 +1,10 @@
 # accum-f1-body-0x0C2A600C — Phase F retained-second-convert confirmation (Phase A)
 
-Status (2026-12-22): **Phase D run — terminal
+Status (2026-12-22): **Phase E PASS; accum-f1 closed. Phase D terminal
 `B3_R2_ACC_CELL_OUT_OF_SET` (6/131,072 B3 cells). Root cause CONFIRMED:
 retained second convert restores cumulative behavior (near_cum99.995%
 vs old near_step0.026%; G3 all pass). No retry.** See
-[READINGS.md](READINGS.md).
+[READINGS.md](READINGS.md) and [POSTVALIDATION.md](POSTVALIDATION.md).
 Binding prereg:
 [docs/hmx-v81-accum-f1-device-prereg.md](../../hmx-v81-accum-f1-device-prereg.md);
 contract:

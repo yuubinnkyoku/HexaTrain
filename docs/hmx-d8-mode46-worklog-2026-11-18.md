@@ -8023,6 +8023,26 @@ convert で累積が復活し、root cause 確定。** ただし G2 out-of-set6 
 
 記録: `docs/evidence/accum-f1-body-0x0C2A600C/READINGS.md`。
 **Phase E（Vibe事後検証）待ち。**
+
+## §124 accum-f1 Phase E 事後検証 PASS — trial クローズ（2026-12-22）
+
+Vibe Phase E（チャンク4beca5e受領後、全量独立再実装）: **PASS・
+全項目一致**。terminal **`B3_R2_ACC_CELL_OUT_OF_SET`** 不変。
+**accum-f1 クローズ。**
+
+- chunk連結3e41ae76…=body-slots.csv。accum_sha **768/768**ブロック一致、
+  baseline allowed byte-exact 0/262,144。G2 out6・first一致、
+  G3 128stats/pooled16/delta0.000079584575/worst0.022403423一致・
+  G3a/b/c全pass。near_cum131,066/131,072=99.9954%、per seed×prefix n≥2
+  最小1023/1024・全120が≥90%。near_step32/122,880=0.026%。
+  boundary b3_dev66/plain_dev35068・perprefix16一致。分類first-match再現。
+- **根因確定**: `hmx_rs_convert_and_read`第2 convert 0x1000
+  (Rs[0]=0 clear+swap)が毎readout後にACCを消した。0x1001(retain)で
+  prefix n≥2累積復活、G3 rounding-dominated帯維持。残るは境界近傍6cell
+  (boundary3、max base+6)のみでterminal不変。
+- 転送チャンクとmanifestは監査用に保持（body-slots.csvの重複）。
+
+記録: `docs/evidence/accum-f1-body-0x0C2A600C/POSTVALIDATION.md`。
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）

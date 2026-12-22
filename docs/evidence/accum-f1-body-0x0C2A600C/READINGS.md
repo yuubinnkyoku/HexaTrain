@@ -83,4 +83,7 @@ fb1a7a8df28dd38f8ce20e6a11edd93daa7fde110de998ba4288a595fc770213  identity.txt 7
 2cabc130e4ea08eecc5b650ac82ca02e79cc9c852476d8cf16040467b5035f64  gate-audit-excerpt.txt 158
 ```
 
-Phase E independent post-validation pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). Terminal confirmed unchanged;
+**accum-f1 is closed.** Transfer chunks from commit4beca5e are retained
+as the auditable transfer record.
