@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// ACCUM-F1: accum-1 retained-convert confirmation (Mode 50, 32x32,
-// 8 seeds x 16 chained prefixes). schema 0x0C2A500F, stamp 0x0C2A600C.
+// ACCUM-FREQ1: retained-convert read-frequency control (Mode 50, 32x32,
+// 8 seeds x 16 fresh-chain prefixes). schema 0x0C2A5010, stamp 0x0C2A600D.
 
 #ifndef HEXATRAIN_HMX_ACCUM_CONTRACT_H
 #define HEXATRAIN_HMX_ACCUM_CONTRACT_H
@@ -15,7 +15,7 @@
 #define HMX_ACCUM_Q 6
 #define HMX_ACCUM_Q_FIRST 6
 #define HMX_ACCUM_Q_LAST 6
-#define HMX_ACCUM_SCHEMA 0x0C2A500Fu
+#define HMX_ACCUM_SCHEMA 0x0C2A5010u
 #define HMX_ACCUM_TRIALS 1
 #define HMX_ACCUM_NSEEDS 8
 #define HMX_ACCUM_K 16
@@ -53,20 +53,20 @@ static const unsigned long long HMX_ACCUM_SEEDS[HMX_ACCUM_NSEEDS] = {
 #define HMX_ACCUM_V_MMA_PLAIN 11
 #define HMX_ACCUM_V_MMA_B3 12
 
-static const int HMX_ACCUM_EXPECT_MMA[2] = {16, 48};
+static const int HMX_ACCUM_EXPECT_MMA[2] = {136, 408};
 static const int HMX_ACCUM_EXPECT_CVT[2] = {32, 32};
 static const int HMX_ACCUM_EXPECT_STORE[2] = {32, 32};
-static const int HMX_ACCUM_EXPECT_SYNC[2] = {48, 130};
-static const int HMX_ACCUM_EXPECT_MX[2] = {1, 1};
+static const int HMX_ACCUM_EXPECT_SYNC[2] = {168, 850};
+static const int HMX_ACCUM_EXPECT_MX[2] = {16, 16};
 static const int HMX_ACCUM_EXPECT_RECON_LOOPS[2] = {16, 16};
 static const int HMX_ACCUM_EXPECT_RECON_VECTORS[2] = {256, 256};
-static const int HMX_ACCUM_EXPECT_PRO_TILES[2] = {0, 80};
-static const int HMX_ACCUM_EXPECT_PRO_VECTORS[2] = {0, 1280};
-static const int HMX_ACCUM_EXPECT_MID_TILES[2] = {0, 48};
-static const int HMX_ACCUM_EXPECT_MID_VECTORS[2] = {0, 768};
-static const int HMX_ACCUM_EXPECT_MMA_PLAIN[2] = {16, 0};
-static const int HMX_ACCUM_EXPECT_MMA_B3[2] = {0, 48};
-static const int HMX_ACCUM_EXPECT_TOTAL_SYNC = 1426;
+static const int HMX_ACCUM_EXPECT_PRO_TILES[2] = {0, 680};
+static const int HMX_ACCUM_EXPECT_PRO_VECTORS[2] = {0, 10880};
+static const int HMX_ACCUM_EXPECT_MID_TILES[2] = {0, 408};
+static const int HMX_ACCUM_EXPECT_MID_VECTORS[2] = {0, 6528};
+static const int HMX_ACCUM_EXPECT_MMA_PLAIN[2] = {136, 0};
+static const int HMX_ACCUM_EXPECT_MMA_B3[2] = {0, 408};
+static const int HMX_ACCUM_EXPECT_TOTAL_SYNC = 8146;
 static const int HMX_ACCUM_EXPECT_INIT_SYNC = 2;
 static const int HMX_ACCUM_EXPECT_BIAS_LOADS = 2;
 /* First convert 0x0001 (bias0, retain); second 0x1001 (bias1, retain).

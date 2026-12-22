@@ -4504,3 +4504,12 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
 - [Can Muon Fine-tune Adam-Pretrained Models?](https://arxiv.org/abs/2605.10468)
 - [MOPD: Multi-Teacher On-Policy Distillation](https://arxiv.org/abs/2606.30406)
 - [Stabilizing MoE RL by Aligning Training and Inference Routers / R3](https://arxiv.org/abs/2510.11370)
+
+
+- **accum-freq1（読み出し頻度の対照）Phase A 登録（2026-12-23）。**
+  acc残留6cellのcvt副作用vs蓄積内在を分離。各seed/variant/prefix nで
+  fresh chain n steps・中間readoutなし・step nでretained readout。136
+  steps、total_sync8146、mx16、plain sync168/B3 850。全786,432 intsの
+  accum-f1とのdiffで判定（diff0→内在、any diff→readout副作用）。
+  CPU12/host26/counter27/disasm11 PASS、verifyFast PASS。
+  装置未接触。[accum-freq1-body-0x0C2A600D/README.md](evidence/accum-freq1-body-0x0C2A600D/README.md)。

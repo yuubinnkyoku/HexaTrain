@@ -1,0 +1,61 @@
+
+build\d8skel\accumfreq1-body-r1.so:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+00007214 <hmx_rs_convert_and_read>:
+    7214: { 	r6 = #0x1 } 
+    7218: { 	cvt.hf = acc(r6) } 
+    721c: { 	r6 = #0x700
+    7220:   	memw(r5+#0x8) += #0x1 } 
+    7224: { 	mxmem(r0,r6) = cvt } 
+    7228: { 	r7 = #0x1001
+    722c:   	memw(r5+#0xc) += #0x1 } 
+    7230: { 	cvt.hf = acc(r7) } 
+    7234: { 	memw(r5+#0x8) += #0x1 } 
+    7238: { 	mxmem(r1,r6) = cvt } 
+    723c: { 	memw(r5+#0xc) += #0x1 } 
+    7240: { 	syncht } 
+    7244: { 	loop0(0x7260,#0x10)
+    7248:   	r7:6 = combine(r1,r0)
+    724c:   	r8 = r2
+    7250:   	memw(r5+#0x20) += #0x1 } 
+    7254: { 	nop
+    7258:   	nop
+    725c:   	nop } 
+    7260: { 	v0 = vmem(r6++#0x1) } 
+    7264: { 	v2.qf16 = vsub(v0.hf,v1.hf)
+    7268:   	v1.cur = vmem(r7++#0x1) } 
+    726c: { 	v3.hf = v2.qf16
+    7270:   	vmem(r8++#0x1) = v3.new }  :endloop0
+    7274: { 	memw(r5+#0x18) += #0x1 } 
+    7278: { 	memw(r5+#0x1c) += #0x10 } 
+    727c: { 	syncht } 
+    7280: { 	r3 = addasl(r3,r4,#0x2)
+    7284:   	p0 = and(p0,!p0)
+    7288:   	r4 = #0x0
+    728c:   	memw(r5+#0x20) += #0x1 } 
+    7290: { 	loop1(0x72a0,#0x20)
+    7294:   	r5 = add(r3,#0x2000)
+    7298:   	nop
+    729c:   	nop } 
+    72a0: { 	loop0(0x72c0,#0x20)
+    72a4:   	r6 = extractu(r4,#0x19,#0x6)
+    72a8:   	r12 = mux(p0,#0x2,#0x0) } 
+    72ac: { 	r12 |= asl(r6,#0x7)
+    72b0:   	r7:6 = combine(r3,r5) } 
+    72b4: { 	r8 = add(r2,r12)
+    72b8:   	r9 = add(r1,r12)
+    72bc:   	r12 = add(r0,r12) } 
+    72c0: { 	r13 = memuh(r12++#0x4)
+    72c4:   	memw(r7++#0x4) = r13.new } 
+    72c8: { 	r13 = memuh(r9++#0x4)
+    72cc:   	memw(r6+#-0x1000) = r13.new } 
+    72d0: { 	r6 = add(r6,#0x4)
+    72d4:   	r13 = memuh(r8++#0x4)
+    72d8:   	memw(r6+#0x0) = r13.new }  :endloop0
+    72dc: { 	p0 = not(p0)
+    72e0:   	r4 = add(r4,#0x20)
+    72e4:   	r3 = add(r3,#0x80)
+    72e8:   	r5 = add(r5,#0x80) }  :endloop1
+    72ec: { 	jumpr r31 } 

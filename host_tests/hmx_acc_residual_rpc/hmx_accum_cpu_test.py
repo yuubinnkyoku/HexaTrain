@@ -3,7 +3,7 @@
 boundary census and pre-registered G3 baseline values."""
 import hashlib, re, sys
 from pathlib import Path
-RPC=Path(__file__).resolve().parent; EV=RPC.parents[1]/"docs/evidence/accum-f1-body-0x0C2A600C"
+RPC=Path(__file__).resolve().parent; EV=RPC.parents[1]/"docs/evidence/accum-freq1-body-0x0C2A600D"
 s=(RPC/"hmx_accum_expected.h").read_text()
 checks=fails=0
 def ck(c,t):

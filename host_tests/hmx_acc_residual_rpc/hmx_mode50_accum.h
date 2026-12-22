@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// ACCUM-F1: in-acc chaining, S0-shaped 32x32, 8 seeds x 16 prefixes.
+// ACCUM-FREQ1: read-frequency control, 32x32, 8 seeds x 16 prefixes.
 // acc_0=0, acc_n=acc_{n-1}+A_n*W_n. mxclracc once per chain only.
 // Every prefix is converted/read to results. plain and B3 are separate
 // chains over the same operands and the same oracle.
@@ -29,7 +29,7 @@ static void hmx_accum_plain_step(uint8_t *act, uint8_t *wgt,
                                  uint8_t *out_recon, int *results,
                                  int slot_base, const uint16_t *ahi,
                                  const uint16_t *whi, int first,
-                                 hmx_rs_cnt_t *c) {
+                                 int readout, hmx_rs_cnt_t *c) {
   const uint32_t act_reg = (uint32_t)(uintptr_t)act;
   const uint32_t wgt_reg = (uint32_t)(uintptr_t)wgt;
   if (first) { asm volatile("mxclracc.hf\n" ::: "memory"); ++c->mx; }
@@ -43,8 +43,9 @@ static void hmx_accum_plain_step(uint8_t *act, uint8_t *wgt,
           "r"(wgt_reg), "r"(HMX_RS_WGT_RT)
       : "memory");
   ++c->mma; ++c->mma_plain;
-  hmx_rs_convert_and_read(out_pos, out_neg, out_recon, results, slot_base,
-                          1024, 32, 0, 0, c);
+  if (readout)
+    hmx_rs_convert_and_read(out_pos, out_neg, out_recon, results, slot_base,
+                            1024, 32, 0, 0, c);
 }
 
 static void hmx_accum_b3_step(uint8_t *act, uint8_t *wgt,
@@ -53,7 +54,7 @@ static void hmx_accum_b3_step(uint8_t *act, uint8_t *wgt,
                               int slot_base, const uint16_t *ahi,
                               const uint16_t *alo, const uint16_t *whi,
                               const uint16_t *wlo, int first,
-                              hmx_rs_cnt_t *c) {
+                              int readout, hmx_rs_cnt_t *c) {
   const uint32_t act_reg = (uint32_t)(uintptr_t)act;
   const uint32_t wgt_reg = (uint32_t)(uintptr_t)wgt;
   uint8_t *const st_alo = hmx_rs_l2_arena + HMX_RS_L2_STAGE_ALO_OFFSET;
@@ -108,8 +109,9 @@ static void hmx_accum_b3_step(uint8_t *act, uint8_t *wgt,
       : "memory");
   ++c->mma; ++c->mma_b3;
   hmx_rs_sync(c);
-  hmx_rs_convert_and_read(out_pos, out_neg, out_recon, results, slot_base,
-                          1024, 32, 0, 0, c);
+  if (readout)
+    hmx_rs_convert_and_read(out_pos, out_neg, out_recon, results, slot_base,
+                            1024, 32, 0, 0, c);
 }
 
 static void hmx_accum_put_variant(int *meta, int si, int v,
@@ -143,7 +145,7 @@ static int run_mode50_accum(uint8_t *base, int *results, int *metadata) {
   uint8_t *const guard_hi = base + HMX_RS_VTCM_GUARD_HI_OFFSET;
   uint8_t *const l2_guard_lo = hmx_rs_l2_arena + HMX_RS_L2_GUARD_LO_OFFSET;
   uint8_t *const l2_guard_hi = hmx_rs_l2_arena + HMX_RS_L2_GUARD_HI_OFFSET;
-  int i, si, v, j;
+  int i, si, n, j;
   int total_sync = 0, init_sync = 0;
   int failure = HMX_RS_FAIL_NONE, first_bad = 0;
   int sentinel_hits = 0, vtcm_guard_bad = 0, l2_guard_bad = 0;
@@ -267,16 +269,26 @@ static int run_mode50_accum(uint8_t *base, int *results, int *metadata) {
     hmx_c2_scalar_refill_guard(l2_guard_hi);
     hmx_rs_sync(&cc[1]);
 
-    for (j = 0; j < HMX_ACCUM_K; ++j) {
-      const int slot = (((si * 2) * HMX_ACCUM_K) + j) * 3 * 1024;
-      hmx_accum_plain_step(act, wgt, out_pos, out_neg, out_recon, results,
-                           slot, ah + j * 1024, wh + j * 1024, j == 0, &cc[0]);
+    /* Fresh-chain read-frequency control: for each prefix n, start from
+       a cleared ACC and run the first n steps with NO intermediate
+       convert/store/readback. Only the last step of that fresh chain
+       performs the retained two-convert readout. */
+    for (n = 1; n <= HMX_ACCUM_K; ++n) {
+      for (j = 0; j < n; ++j) {
+        const int slot = (((si * 2) * HMX_ACCUM_K) + (n - 1)) * 3 * 1024;
+        hmx_accum_plain_step(act, wgt, out_pos, out_neg, out_recon,
+                             results, slot, ah + j * 1024,
+                             wh + j * 1024, j == 0, j == n - 1, &cc[0]);
+      }
     }
-    for (j = 0; j < HMX_ACCUM_K; ++j) {
-      const int slot = (((si * 2 + 1) * HMX_ACCUM_K) + j) * 3 * 1024;
-      hmx_accum_b3_step(act, wgt, out_pos, out_neg, out_recon, results,
-                        slot, ah + j * 1024, al + j * 1024,
-                        wh + j * 1024, wl + j * 1024, j == 0, &cc[1]);
+    for (n = 1; n <= HMX_ACCUM_K; ++n) {
+      for (j = 0; j < n; ++j) {
+        const int slot = (((si * 2 + 1) * HMX_ACCUM_K) + (n - 1)) * 3 * 1024;
+        hmx_accum_b3_step(act, wgt, out_pos, out_neg, out_recon, results,
+                          slot, ah + j * 1024, al + j * 1024,
+                          wh + j * 1024, wl + j * 1024,
+                          j == 0, j == n - 1, &cc[1]);
+      }
     }
     hmx_accum_put_variant(metadata, si, 0, &cc[0]);
     hmx_accum_put_variant(metadata, si, 1, &cc[1]);

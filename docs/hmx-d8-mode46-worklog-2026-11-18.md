@@ -7975,74 +7975,6 @@ Vibe Phase E：**PASS — 全項目一致**。branch head `25c443d`。装置接�
 
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
 
-## §122 accum-f1 Phase B 前置検証 PASS（2026-12-22）
-
-Vibe はPC到達不能のため GitHub branch `codex/hmx-accum-f1-20261222`
-（commit `e7ecc8c`）のみで対照し **Phase B PASS**。装置接触なし。
-
-- lineage `e7ecc8c→05bd37b→5183725→d49521e→fdcce94`、34 files。
-  唯一の実行変更（CVT2 0x1001 override、include前配置）、
-  `probe_dsp.c`の先行include削除、RS_PAIR0x10010001・selftest・
-  audit反映を確認。既往ヘッダ・policy5点はblob同一。
-- disasm: `r6=#1→cvt→r7=#1001→cvt`。`#0x1000`は無関係な
-  `memw(r6+#-0x1000)`のみ。CPU baseline同一、counts/sync同一
-  （plain48/B3 130,total1426,init2,mx1,cvt32）、counter23/disasm11
-  PASS、preflight/runner/budget整合、根因基準・文書整合。
-- 非ブロッキング文言2件を同recordで修正: prereg「stub hashes are new」
-  は誤り→ **stubはaccum-1とbyte同一 (04539410…)** に訂正。
-  runner2行目 comment accum-1→accum-f1。
-
-記録: `docs/evidence/accum-f1-body-0x0C2A600C/PREVALIDATION.md`。
-これで唯一のsessionを実行可能（§0 gate project `hexatrain-accum-f1`、
-`--min-mem 1`、timeoutなし）。
-
-## §123 accum-f1 Phase D run — 根因確認・terminal `B3_R2_ACC_CELL_OUT_OF_SET`（2026-12-22）
-
-Phase B PASS `abe3e02` 後、唯一のsessionを実行。**contract PASS・
-guards3/3・sync1426・identity0c2a600c MATCH**。**retained second
-convert で累積が復活し、root cause 確定。** ただし G2 out-of-set6 が
-残り **terminal `B3_R2_ACC_CELL_OUT_OF_SET`**。**retry0。**
-
-- **根因確認基準 PASS**: B3 recon near_cum（累積±1 band）=
-  **131,066/131,072 (99.995%)**、全 seed×prefix n≥2の最小1023/1024
-  (99.90%)。旧single-step基準 near_stepは32/122,880 (0.026%)のみ。
-  accum-1の99.94% near_stepから完全反転＝**0x1000 clear bitが原因**。
-- `accum_g2 out_of_set_cells=6`（131,072中）、first seed3 prefix8
-  cell114 obs0xa802 / band0xa806..0xa808。6セル:
-  (3,8,114,obs43010,base43015), (4,9,322,41819,41813),
-  (5,8,424,10760,10758), (6,3,841,9597,9595),
-  (7,13,76,43992,43990), (7,16,443,46280,46278)。
-- **G3 全pass**: g3a_fail0,g3b_bad0,g3c_fail0、delta0.000079584575、
-  worst_abs0.022403423 (seed4,prefix14)。G2が先のfirst-matchで
-  terminalは CELL_OUT_OF_SET。6セル以外はin-band。boundary b3_dev66/
-  plain_dev35068（65761中）。
-- gate ACQUIRE22:45:19→RELEASE22:45:40JST pid1517。snapshot
-  22:45:37 MemAvailable4GB(4543132kB)。run13:45:21–13:45:39Z、stop0、
-  runner0。**1 session/identity/body消費、retry0。**
-- metadata word28=**0x10010001**、schema0c2a500f、counts/FNV不変。
-
-記録: `docs/evidence/accum-f1-body-0x0C2A600C/READINGS.md`。
-**Phase E（Vibe事後検証）待ち。**
-
-## §124 accum-f1 Phase E 事後検証 PASS — trial クローズ（2026-12-22）
-
-Vibe Phase E（チャンク4beca5e受領後、全量独立再実装）: **PASS・
-全項目一致**。terminal **`B3_R2_ACC_CELL_OUT_OF_SET`** 不変。
-**accum-f1 クローズ。**
-
-- chunk連結3e41ae76…=body-slots.csv。accum_sha **768/768**ブロック一致、
-  baseline allowed byte-exact 0/262,144。G2 out6・first一致、
-  G3 128stats/pooled16/delta0.000079584575/worst0.022403423一致・
-  G3a/b/c全pass。near_cum131,066/131,072=99.9954%、per seed×prefix n≥2
-  最小1023/1024・全120が≥90%。near_step32/122,880=0.026%。
-  boundary b3_dev66/plain_dev35068・perprefix16一致。分類first-match再現。
-- **根因確定**: `hmx_rs_convert_and_read`第2 convert 0x1000
-  (Rs[0]=0 clear+swap)が毎readout後にACCを消した。0x1001(retain)で
-  prefix n≥2累積復活、G3 rounding-dominated帯維持。残るは境界近傍6cell
-  (boundary3、max base+6)のみでterminal不変。
-- 転送チャンクとmanifestは監査用に保持（body-slots.csvの重複）。
-
-記録: `docs/evidence/accum-f1-body-0x0C2A600C/POSTVALIDATION.md`。
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）
@@ -8312,4 +8244,104 @@ accum-1 の「全readoutが最終1step」を完全に説明。
   `de7f3d7d…c09a96`。データhashは accum-1 と同一。
 
 記録: `docs/evidence/accum-f1-body-0x0C2A600C/README.md`。
+**Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
+## §122 accum-f1 Phase B 前置検証 PASS（2026-12-22）
+
+Vibe はPC到達不能のため GitHub branch `codex/hmx-accum-f1-20261222`
+（commit `e7ecc8c`）のみで対照し **Phase B PASS**。装置接触なし。
+
+- lineage `e7ecc8c→05bd37b→5183725→d49521e→fdcce94`、34 files。
+  唯一の実行変更（CVT2 0x1001 override、include前配置）、
+  `probe_dsp.c`の先行include削除、RS_PAIR0x10010001・selftest・
+  audit反映を確認。既往ヘッダ・policy5点はblob同一。
+- disasm: `r6=#1→cvt→r7=#1001→cvt`。`#0x1000`は無関係な
+  `memw(r6+#-0x1000)`のみ。CPU baseline同一、counts/sync同一
+  （plain48/B3 130,total1426,init2,mx1,cvt32）、counter23/disasm11
+  PASS、preflight/runner/budget整合、根因基準・文書整合。
+- 非ブロッキング文言2件を同recordで修正: prereg「stub hashes are new」
+  は誤り→ **stubはaccum-1とbyte同一 (04539410…)** に訂正。
+  runner2行目 comment accum-1→accum-f1。
+
+記録: `docs/evidence/accum-f1-body-0x0C2A600C/PREVALIDATION.md`。
+これで唯一のsessionを実行可能（§0 gate project `hexatrain-accum-f1`、
+`--min-mem 1`、timeoutなし）。
+
+## §123 accum-f1 Phase D run — 根因確認・terminal `B3_R2_ACC_CELL_OUT_OF_SET`（2026-12-22）
+
+Phase B PASS `abe3e02` 後、唯一のsessionを実行。**contract PASS・
+guards3/3・sync1426・identity0c2a600c MATCH**。**retained second
+convert で累積が復活し、root cause 確定。** ただし G2 out-of-set6 が
+残り **terminal `B3_R2_ACC_CELL_OUT_OF_SET`**。**retry0。**
+
+- **根因確認基準 PASS**: B3 recon near_cum（累積±1 band）=
+  **131,066/131,072 (99.995%)**、全 seed×prefix n≥2の最小1023/1024
+  (99.90%)。旧single-step基準 near_stepは32/122,880 (0.026%)のみ。
+  accum-1の99.94% near_stepから完全反転＝**0x1000 clear bitが原因**。
+- `accum_g2 out_of_set_cells=6`（131,072中）、first seed3 prefix8
+  cell114 obs0xa802 / band0xa806..0xa808。6セル:
+  (3,8,114,obs43010,base43015), (4,9,322,41819,41813),
+  (5,8,424,10760,10758), (6,3,841,9597,9595),
+  (7,13,76,43992,43990), (7,16,443,46280,46278)。
+- **G3 全pass**: g3a_fail0,g3b_bad0,g3c_fail0、delta0.000079584575、
+  worst_abs0.022403423 (seed4,prefix14)。G2が先のfirst-matchで
+  terminalは CELL_OUT_OF_SET。6セル以外はin-band。boundary b3_dev66/
+  plain_dev35068（65761中）。
+- gate ACQUIRE22:45:19→RELEASE22:45:40JST pid1517。snapshot
+  22:45:37 MemAvailable4GB(4543132kB)。run13:45:21–13:45:39Z、stop0、
+  runner0。**1 session/identity/body消費、retry0。**
+- metadata word28=**0x10010001**、schema0c2a500f、counts/FNV不変。
+
+記録: `docs/evidence/accum-f1-body-0x0C2A600C/READINGS.md`。
+**Phase E（Vibe事後検証）待ち。**
+
+## §124 accum-f1 Phase E 事後検証 PASS — trial クローズ（2026-12-22）
+
+Vibe Phase E（チャンク4beca5e受領後、全量独立再実装）: **PASS・
+全項目一致**。terminal **`B3_R2_ACC_CELL_OUT_OF_SET`** 不変。
+**accum-f1 クローズ。**
+
+- chunk連結3e41ae76…=body-slots.csv。accum_sha **768/768**ブロック一致、
+  baseline allowed byte-exact 0/262,144。G2 out6・first一致、
+  G3 128stats/pooled16/delta0.000079584575/worst0.022403423一致・
+  G3a/b/c全pass。near_cum131,066/131,072=99.9954%、per seed×prefix n≥2
+  最小1023/1024・全120が≥90%。near_step32/122,880=0.026%。
+  boundary b3_dev66/plain_dev35068・perprefix16一致。分類first-match再現。
+- **根因確定**: `hmx_rs_convert_and_read`第2 convert 0x1000
+  (Rs[0]=0 clear+swap)が毎readout後にACCを消した。0x1001(retain)で
+  prefix n≥2累積復活、G3 rounding-dominated帯維持。残るは境界近傍6cell
+  (boundary3、max base+6)のみでterminal不変。
+- 転送チャンクとmanifestは監査用に保持（body-slots.csvの重複）。
+
+記録: `docs/evidence/accum-f1-body-0x0C2A600C/POSTVALIDATION.md`。
+
+
+## §125 accum-freq1（読み出し頻度の対照）Phase A 登録（2026-12-23 JST）
+
+accum-f1 Phase E 後、6 boundary outlier の「cvt副作用か蓄積内在か」を
+分離する read-frequency control を新規登録。branch
+`codex/hmx-accum-freq1-20261222`（提案17ce7faから）、Mode50 q6、
+**schema `0x0C2A5010` / stamp `0x0C2A600D`**。装置接触なし。
+
+- **唯一の変更は読み出し頻度**: 各 seed/variant/prefix n=1..16ごとに
+  `mxclracc`からfresh chainし、n-stepを中間cvt/store/readなしで累積、
+  step nだけでretained two-convert readout。accum-f1の同一prefix nは
+  n step+(n-1) readoutだった。operand/oracle/allowed/policy/閾値は同一。
+- 再計数: sum1..16=136 steps/readout16。plain mma136,cvt32,store32,
+  sync168,mx16,recon16/256。B3 mma408,cvt32,store32,sync850,mx16,
+  recon16/256,pro680/10880,mid408/6528。**total_sync8146**。init2。
+  word28=0x10010001、FNV512不変。
+- discriminator: **全786,432 result ints**（pos/neg/recon×両variant）を
+  accum-f1と比較。diff0→repeated readoutはACCに影響せず6cellは蓄積内在。
+  any diff→readout副作用。terminalは同じfirst-match gatesが決定。
+  H_readoutならout0でROUNDING_DOMINATED候補、H_intrinsicなら同じ6cellで
+  CELL_OUT_OF_SET候補（予測）。
+- CPU: test12 PASS、host selftest26 PASS、counter27 PASS（fresh-chain式）、
+  disasm11 PASS（syncht11,mxclracc2,第二cvt0x1001,5a5a site5）。preflight
+  exact6 50、bad47/48/49 exit90。verify Fast PASS。
+- skel1,137,784B `e18c9bee1ad39d2937bc5d299b7c08c853c31197579a151daf01bbe18cdef4fa`、
+  host4,166,368B `fa98d5acf96d5d1a90873329b6262d90c5cbd87cd6f7fc7e5d8e8fb2d23b5240`。
+- 既存worklogの§122–124が§111直後へ誤挿入されていた順序を修復し、
+  §111の記録行を本来位置に戻した（内容不変・docs整理）。
+
+記録: `docs/evidence/accum-freq1-body-0x0C2A600D/README.md`。
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
