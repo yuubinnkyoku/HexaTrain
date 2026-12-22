@@ -70,4 +70,6 @@ c076a23de646c4b1e97f2cccf25ab75381ed2b3998619858e4198baaecc6a4c7  identity.txt 7
 1d4a21495a3072fe5c188dd5485c4232932d32b6aa896af579a1bbb1e4f108ee  gate-audit-excerpt.txt 164
 ```
 
-Phase E independent post-validation pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). H_intrinsic confirmed; terminal
+unchanged; **accum-freq1 is closed.**

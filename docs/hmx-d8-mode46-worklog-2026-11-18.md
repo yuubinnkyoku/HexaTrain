@@ -8018,6 +8018,27 @@ gate待ち（llada/c97が長時間保持）をno-timeoutで越え、Phase B PASS
 記録: `docs/evidence/accum-freq1-body-0x0C2A600D/READINGS.md`。
 **Phase E待ち。**
 
+## §128 accum-freq1 Phase E 事後検証 PASS — accum-freq1 クローズ（2026-12-23）
+
+Vibe Phase E：**PASS・全項目一致**。branch
+`codex/hmx-accum-freq1-20261222`、c25e4f7→df19afeの順序、evidence sha、
+identity/gate一致。装置接触なし。
+
+- **diff0の機械証明**: accum-f1 sessionとの accum_sha **768/768**完全一致、
+  129/129 stats/pooled行完全一致、G2/G3/boundary/label同一。raw slots
+  3.67MB再転送なしでブロック単位に同一性を確定。
+- metadata 896語全比較: f1との差分は**ちょうど101語**＝counters96語
+  （Phase B独立算数一致）＋schema/stamp/build_id＋total_sync
+  1426→8146＋word3（run-varying非契約word、3runで51007/52182/195383）。
+  他は無差別: word28=0x10010001・guards・sentinel・FNV triple・restore・
+  seed echo・**FNV512**・tail。
+- **H_intrinsic確定**: readout頻度を毎prefix→fresh-chain finalのみに
+  変えてもACC値はbit同一。repeated readout副作用を否定。6 outliersは
+  accumulation/conversion内在。0.3–0.5%相対偏差は37bit丸めでは
+  説明不能、生成機構は未解決。**accum-freq1 クローズ。**
+
+記録: `docs/evidence/accum-freq1-body-0x0C2A600D/POSTVALIDATION.md`。
+
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）

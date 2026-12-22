@@ -4525,3 +4525,10 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   `B3_R2_ACC_CELL_OUT_OF_SET`は同じ6cellで不変、G3全pass。
   contract PASS・total_sync8146・identity0c2a600d MATCH。
   **Phase E待ち**。[READINGS.md](evidence/accum-freq1-body-0x0C2A600D/READINGS.md)。
+
+- **accum-freq1 Phase E PASS・クローズ（2026-12-23）。** accum_sha
+  768/768・stats129/129・G2/G3/boundary同一でdiff0を機械証明。
+  metadata差101語（counters96+schema/stamp/build_id+total_sync+
+  run-varying word3）のみ。**H_intrinsic確定**、repeated readout副作用
+  を否定。6 outlierはaccumulation/conversion内在、生成機構は未解決。
+  [POSTVALIDATION.md](evidence/accum-freq1-body-0x0C2A600D/POSTVALIDATION.md)。

@@ -1,9 +1,10 @@
 # accum-freq1-body-0x0C2A600D — read-frequency control (Phase A)
 
-Status (2026-12-23 JST): **Phase D — terminal
+Status (2026-12-23 JST): **Phase E PASS; accum-freq1 closed. Phase D — terminal
 `B3_R2_ACC_CELL_OUT_OF_SET` (same6 cells). Discriminator diff0 across all
 786,432 ints vs accum-f1 → repeated readout does not alter ACC; six
 outliers intrinsic. G3 all pass. No retry.** See [READINGS.md](READINGS.md).
+and [POSTVALIDATION.md](POSTVALIDATION.md).
 Binding prereg:
 [docs/hmx-v81-accum-freq1-device-prereg.md](../../hmx-v81-accum-freq1-device-prereg.md);
 contract:
