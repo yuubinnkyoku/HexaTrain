@@ -145,6 +145,9 @@ Invoke-PhoneLmHostPwshScript -Label "HMX realshape stage 1 CPU contract" `
 # Bias-1 (Mode 50, N=8 seeds) CPU contract.
 Invoke-PhoneLmHostPwshScript -Label "HMX bias-1 CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_bias_cpu.ps1")
+# ACCUM-1 (Mode 50, in-acc chaining, 8 seeds x 16 prefixes) CPU contract.
+Invoke-PhoneLmHostPwshScript -Label "HMX accum-1 CPU contract" `
+    -ScriptPath (Join-Path $Root "scripts\run_hmx_accum_cpu.ps1")
 # D8 minimal experiment CPU contract (Candidate B operand-reuse ordering).
 Invoke-PhoneLmHostPwshScript -Label "HMX D8 minimal experiment CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_d8_sim.ps1")

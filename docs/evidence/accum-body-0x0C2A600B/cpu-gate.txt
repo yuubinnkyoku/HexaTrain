@@ -1,0 +1,10 @@
+accum_cpu_baseline_gate_max_abs_mean=0.020212888093
+accum_cpu_baseline_pooled_meanabs=0.250260079732,0.251793210797,0.247818930534,0.252284414079,0.250118833415
+accum_cpu_baseline_delta_16_1=-0.000141246317
+accum_cpu_checks=12 fail=0
+accum_cpu=PASS
+accum_cpu_test=PASS
+accum_host_selftest_checks=25 fail=0
+accum_host_selftest=PASS
+accum_host_selftest=PASS (contract and accum G2/G3 classifier)
+accum_cpu=PASS

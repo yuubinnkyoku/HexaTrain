@@ -24,7 +24,7 @@
 #include "hmx_n1_host.h"
 #include "hmx_ft_host.h"
 #include "hmx_rs_host.h"
-#include "hmx_bias_host.h"
+#include "hmx_accum_host.h"
 
 /* Phase D mode range (extra4 nibble sweep + bias readback) is 31..39;
  * HMX_PROBE_MODE_MAX mirrors MODE_MAX in probe_dsp.c
@@ -251,8 +251,8 @@ int main(int argc, char **argv) {
     fprintf(stderr, "mode 49 requires q=6 (full-tile), got q=%d\n", q);
     return exit_with(2);
   }
-  if (mode == HMX_BIAS_MODE &&
-      (q < HMX_BIAS_Q_FIRST || q > HMX_BIAS_Q_LAST)) {
+  if (mode == HMX_ACCUM_MODE &&
+      (q < HMX_ACCUM_Q_FIRST || q > HMX_ACCUM_Q_LAST)) {
     fprintf(stderr, "mode 50 requires q=6 (bias-1), got q=%d\n", q);
     return exit_with(2);
   }
@@ -282,7 +282,7 @@ int main(int argc, char **argv) {
    * modes 0..44 only use metadata[0..8]. */
   const int result_capacity =
       (mode == HMX_MODE47_MODE) ? HMX_MODE47_RESULT_SLOTS
-      : (mode == HMX_BIAS_MODE) ? HMX_BIAS_RESULT_SLOTS
+      : (mode == HMX_ACCUM_MODE) ? HMX_ACCUM_RESULT_INTS
       : (mode == HMX_FT_MODE) ? HMX_FT_RESULT_SLOTS
       : (mode == HMX_N1_MODE) ? HMX_N1_RESULT_SLOTS
                                : ((mode == HMX_MODE46_MODE)
@@ -290,7 +290,7 @@ int main(int argc, char **argv) {
                                       : HMX_MODE45_RESULT_SLOTS);
   const int meta_capacity =
       (mode == HMX_MODE47_MODE) ? HMX_MODE47_METADATA_LEN
-      : (mode == HMX_BIAS_MODE) ? HMX_BIAS_METADATA_LEN
+      : (mode == HMX_ACCUM_MODE) ? HMX_ACCUM_METADATA_LEN
       : (mode == HMX_FT_MODE) ? HMX_FT_METADATA_LEN
       : (mode == HMX_N1_MODE) ? HMX_N1_METADATA_LEN
                                : ((mode == HMX_MODE46_MODE)
@@ -431,9 +431,9 @@ int main(int argc, char **argv) {
   static int ft_meta[HMX_FT_METADATA_LEN];
   int ft_capture = 0;
   /* Realshape (mode 50) raw capture: 43,008 slots, 112 words. */
-  static int bias_slots[HMX_BIAS_RESULT_SLOTS];
-  static int bias_meta[HMX_BIAS_METADATA_LEN];
-  int bias_capture = 0;
+  static int accum_slots[HMX_ACCUM_RESULT_INTS];
+  static int accum_meta[HMX_ACCUM_METADATA_LEN];
+  int accum_capture = 0;
   /* Host-embedded HMX_PROBE_BUILD_ID, NOT the DSP identity echo: the mode 45
    * evidence check must compare the DSP's metadata[24] echo against the build
    * the host was compiled with, otherwise a stale DSP image would only be
@@ -833,7 +833,7 @@ int main(int argc, char **argv) {
                    : (mode == HMX_MODE46_MODE) ? HMX_MODE46_TRIALS
                    : (mode == HMX_MODE47_MODE) ? HMX_MODE47_TRIALS
                    : (mode == HMX_N1_MODE) ? HMX_N1_TRIALS
-                   : (mode == HMX_BIAS_MODE) ? HMX_BIAS_TRIALS
+                   : (mode == HMX_ACCUM_MODE) ? HMX_ACCUM_TRIALS
                    : (mode == HMX_FT_MODE) ? HMX_FT_TRIALS : 2;
   int pass = status == 0 && meta[0] == HMX_IDENTITY_MAGIC &&
              meta[1] == HMX_IDENTITY_EXPECTED_ARCH && meta[4] == 0 &&
@@ -1312,12 +1312,12 @@ int main(int argc, char **argv) {
     for (i = 0; i < HMX_FT_METADATA_LEN; ++i) ft_meta[i] = meta[i];
     ft_capture = 1;
   }
-  if (mode == HMX_BIAS_MODE) {
+  if (mode == HMX_ACCUM_MODE) {
     /* Bias-1 raw capture before rpcmem_free, regardless of rpc status. */
     int i;
-    for (i = 0; i < HMX_BIAS_RESULT_SLOTS; ++i) bias_slots[i] = result[i];
-    for (i = 0; i < HMX_BIAS_METADATA_LEN; ++i) bias_meta[i] = meta[i];
-    bias_capture = 1;
+    for (i = 0; i < HMX_ACCUM_RESULT_INTS; ++i) accum_slots[i] = result[i];
+    for (i = 0; i < HMX_ACCUM_METADATA_LEN; ++i) accum_meta[i] = meta[i];
+    accum_capture = 1;
   }
 
   rpcmem_free(result);
@@ -1518,9 +1518,9 @@ int main(int argc, char **argv) {
                          HMX_PROBE_BUILD_ID, close_status);
   }
 
-  if (mode == HMX_BIAS_MODE) {
+  if (mode == HMX_ACCUM_MODE) {
     /* Bias-1 (mode 50) N=8 seeds evidence and verdict. */
-    pass = hmx_bias_report(status, bias_slots, bias_meta, bias_capture, q,
+    pass = hmx_accum_report(status, accum_slots, accum_meta, accum_capture, q,
                            HMX_PROBE_BUILD_ID, close_status);
   }
 

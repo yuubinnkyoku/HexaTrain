@@ -8099,3 +8099,45 @@ commit `e4b362d`。装置接触なし。
 モデル）。**
 
 記録: `docs/evidence/bias-body-0x0C2A600A/POSTVALIDATION.md`。
+
+## §117 accum-1（段階③ 誤差蓄積・in-acc チェイニング）Phase A 登録（2026-12-22）
+
+bias-1 terminal（`d63b7b9`）を受け、段階③の **accum-1** を新規登録。
+branch `codex/hmx-accum-1-20261222`（`d63b7b9` から）、Mode50 / q6、
+**schema `0x0C2A500E` / stamp `0x0C2A600B`**。装置接触なし。
+budget1 build/1 gate/1 session/1 identity/1 body/0 retry。
+
+- 形状は S0型 1 tile 32×32/1,024 cell/k32 固定。**N=8 seed（bias-1
+  と同一 list）× K=16 prefix**、plain reference / B3 gate。結果は
+  **786,432 raw ints（262,144 logical slot）**、metadata **896 words**。
+  logical layoutは `(seed, variant, prefix, cell)`、raw blockは
+  `blk*3*1024` で pos/neg/recon[1024]。
+- per-step operand: `state=seed_i XOR ((j+1)*GOLDEN)` から xorshift64
+  w→x、4u−2。**in-acc チェイン** `acc_n=acc_{n−1}+A_n·W_n`、
+  `mxclracc`は各 variant chain 先頭1回のみ、per prefix で必ず store/read。
+  guard protocol は per seed。
+- policy: oracle unique logical 131,072 を plain/B3 duplicate=262,144。
+  baseline=`rn16(64·oracle)` 全prefix nonzero normal、
+  最大|64·oracle|=7827.943585。allowed は **両側±1 raw**、midpoint=
+  baseline 全262,144。boundary `bdist_ulp(oracle)≤0.25` duplicated。
+  digest: boundary `83e04a0d…` / allowed `d1dc5b0b…` / oracle
+  `43bf3169…` / cases `4c56c6a6…` / expected `4583ac59…`。
+- counts per seed variant: plain mma16,cvt32,store32,sync48,mx1,
+  recon16/256,pro0,mid0; B3 mma48,cvt32,store32,**sync130** (128+guard2),
+  mx1,recon16/256,pro80/1280,mid48/768。**sync {48,130}、total1426**。
+  per-step delta plain 1MMA/3sync、B3 3MMA/8sync。
+- gates: G2 B3 recon ±1 all seed×prefix。G3a all 8×5 |mean|<0.05、
+  G3b pooled mean|e|(gate n)=[0.20,0.35]、G3c pooled(16)−(1)<0.05。
+  err=`(fp16_decode(obs)−64oracle)/ULP(obs bits)`、ULP=e_bits0?2^-24:2^(e−25)。
+  classification first-match 5 terminal、pre-run `B3_R2_ACC_UNPROVEN`。
+  CPU baseline: 12 checks PASS、gate max|mean|0.020212888、pooled
+  [0.250260080,0.251793211,0.247818931,0.252284414,0.250118833]、
+  delta −0.000141246。
+- CPU: host selftest25 PASS、counter21 PASS、disasm7 PASS、preflight
+  exact6 50・bad47/48/49 exit90。**verify Fast PASS 222.0s**。
+  accum固有negative4種＋旧negative4種はPhase A未実装（READMEに明記）。
+- skel1,137,752B `08d62210…3ad11bc`、host4,166,336B
+  `7e16f00c…b3dad57cc`。
+
+**Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
+記録: `docs/evidence/accum-body-0x0C2A600B/README.md`。

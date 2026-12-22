@@ -601,6 +601,16 @@ DeepSeek-V4.1-Flashは、CSA2 / CED / Engram / Single-Pass mHC / DSpark / low-bi
   次は **段階③（誤差蓄積の解析モデル）**。定数は B3 recon ベース。
   [POSTVALIDATION.md](evidence/bias-body-0x0C2A600A/POSTVALIDATION.md)。
 
+- **accum-1（段階③ 誤差蓄積・in-acc チェイニング）Phase A 登録
+  （2026-12-22）。** branch `codex/hmx-accum-1-20261222` from
+  d63b7b9、Mode50/schema0x0C2A500E/stamp0x0C2A600B。S0型32×32、
+  N=8 seeds × K=16 prefix、acc は chain 先頭のみ clear、各prefix store。
+  786,432 raw ints/262,144 logical slots、metadata896。G2 B3±1、
+  G3a/b/c、5 terminal、pre-run `B3_R2_ACC_UNPROVEN`。CPU baseline
+  max|mean|0.0202、pooled meanabs0.2478–0.2523、delta−0.000141。
+  CPU12・host25・counter21・disasm7 PASS、verify Fast PASS。**PhaseB待ち**。
+  [accum-body-0x0C2A600B/README.md](evidence/accum-body-0x0C2A600B/README.md)。
+
 - **bias-1 再実行も gate `GATE_MEM_LOW` exit76（2026-12-22）。**
   Vibe裁定の同一登録再実行で `NPU_ADB_SERIAL=<redacted-endpoint>` を
   指定したが16:18:23 ACQUIRE→16:19:21 MEM_UNREACHABLE→exit76。identity/

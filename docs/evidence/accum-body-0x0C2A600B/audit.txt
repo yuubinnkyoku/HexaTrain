@@ -1,0 +1,9 @@
+accum_disasm_audit_checks=7 fail=0
+accum_disasm_audit=PASS
+accum_counter_plain_per_step mma=1 cvt=2 store=2 sync=3 recon=1 vec16
+accum_counter_b3_per_step mma=3 cvt=2 store=2 sync=8 recon=1 vec16 pro=5/80 mid=3/48
+accum_counter_per_variant plain: {'mma': 16, 'cvt': 32, 'store': 32, 'sync': 48}
+accum_counter_per_variant b3: {'mma': 48, 'cvt': 32, 'store': 32, 'sync': 128, 'pro': 80, 'mid': 48}
+accum_counter_seed_total=178 total=8*178+2=1426
+accum_counter_audit_checks=21 fail=0
+accum_counter_audit=PASS
