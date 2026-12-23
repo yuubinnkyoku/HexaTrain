@@ -1,0 +1,71 @@
+
+build\d8skel\accumcvt1-body-r1.so:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+00007274 <hmx_accum_convert_and_read_dual>:
+    7274: { 	r6 = #0x1 } 
+    7278: { 	cvt.hf = acc(r6) } 
+    727c: { 	r6 = #0x700
+    7280:   	memw(r5+#0x8) += #0x1 } 
+    7284: { 	mxmem(r0,r6) = cvt } 
+    7288: { 	r7 = #0x1001
+    728c:   	memw(r5+#0xc) += #0x1 } 
+    7290: { 	cvt.hf = acc(r7) } 
+    7294: { 	memw(r5+#0x8) += #0x1 } 
+    7298: { 	mxmem(r1,r6) = cvt } 
+    729c: { 	memw(r5+#0xc) += #0x1 } 
+    72a0: { 	syncht } 
+    72a4: { 	loop0(0x72c0,#0x10)
+    72a8:   	r7:6 = combine(r1,r0)
+    72ac:   	r8 = r2
+    72b0:   	memw(r5+#0x20) += #0x1 } 
+    72b4: { 	nop
+    72b8:   	nop
+    72bc:   	nop } 
+    72c0: { 	v0 = vmem(r6++#0x1) } 
+    72c4: { 	v2.qf16 = vsub(v0.hf,v1.hf)
+    72c8:   	v1.cur = vmem(r7++#0x1) } 
+    72cc: { 	v3.hf = v2.qf16
+    72d0:   	vmem(r8++#0x1) = v3.new }  :endloop0
+    72d4: { 	memw(r5+#0x18) += #0x1 } 
+    72d8: { 	memw(r5+#0x1c) += #0x10 } 
+    72dc: { 	syncht } 
+    72e0: { 	r6 = addasl(r3,r4,#0x2)
+    72e4:   	p0 = and(p0,!p0)
+    72e8:   	r7 = #0x0
+    72ec:   	memw(r5+#0x20) += #0x1 } 
+    72f0: { 	loop1(0x7300,#0x20)
+    72f4:   	r8 = add(r6,#0x2000)
+    72f8:   	nop
+    72fc:   	nop } 
+    7300: { 	loop0(0x7340,#0x20)
+    7304:   	r9 = extractu(r7,#0x19,#0x6)
+    7308:   	r12 = r8
+    730c:   	r15 = mux(p0,#0x2,#0x0) } 
+    7310: { 	r15 |= asl(r9,#0x7)
+    7314:   	r9 = r6 } 
+    7318: { 	r13 = add(r2,r15)
+    731c:   	r14 = add(r1,r15)
+    7320:   	r15 = add(r0,r15) } 
+    7324: { 	nop
+    7328:   	nop
+    732c:   	nop } 
+    7330: { 	nop
+    7334:   	nop
+    7338:   	nop
+    733c:   	nop } 
+    7340: { 	r28 = memuh(r15++#0x4)
+    7344:   	r11 = memuh(r13++#0x4) } 
+    7348: { 	r10 = memuh(r14++#0x4)
+    734c:   	memw(r9++#0x4) = r28 } 
+    7350: { 	r12 = add(r12,#0x4)
+    7354:   	memw(r12+#-0x1000) = r10
+    7358:   	memw(r12+#0x0) = r11 }  :endloop0
+    735c: { 	p0 = not(p0)
+    7360:   	r7 = add(r7,#0x20)
+    7364:   	r8 = add(r8,#0x80)
+    7368:   	r6 = add(r6,#0x80) }  :endloop1
+    736c: { 	immext(#0xc0000)
+    7370:   	r4 = add(r4,##0xc0000)
+    7374:   	jump 0x7378 <hmx_accum_convert_and_read_sel> } 

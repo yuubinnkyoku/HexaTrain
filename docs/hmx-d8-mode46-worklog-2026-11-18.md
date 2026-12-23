@@ -7975,70 +7975,6 @@ Vibe Phase E：**PASS — 全項目一致**。branch head `25c443d`。装置接�
 
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
 
-## §126 accum-freq1 Phase B 前置検証 PASS（2026-12-23 JST）
-
-Vibe Phase B：**PASS — blockingなし**。branch `codex/hmx-accum-freq1-20261222`、
-commit `4327ba5`（base17ce7fa）。装置接触なし。
-
-- 唯一の実行変更は hmx_mode50_accum.h（+29/−17）のreadout flagと
-  fresh-chain二重loop（j==0のみmxclracc、j==n−1のみreadout、他cvtなし）。
-  counts独立再列挙一致: mma136/408、sync168/850、total8146=8×1018+2、
-  pro680、mid408、mx16、cvt/store32。
-- policy 5点blob不変、stub04539410…不変、CPU baseline同一。
-  disasm cvt0x0001→0x1001、audit11 PASS、5×5a5a site開示済み。
-  preflight fail-closed、runner新規（project hexatrain-accum-freq1、
-  --min-mem1、no timeout）、prereg §0・4設計メモ・worklog§125/priorities整合。
-  worklogの+100/−68は誤挿入§122–124の順序修復（内容不変・開示済み）。
-- API files previewのrunner取りこぼしはbranch上で新規存在を直接確認。
-
-記録: `docs/evidence/accum-freq1-body-0x0C2A600D/PREVALIDATION.md`。
-これで唯一のsessionを実行可能。
-
-## §127 accum-freq1 Phase D — discriminator diff0、terminalは同一6cell（2026-12-23）
-
-gate待ち（llada/c97が長時間保持）をno-timeoutで越え、Phase B PASS
-`c25e4f7`後に唯一のsession実行。**contract PASS**・guards3/3・
-**total_sync8146**・identity0c2a600d MATCH。**retry0。**
-
-- **discriminator: diff_count=0、全786,432 result intsがaccum-f1と完全同一**
-  （body-slots sha 3e41ae76…も同一）。同一6cell out-of-set、G2 out6・
-  first一致、G3 all pass（delta0.000079584575,worst0.022403423）、
-  boundary b3_dev66/plain_dev35068も同一。
-- すなわち **H_intrinsic**：readout頻度を変えてもACC値は一切変わらない。
-  6cell outlierはrepeated readout頻度の副作用ではなく、accumulation/
-  conversion intrinsic。37bit丸めモデルとは0.3–0.5%の偏差が不整合なため
-  正確な機構は未解決。次は別登録で蓄積/convert機構の切り分け。
-  terminal `B3_R2_ACC_CELL_OUT_OF_SET` 不変。
-- gate ACQUIRE02:18:18→RELEASE02:18:47JST pid1348。snapshot
-  02:18:42 MemAvailable10GB(10771868kB)。
-  run17:18:19–17:18:46Z。**1 session/identity/body消費、retry0。**
-- metadata word28=0x10010001、schema0c2a5010、mx16/variant、
-  plain sync168/B3 sync850。
-
-記録: `docs/evidence/accum-freq1-body-0x0C2A600D/READINGS.md`。
-**Phase E待ち。**
-
-## §128 accum-freq1 Phase E 事後検証 PASS — accum-freq1 クローズ（2026-12-23）
-
-Vibe Phase E：**PASS・全項目一致**。branch
-`codex/hmx-accum-freq1-20261222`、c25e4f7→df19afeの順序、evidence sha、
-identity/gate一致。装置接触なし。
-
-- **diff0の機械証明**: accum-f1 sessionとの accum_sha **768/768**完全一致、
-  129/129 stats/pooled行完全一致、G2/G3/boundary/label同一。raw slots
-  3.67MB再転送なしでブロック単位に同一性を確定。
-- metadata 896語全比較: f1との差分は**ちょうど101語**＝counters96語
-  （Phase B独立算数一致）＋schema/stamp/build_id＋total_sync
-  1426→8146＋word3（run-varying非契約word、3runで51007/52182/195383）。
-  他は無差別: word28=0x10010001・guards・sentinel・FNV triple・restore・
-  seed echo・**FNV512**・tail。
-- **H_intrinsic確定**: readout頻度を毎prefix→fresh-chain finalのみに
-  変えてもACC値はbit同一。repeated readout副作用を否定。6 outliersは
-  accumulation/conversion内在。0.3–0.5%相対偏差は37bit丸めでは
-  説明不能、生成機構は未解決。**accum-freq1 クローズ。**
-
-記録: `docs/evidence/accum-freq1-body-0x0C2A600D/POSTVALIDATION.md`。
-
 記録: `docs/evidence/bias-body-0x0C2A600A/README.md`。
 
 ## §112 bias-1 Phase B 前置検証 PASS（2026-12-22）
@@ -8408,4 +8344,107 @@ accum-f1 Phase E 後、6 boundary outlier の「cvt副作用か蓄積内在か�
   §111の記録行を本来位置に戻した（内容不変・docs整理）。
 
 記録: `docs/evidence/accum-freq1-body-0x0C2A600D/README.md`。
+**Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
+
+## §126 accum-freq1 Phase B 前置検証 PASS（2026-12-23 JST）
+
+Vibe Phase B：**PASS — blockingなし**。branch `codex/hmx-accum-freq1-20261222`、
+commit `4327ba5`（base17ce7fa）。装置接触なし。
+
+- 唯一の実行変更は hmx_mode50_accum.h（+29/−17）のreadout flagと
+  fresh-chain二重loop（j==0のみmxclracc、j==n−1のみreadout、他cvtなし）。
+  counts独立再列挙一致: mma136/408、sync168/850、total8146=8×1018+2、
+  pro680、mid408、mx16、cvt/store32。
+- policy 5点blob不変、stub04539410…不変、CPU baseline同一。
+  disasm cvt0x0001→0x1001、audit11 PASS、5×5a5a site開示済み。
+  preflight fail-closed、runner新規（project hexatrain-accum-freq1、
+  --min-mem1、no timeout）、prereg §0・4設計メモ・worklog§125/priorities整合。
+  worklogの+100/−68は誤挿入§122–124の順序修復（内容不変・開示済み）。
+- API files previewのrunner取りこぼしはbranch上で新規存在を直接確認。
+
+記録: `docs/evidence/accum-freq1-body-0x0C2A600D/PREVALIDATION.md`。
+これで唯一のsessionを実行可能。
+
+## §127 accum-freq1 Phase D — discriminator diff0、terminalは同一6cell（2026-12-23）
+
+gate待ち（llada/c97が長時間保持）をno-timeoutで越え、Phase B PASS
+`c25e4f7`後に唯一のsession実行。**contract PASS**・guards3/3・
+**total_sync8146**・identity0c2a600d MATCH。**retry0。**
+
+- **discriminator: diff_count=0、全786,432 result intsがaccum-f1と完全同一**
+  （body-slots sha 3e41ae76…も同一）。同一6cell out-of-set、G2 out6・
+  first一致、G3 all pass（delta0.000079584575,worst0.022403423）、
+  boundary b3_dev66/plain_dev35068も同一。
+- すなわち **H_intrinsic**：readout頻度を変えてもACC値は一切変わらない。
+  6cell outlierはrepeated readout頻度の副作用ではなく、accumulation/
+  conversion intrinsic。37bit丸めモデルとは0.3–0.5%の偏差が不整合なため
+  正確な機構は未解決。次は別登録で蓄積/convert機構の切り分け。
+  terminal `B3_R2_ACC_CELL_OUT_OF_SET` 不変。
+- gate ACQUIRE02:18:18→RELEASE02:18:47JST pid1348。snapshot
+  02:18:42 MemAvailable10GB(10771868kB)。
+  run17:18:19–17:18:46Z。**1 session/identity/body消費、retry0。**
+- metadata word28=0x10010001、schema0c2a5010、mx16/variant、
+  plain sync168/B3 sync850。
+
+記録: `docs/evidence/accum-freq1-body-0x0C2A600D/READINGS.md`。
+**Phase E待ち。**
+
+## §128 accum-freq1 Phase E 事後検証 PASS — accum-freq1 クローズ（2026-12-23）
+
+Vibe Phase E：**PASS・全項目一致**。branch
+`codex/hmx-accum-freq1-20261222`、c25e4f7→df19afeの順序、evidence sha、
+identity/gate一致。装置接触なし。
+
+- **diff0の機械証明**: accum-f1 sessionとの accum_sha **768/768**完全一致、
+  129/129 stats/pooled行完全一致、G2/G3/boundary/label同一。raw slots
+  3.67MB再転送なしでブロック単位に同一性を確定。
+- metadata 896語全比較: f1との差分は**ちょうど101語**＝counters96語
+  （Phase B独立算数一致）＋schema/stamp/build_id＋total_sync
+  1426→8146＋word3（run-varying非契約word、3runで51007/52182/195383）。
+  他は無差別: word28=0x10010001・guards・sentinel・FNV triple・restore・
+  seed echo・**FNV512**・tail。
+- **H_intrinsic確定**: readout頻度を毎prefix→fresh-chain finalのみに
+  変えてもACC値はbit同一。repeated readout副作用を否定。6 outliersは
+  accumulation/conversion内在。0.3–0.5%相対偏差は37bit丸めでは
+  説明不能、生成機構は未解決。**accum-freq1 クローズ。**
+
+記録: `docs/evidence/accum-freq1-body-0x0C2A600D/POSTVALIDATION.md`。
+
+
+## §129 accum-cvt1（同一ACCのscale64/32多段読み出し）Phase A 登録（2026-12-23 JST）
+
+accum-freq1 Phase E 後、6 boundary outlier の scale依存性を切り分ける
+conversion probe を登録。branch `codex/hmx-accum-cvt1-20261223`
+（21cc4c7から）、Mode50 q6、**schema `0x0C2A5011` / stamp `0x0C2A600E`**。
+装置接触なし。
+
+- accum-f1と同じ chain/prefix readoutを維持し、各prefixで同一retained ACCを
+  **scale64**（sets0/1, 0x0001/0x1001）と**scale32**（sets2/3, 0x2001/0x3001）
+  の順で読む。四つすべてRs[0]=1 retain。bias sets 0/1は既存BIAS0/1、
+  sets2/3はPOS/NEG bufferを初期の256B stagingにだけ用いbias load後は
+  結果で上書き。bias_loads4。selectorsはPRMの2-bit set index。
+- result配列は**1,572,864 ints**＝scale64[0..786431]（accum-f1と同一配置）＋
+  scale32[786432..1572863]（同配置）。metadata896不変、result/contract
+  `HMX_ACCUM_RESULT_INTS64=786432`。new meta41 rs_pair32=0x30012001、
+  42 bias2addr4096、43 bias3addr6144。bias_sets=0x03020100、
+  rs_pair=0x10010001。
+- counts: cvt64,store64,sync200(plain)/882(B3),recon32/512,mx16、
+  total_sync**8658**、init2、mma等はf1同一。
+- scale32 baseline=`(baseline64−0x0400)&0xffff`（all normal、32oracle一致）、
+  allowed32=±1、d32==d64よりboundary mask同一。新規policyファイルなし。
+- primary terminalはscale64の従来first-matchのみ。scale32はdiagnostic
+  (`accum_cvt32_g2/g3/label/stats/pooled/boundary_total`, `accum_sha32`)。
+  無料再現検査: scale64前半はaccum-f1の786,432 intsと完全一致すべき。
+  判別: scale32でも同じ6cell・同じULP差ならscale不変（ACC値誤りを支持、
+  ただしscale比例conversion誤差も排除不能とprereg明記）。消える/別なら
+  scale依存conversion。
+- CPU14 PASS（scale32 all-normal/oracle baseline追加）、host selftest28 PASS
+  （baseline32 gate追加）、counter34 PASS、disasm16 PASS（dual 0x0001→0x1001、
+  sel 0x2001→0x3001、biasloads4）、preflight PASS、verify Fast PASS。
+- skel1,137,848B `02f03a224898fbd8a4f8c05dac1dc8ccb7db6bd9d71e4c2f3027811ee3c05722`、
+  host3,119,104B `86ff5c6b4fcfffccd3e080436f2558b18743d84c584e4c97329e5215c636a5d6`。
+- worklogの§126–128が再び§111直後へ入ったため全section番号順にsortして
+  修復し、§111の記録行を本来位置へ戻した（内容不変・docs整理）。
+
+記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/README.md`。
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**

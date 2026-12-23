@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// ACCUM-FREQ1: retained-convert read-frequency control (Mode 50, 32x32,
-// 8 seeds x 16 fresh-chain prefixes). schema 0x0C2A5010, stamp 0x0C2A600D.
+// ACCUM-CVT1: multi-scale conversion probe (Mode 50, 32x32,
+// 8 seeds x 16 fresh-chain prefixes). schema 0x0C2A5011, stamp 0x0C2A600E.
 
 #ifndef HEXATRAIN_HMX_ACCUM_CONTRACT_H
 #define HEXATRAIN_HMX_ACCUM_CONTRACT_H
@@ -15,13 +15,17 @@
 #define HMX_ACCUM_Q 6
 #define HMX_ACCUM_Q_FIRST 6
 #define HMX_ACCUM_Q_LAST 6
-#define HMX_ACCUM_SCHEMA 0x0C2A5010u
+#define HMX_ACCUM_SCHEMA 0x0C2A5011u
 #define HMX_ACCUM_TRIALS 1
 #define HMX_ACCUM_NSEEDS 8
 #define HMX_ACCUM_K 16
 #define HMX_ACCUM_CELLS 1024
 #define HMX_ACCUM_POLICY_SLOTS 262144
-#define HMX_ACCUM_RESULT_INTS 786432
+/* Result ordering is two concatenated accum-f1/freq1-sized sections:
+   [0,786432) scale64; [786432,1572864) scale32.  Within each
+   section: (seed,variant,prefix,half{pos,neg,recon},cell). */
+#define HMX_ACCUM_RESULT_INTS64 786432
+#define HMX_ACCUM_RESULT_INTS 1572864
 #define HMX_ACCUM_GATE_POINTS 5
 #define HMX_ACCUM_METADATA_LEN 896
 #define HMX_ACCUM_META_SEED_BASE 48
@@ -54,28 +58,36 @@ static const unsigned long long HMX_ACCUM_SEEDS[HMX_ACCUM_NSEEDS] = {
 #define HMX_ACCUM_V_MMA_B3 12
 
 static const int HMX_ACCUM_EXPECT_MMA[2] = {136, 408};
-static const int HMX_ACCUM_EXPECT_CVT[2] = {32, 32};
-static const int HMX_ACCUM_EXPECT_STORE[2] = {32, 32};
-static const int HMX_ACCUM_EXPECT_SYNC[2] = {168, 850};
+static const int HMX_ACCUM_EXPECT_CVT[2] = {64, 64};
+static const int HMX_ACCUM_EXPECT_STORE[2] = {64, 64};
+static const int HMX_ACCUM_EXPECT_SYNC[2] = {200, 882};
 static const int HMX_ACCUM_EXPECT_MX[2] = {16, 16};
-static const int HMX_ACCUM_EXPECT_RECON_LOOPS[2] = {16, 16};
-static const int HMX_ACCUM_EXPECT_RECON_VECTORS[2] = {256, 256};
+static const int HMX_ACCUM_EXPECT_RECON_LOOPS[2] = {32, 32};
+static const int HMX_ACCUM_EXPECT_RECON_VECTORS[2] = {512, 512};
 static const int HMX_ACCUM_EXPECT_PRO_TILES[2] = {0, 680};
 static const int HMX_ACCUM_EXPECT_PRO_VECTORS[2] = {0, 10880};
 static const int HMX_ACCUM_EXPECT_MID_TILES[2] = {0, 408};
 static const int HMX_ACCUM_EXPECT_MID_VECTORS[2] = {0, 6528};
 static const int HMX_ACCUM_EXPECT_MMA_PLAIN[2] = {136, 0};
 static const int HMX_ACCUM_EXPECT_MMA_B3[2] = {0, 408};
-static const int HMX_ACCUM_EXPECT_TOTAL_SYNC = 8146;
+static const int HMX_ACCUM_EXPECT_TOTAL_SYNC = 8658;
 static const int HMX_ACCUM_EXPECT_INIT_SYNC = 2;
-static const int HMX_ACCUM_EXPECT_BIAS_LOADS = 2;
+static const int HMX_ACCUM_EXPECT_BIAS_LOADS = 4;
 /* First convert 0x0001 (bias0, retain); second 0x1001 (bias1, retain).
    In accum-1 the reused readout helper had second=0x1000 (clear+swap),
    which cleared the chain accumulator after every prefix. */
 #define HMX_ACCUM_RS_CVT1 0x0001u
 #define HMX_ACCUM_RS_CVT2 0x1001u
+#define HMX_ACCUM_RS_CVT3 0x2001u
+#define HMX_ACCUM_RS_CVT4 0x3001u
 static const unsigned HMX_ACCUM_EXPECT_RS_PAIR = 0x10010001u;
-static const unsigned HMX_ACCUM_EXPECT_BIAS_SETS = 0x00000100u;
+static const unsigned HMX_ACCUM_EXPECT_RS_PAIR32 = 0x30012001u;
+/* Packed set ids 0,1,2,3 (one byte each; old two-set value was 0x0100). */
+static const unsigned HMX_ACCUM_EXPECT_BIAS_SETS = 0x03020100u;
+/* Scale32 bias payloads are staged in the result POS/NEG buffers and
+   loaded once as sets 2/3 before the run overwrites those buffers. */
+#define HMX_ACCUM_BIAS2_OFFSET HMX_RS_POS_OFFSET
+#define HMX_ACCUM_BIAS3_OFFSET HMX_RS_NEG_OFFSET
 static const unsigned HMX_ACCUM_EXPECT_ECHO = 0x5A5A5A5Au;
 static const unsigned HMX_ACCUM_EXPECT_BOUNDARY_TOTAL = 131522u;
 
@@ -111,7 +123,10 @@ enum hmx_accum_meta_index {
   HMX_ACCUM_META_SEED_COUNT = 37,
   HMX_ACCUM_META_INIT_SYNC = 38,
   HMX_ACCUM_META_STEP_COUNT = 39,
-  HMX_ACCUM_META_GATE_POINTS = 40
+  HMX_ACCUM_META_GATE_POINTS = 40,
+  HMX_ACCUM_META_RS_PAIR32 = 41,
+  HMX_ACCUM_META_BIAS2_ADDR = 42,
+  HMX_ACCUM_META_BIAS3_ADDR = 43
 };
 
 typedef struct hmx_accum_contract {
@@ -171,9 +186,12 @@ static inline hmx_accum_contract_t hmx_accum_contract_check(
       meta[HMX_ACCUM_META_LOG_LEN] != 3) ACCUM_FAIL("operand_log");
   if (meta[HMX_ACCUM_META_BIAS_LOADS] != HMX_ACCUM_EXPECT_BIAS_LOADS) ACCUM_FAIL("bias_loads");
   if (hmx_c2_u32(meta[HMX_ACCUM_META_RS_PAIR]) != HMX_ACCUM_EXPECT_RS_PAIR) ACCUM_FAIL("rs_pair");
+  if (hmx_c2_u32(meta[HMX_ACCUM_META_RS_PAIR32]) != HMX_ACCUM_EXPECT_RS_PAIR32) ACCUM_FAIL("rs_pair32");
   if (hmx_c2_u32(meta[HMX_ACCUM_META_BIAS_SETS]) != HMX_ACCUM_EXPECT_BIAS_SETS) ACCUM_FAIL("bias_sets");
   if (hmx_c2_u32(meta[HMX_ACCUM_META_BIAS0_ADDR]) != HMX_RS_BIAS0_OFFSET ||
       hmx_c2_u32(meta[HMX_ACCUM_META_BIAS1_ADDR]) != HMX_RS_BIAS1_OFFSET) ACCUM_FAIL("bias_addr");
+  if (hmx_c2_u32(meta[HMX_ACCUM_META_BIAS2_ADDR]) != HMX_ACCUM_BIAS2_OFFSET ||
+      hmx_c2_u32(meta[HMX_ACCUM_META_BIAS3_ADDR]) != HMX_ACCUM_BIAS3_OFFSET) ACCUM_FAIL("bias_addr32");
   if (hmx_c2_u32(meta[HMX_ACCUM_META_RESTORE_PRE]) == 0 ||
       hmx_c2_u32(meta[HMX_ACCUM_META_RESTORE_PRE]) != hmx_c2_u32(meta[HMX_ACCUM_META_RESTORE_POST]) ||
       hmx_c2_u32(meta[HMX_ACCUM_META_RESTORE_PRE]) != hmx_c2_u32(meta[HMX_ACCUM_META_RESTORE_WGT]) ||

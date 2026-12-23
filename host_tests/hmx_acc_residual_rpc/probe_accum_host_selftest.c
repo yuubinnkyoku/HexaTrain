@@ -30,11 +30,14 @@ static void base_meta(unsigned build) {
   meta[HMX_ACCUM_META_GUARD_ECHO_L2]=(int)HMX_ACCUM_EXPECT_ECHO;
   meta[HMX_ACCUM_META_LOG0]=0x46543001; meta[HMX_ACCUM_META_LOG1]=0x46543002;
   meta[HMX_ACCUM_META_LOG2]=0x46543003; meta[HMX_ACCUM_META_LOG_LEN]=3;
-  meta[HMX_ACCUM_META_BIAS_LOADS]=2;
+  meta[HMX_ACCUM_META_BIAS_LOADS]=HMX_ACCUM_EXPECT_BIAS_LOADS;
   meta[HMX_ACCUM_META_RS_PAIR]=(int)HMX_ACCUM_EXPECT_RS_PAIR;
+  meta[HMX_ACCUM_META_RS_PAIR32]=(int)HMX_ACCUM_EXPECT_RS_PAIR32;
   meta[HMX_ACCUM_META_BIAS_SETS]=(int)HMX_ACCUM_EXPECT_BIAS_SETS;
   meta[HMX_ACCUM_META_BIAS0_ADDR]=HMX_RS_BIAS0_OFFSET;
   meta[HMX_ACCUM_META_BIAS1_ADDR]=HMX_RS_BIAS1_OFFSET;
+  meta[HMX_ACCUM_META_BIAS2_ADDR]=HMX_ACCUM_BIAS2_OFFSET;
+  meta[HMX_ACCUM_META_BIAS3_ADDR]=HMX_ACCUM_BIAS3_OFFSET;
   meta[HMX_ACCUM_META_RESTORE_PRE]=(int)0x8B88609Fu;
   meta[HMX_ACCUM_META_RESTORE_POST]=(int)0x8B88609Fu;
   meta[HMX_ACCUM_META_RESTORE_WGT]=(int)0x8B88609Fu;
@@ -75,13 +78,15 @@ static void fill_base(void) {
     for (c=0;c<1024;++c) {
       slots[rb+c]=0; slots[rb+1024+c]=0;
       slots[rb+2048+c]=(int)hmx_accum_baseline[pb+c];
+      slots[HMX_ACCUM_RESULT_INTS64+rb+2048+c]=
+          (int)((hmx_accum_baseline[pb+c]-0x0400u)&0xFFFFu);
     }
   }
 }
 
 static const char *label_now(void) {
   hmx_accum_contract_t c=hmx_accum_contract_check(meta,HMX_ACCUM_METADATA_LEN,
-       HMX_ACCUM_Q,0x0C2A600Du,&hmx_accum_step_fnv[0][0][0]);
+       HMX_ACCUM_Q,0x0C2A600Eu,&hmx_accum_step_fnv[0][0][0]);
   hmx_accum_observation_t o;
   if (!c.all_ok) return "B3_R2_ACC_CONTRACT_FAILED";
   hmx_accum_observe_host(slots,&o);
@@ -89,7 +94,7 @@ static const char *label_now(void) {
 }
 
 int main(void) {
-  const unsigned build=0x0C2A600Du;
+  const unsigned build=0x0C2A600Eu;
   hmx_accum_contract_t c;
   hmx_accum_observation_t o;
   int t[HMX_ACCUM_METADATA_LEN];
@@ -98,22 +103,26 @@ int main(void) {
   c=hmx_accum_contract_check(meta,HMX_ACCUM_METADATA_LEN,6,build,
                              &hmx_accum_step_fnv[0][0][0]);
   ck(c.all_ok,"nominal_contract_pass");
-  ck(HMX_ACCUM_RESULT_INTS==786432 && HMX_ACCUM_METADATA_LEN==896,
-     "shape_786432_896");
+  ck(HMX_ACCUM_RESULT_INTS==1572864 &&
+     HMX_ACCUM_RESULT_INTS64==786432 && HMX_ACCUM_METADATA_LEN==896,
+     "shape_1572864_896");
   ck(HMX_ACCUM_POLICY_SLOTS==262144,"logical_slots_262144");
-  ck(HMX_ACCUM_EXPECT_TOTAL_SYNC==8146 && HMX_ACCUM_EXPECT_SYNC[1]==850,
+  ck(HMX_ACCUM_EXPECT_TOTAL_SYNC==8658 && HMX_ACCUM_EXPECT_SYNC[1]==882,
      "sync_table");
   ck(HMX_ACCUM_EXPECT_BOUNDARY_TOTAL==131522,"boundary_total");
   ck(HMX_ACCUM_EXPECT_RS_PAIR==0x10010001u && HMX_ACCUM_RS_CVT2==0x1001u,
      "retain_second_convert_pair");
+  ck(HMX_ACCUM_EXPECT_RS_PAIR32==0x30012001u &&
+     HMX_ACCUM_RS_CVT3==0x2001u && HMX_ACCUM_RS_CVT4==0x3001u,
+     "scale32_convert_pair");
 
 #define MUT(idx,val,tag) do { memcpy(t,meta,sizeof(t)); t[(idx)]=(val); \
   c=hmx_accum_contract_check(t,HMX_ACCUM_METADATA_LEN,6,build,&hmx_accum_step_fnv[0][0][0]); \
   ck(!c.all_ok,tag); } while(0)
   MUT(HMX_ACCUM_META_TOTAL_SYNC,1425,"reject_total_sync");
   MUT(HMX_ACCUM_META_INIT_SYNC,1,"reject_init_sync");
-  MUT(HMX_ACCUM_META_COUNT_BASE+3,47,"reject_plain_sync");
-  MUT(HMX_ACCUM_META_COUNT_BASE+16+3,129,"reject_b3_sync");
+  MUT(HMX_ACCUM_META_COUNT_BASE+3,199,"reject_plain_sync");
+  MUT(HMX_ACCUM_META_COUNT_BASE+16+3,881,"reject_b3_sync");
   MUT(HMX_ACCUM_META_FNV_BASE,0,"reject_step_fnv");
   MUT(HMX_ACCUM_META_SEED_BASE+4,0,"reject_seed_id");
   MUT(HMX_ACCUM_META_VTCM_GUARD,0,"reject_guard");
@@ -126,6 +135,10 @@ int main(void) {
   hmx_accum_observe_host(slots,&o);
   ck(o.out_of_set_cells==0 && o.g3a_fail_count==0 && !o.g3b_bad && !o.g3c_fail,
      "baseline_gates_clean");
+  hmx_accum_observe_host_scale(slots, HMX_ACCUM_RESULT_INTS64, 32.0,
+                               0x0400u, &o);
+  ck(o.out_of_set_cells==0 && o.g3a_fail_count==0 && !o.g3b_bad && !o.g3c_fail,
+     "baseline32_gates_clean");
   printf("accum_baseline_boundary_total=%d\n",o.boundary_total);
   ck(o.boundary_total==65761,"boundary_unique_65761");
   ck(o.boundary_b3_dev_total==0 && o.boundary_plain_dev_total==0,"baseline_boundary_dev0");

@@ -1,0 +1,41 @@
+# accum-cvt1-body-0x0C2A600E — same-ACC multi-scale conversion probe (Phase A)
+
+Status (2026-12-23 JST): **Phase A registration; no device contact.**
+Binding prereg:
+[docs/hmx-v81-accum-cvt1-device-prereg.md](../../hmx-v81-accum-cvt1-device-prereg.md);
+contract:
+[docs/hmx-v81-accum-cvt1-device-evidence-contract.md](../../hmx-v81-accum-cvt1-device-evidence-contract.md).
+
+Branch `codex/hmx-accum-cvt1-20261223` from proposal `21cc4c7`;
+Mode50 q6, **schema `0x0C2A5011` / stamp `0x0C2A600E`**. Same 8 seeds ×
+K16, same 5 policy files (byte-identical), same first-match primary
+gates. This trial keeps accum-f1's readout schedule and reads the
+same retained ACC at scale64 (sets0/1,0x0001 then0x1001) and scale32
+(sets2/3,0x2001 then0x3001); all four conversions retain (Rs[0]=1).
+
+Result array is **1,572,864 ints**: [0..786431] scale64, identical
+layout to accum-f1; [786432..1572863] scale32. Bias sets2/3 are staged
+once in the POS/NEG buffers before results overwrite them; bias_loads4.
+Metadata: bias_sets0x03020100, rs_pair0x10010001, new
+rs_pair32=0x30012001 at word41, bias2/3 addresses4096/6144 at42/43.
+
+Counts: cvt64, store64, sync200(plain)/882(B3), recon32/512,
+mx16, mma136/408; total_sync **8658**, init2, result ints1,572,864.
+Scale32 baseline=`(baseline64−0x0400)&0xffff` (all normal) and allowed
+=baseline32±1; boundary mask unchanged (d32==d64).
+
+## Validation (Phase A)
+
+- CPU14 PASS (adds scale32 normal/oracle baseline checks)
+- host selftest28 PASS (adds baseline32 gate check)
+- counter audit34 PASS, disasm audit16 PASS
+- preflight PASS; bad47/48/49 exit90
+- `verify.ps1 -Profile Fast` PASS
+
+**Free reproduction check:** scale64 first half must exactly equal
+accum-f1's 786,432 ints (already Phase E verified).
+**Discriminator:** scale32 same six with same ULP deltas → scale-invariant
+(supports intrinsic ACC error, but cannot exclude scale-proportional
+conversion error); vanished/different → scale-dependent conversion.
+Primary terminal is still decided on the scale64 arm only.
+No run output exists yet.

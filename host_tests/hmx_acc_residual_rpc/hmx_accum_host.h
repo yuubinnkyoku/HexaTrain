@@ -51,8 +51,10 @@ static int hmx_accum_is_gate_idx(int idx) {
   return 0;
 }
 
-static void hmx_accum_observe_host(const int *slots,
-                                   hmx_accum_observation_t *o) {
+static void hmx_accum_observe_host_scale(const int *slots, int slot_offset,
+                                         double scale, unsigned base_shift,
+                                         hmx_accum_observation_t *o) {
+  const int *s = slots + slot_offset;
   int si, v, j, c, gi;
   memset(o, 0, sizeof(*o));
   o->out_of_set_seed = o->out_of_set_prefix = o->out_of_set_cell = -1;
@@ -66,14 +68,16 @@ static void hmx_accum_observe_host(const int *slots,
         const int rblock = (((si * 2 + v) * 16 + j) * 3 + 2) * 1024;
         double sum = 0.0, sumabs = 0.0;
         for (c = 0; c < 1024; ++c) {
-          const unsigned obs = (unsigned)slots[rblock + c] & 0xFFFFu;
+          const unsigned obs = (unsigned)s[rblock + c] & 0xFFFFu;
           const double d = fp16_to_double(obs);
-          const double e = (d - 64.0 * hmx_accum_oracle_y[pblock + c]) /
+          const double e = (d - scale * hmx_accum_oracle_y[pblock + c]) /
                            hmx_accum_ulp_from_bits(obs);
+          const unsigned bval =
+              (hmx_accum_baseline[pblock + c] - base_shift) & 0xFFFFu;
           sum += e; sumabs += fabs(e);
           if (v == 1) {
-            const unsigned lo = hmx_accum_allowed_low[pblock + c];
-            const unsigned hi = hmx_accum_allowed_high[pblock + c];
+            const unsigned lo = (bval - 1u) & 0xFFFFu;
+            const unsigned hi = (bval + 1u) & 0xFFFFu;
             if (obs < lo || obs > hi) {
               if (o->out_of_set_cells == 0) {
                 o->out_of_set_seed = si; o->out_of_set_prefix = j + 1;
@@ -97,16 +101,16 @@ static void hmx_accum_observe_host(const int *slots,
         if (v == 1) {
           for (c = 0; c < 1024; ++c) {
             if (hmx_accum_boundary_mask[pblock + c] &&
-                ((unsigned)slots[rblock + c] & 0xFFFFu) !=
-                    hmx_accum_baseline[pblock + c]) {
+                ((unsigned)s[rblock + c] & 0xFFFFu) !=
+                    ((hmx_accum_baseline[pblock + c] - base_shift) & 0xFFFFu)) {
               ++o->boundary_b3_dev[j];
             }
           }
         } else {
           for (c = 0; c < 1024; ++c) {
             if (hmx_accum_boundary_mask[pblock + c] &&
-                ((unsigned)slots[rblock + c] & 0xFFFFu) !=
-                    hmx_accum_baseline[pblock + c]) {
+                ((unsigned)s[rblock + c] & 0xFFFFu) !=
+                    ((hmx_accum_baseline[pblock + c] - base_shift) & 0xFFFFu)) {
               ++o->boundary_plain_dev[j];
             }
           }
@@ -161,6 +165,11 @@ static void hmx_accum_observe_host(const int *slots,
   }
 }
 
+static void hmx_accum_observe_host(const int *slots,
+                                   hmx_accum_observation_t *o) {
+  hmx_accum_observe_host_scale(slots, 0, 64.0, 0u, o);
+}
+
 static const char *hmx_accum_class_from_observation(
     const hmx_accum_contract_t *c, const hmx_accum_observation_t *o) {
   if (!c->all_ok) return "B3_R2_ACC_CONTRACT_FAILED";
@@ -198,14 +207,20 @@ static int hmx_accum_report(int rpc_status, const int *slots,
       (!c.all_ok ? c.first_bad : !results_ok ? "results_range" :
        rpc_status != 0 ? "rpc_status" : !captured ? "capture" : "close_status");
   hmx_accum_observation_t o;
+  hmx_accum_observation_t o32;
   const char *label = "B3_R2_ACC_CONTRACT_FAILED";
+  const char *label32 = "B3_R2_ACC_CONTRACT_FAILED";
   int i, si, v, j, head;
   char sha[65];
   static const char *const vn[2] = {"plain", "b3"};
   memset(&o, 0, sizeof(o));
+  memset(&o32, 0, sizeof(o32));
   if (contract_ok) {
     hmx_accum_observe_host(slots, &o);
     label = hmx_accum_class_from_observation(&c, &o);
+    hmx_accum_observe_host_scale(slots, HMX_ACCUM_RESULT_INTS64, 32.0,
+                                 0x0400u, &o32);
+    label32 = hmx_accum_class_from_observation(&c, &o32);
   }
 
   printf("accum_rpc_status=%d\n", rpc_status);
@@ -250,6 +265,12 @@ static int hmx_accum_report(int rpc_status, const int *slots,
          meta[HMX_ACCUM_META_LOG_LEN], meta[HMX_ACCUM_META_BIAS_LOADS],
          (unsigned)meta[HMX_ACCUM_META_RS_PAIR],
          (unsigned)meta[HMX_ACCUM_META_BIAS_SETS]);
+  printf("accum_cvt32_meta rs_pair=0x%08x rs_pair32=0x%08x bias2_addr=%d "
+         "bias3_addr=%d\n",
+         (unsigned)meta[HMX_ACCUM_META_RS_PAIR],
+         (unsigned)meta[HMX_ACCUM_META_RS_PAIR32],
+         meta[HMX_ACCUM_META_BIAS2_ADDR],
+         meta[HMX_ACCUM_META_BIAS3_ADDR]);
   for (si = 0; si < 8; ++si) {
     printf("accum_seed seed=%d lo=0x%08x hi=0x%08x echo_vtcm=0x%08x "
            "echo_l2=0x%08x\n", si,
@@ -282,11 +303,27 @@ static int hmx_accum_report(int rpc_status, const int *slots,
          "worst_prefix=%d\n", o.g3a_fail_count, o.g3a_first_seed,
          o.g3a_first_prefix, o.g3b_bad, o.g3c_fail, o.meanabs_delta_16_1,
          o.max_abs_mean, o.max_abs_seed, o.max_abs_prefix);
+  printf("accum_cvt32_g2 out_of_set_cells=%d first_seed=%d first_prefix=%d "
+         "first_cell=%d first_obs=0x%04x low=0x%04x high=0x%04x\n",
+         o32.out_of_set_cells, o32.out_of_set_seed, o32.out_of_set_prefix,
+         o32.out_of_set_cell, o32.out_of_set_obs, o32.out_of_set_lo,
+         o32.out_of_set_hi);
+  printf("accum_cvt32_g3 g3a_fail=%d first_seed=%d first_prefix=%d g3b_bad=%d "
+         "g3c_fail=%d delta=%.12f worst_abs=%.9f worst_seed=%d "
+         "worst_prefix=%d\n", o32.g3a_fail_count, o32.g3a_first_seed,
+         o32.g3a_first_prefix, o32.g3b_bad, o32.g3c_fail,
+         o32.meanabs_delta_16_1, o32.max_abs_mean, o32.max_abs_seed,
+         o32.max_abs_prefix);
+  printf("accum_cvt32_label=%s\n", label32);
   for (si = 0; si < 8; ++si) {
     for (j = 0; j < 16; ++j) {
       printf("accum_stats seed=%d prefix=%d mean_ulp=%.12f "
              "mean_abs_ulp=%.12f gate=%d\n", si, j + 1,
              o.mean[si][j], o.meanabs[si][j],
+             hmx_accum_is_gate_idx(j));
+      printf("accum_cvt32_stats seed=%d prefix=%d mean_ulp=%.12f "
+             "mean_abs_ulp=%.12f gate=%d\n", si, j + 1,
+             o32.mean[si][j], o32.meanabs[si][j],
              hmx_accum_is_gate_idx(j));
     }
   }
@@ -298,10 +335,18 @@ static int hmx_accum_report(int rpc_status, const int *slots,
   printf("accum_boundary_total boundary_cells=%d b3_dev=%d plain_dev=%d\n",
          o.boundary_total, o.boundary_b3_dev_total,
          o.boundary_plain_dev_total);
+  printf("accum_cvt32_boundary_total boundary_cells=%d b3_dev=%d plain_dev=%d\n",
+         o32.boundary_total, o32.boundary_b3_dev_total,
+         o32.boundary_plain_dev_total);
   printf("accum_pooled");
   for (j = 0; j < 16; ++j)
     printf(" n=%d:mean_ulp=%.12f,mean_abs_ulp=%.12f", j + 1,
            o.pooled_mean[j], o.pooled_meanabs[j]);
+  printf("\n");
+  printf("accum_cvt32_pooled");
+  for (j = 0; j < 16; ++j)
+    printf(" n=%d:mean_ulp=%.12f,mean_abs_ulp=%.12f", j + 1,
+           o32.pooled_mean[j], o32.pooled_meanabs[j]);
   printf("\n");
   for (si = 0; si < 8; ++si) {
     for (v = 0; v < 2; ++v) {
@@ -316,6 +361,15 @@ static int hmx_accum_report(int rpc_status, const int *slots,
                si, vn[v], j+1, sha);
         hmx_accum_observed_sha(slots+head+2048, 1024, sha);
         printf("accum_sha seed=%d variant=%s prefix=%d half=recon %s\n",
+               si, vn[v], j+1, sha);
+        hmx_accum_observed_sha(slots+head+HMX_ACCUM_RESULT_INTS64, 1024, sha);
+        printf("accum_sha32 seed=%d variant=%s prefix=%d half=pos %s\n",
+               si, vn[v], j+1, sha);
+        hmx_accum_observed_sha(slots+head+HMX_ACCUM_RESULT_INTS64+1024, 1024, sha);
+        printf("accum_sha32 seed=%d variant=%s prefix=%d half=neg %s\n",
+               si, vn[v], j+1, sha);
+        hmx_accum_observed_sha(slots+head+HMX_ACCUM_RESULT_INTS64+2048, 1024, sha);
+        printf("accum_sha32 seed=%d variant=%s prefix=%d half=recon %s\n",
                si, vn[v], j+1, sha);
       }
     }

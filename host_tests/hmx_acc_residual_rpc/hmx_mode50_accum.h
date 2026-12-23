@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// ACCUM-FREQ1: read-frequency control, 32x32, 8 seeds x 16 prefixes.
+// ACCUM-CVT1: multi-scale frame, 32x32, 8 seeds x 16 prefixes.
 // acc_0=0, acc_n=acc_{n-1}+A_n*W_n. mxclracc once per chain only.
 // Every prefix is converted/read to results. plain and B3 are separate
 // chains over the same operands and the same oracle.
@@ -19,6 +19,62 @@
 #undef HMX_RS_RS_CVT2
 #define HMX_RS_RS_CVT2 HMX_ACCUM_RS_CVT2
 #include "hmx_mode50_rs.h"
+
+static void hmx_accum_convert_and_read_sel(uint8_t *out_pos, uint8_t *out_neg,
+                                           uint8_t *out_recon, int *results,
+                                           int slot_base, int cells, int cols,
+                                           int row0, int col0,
+                                           unsigned cvt1, unsigned cvt2,
+                                           hmx_rs_cnt_t *c) {
+  const uint32_t out_pos_reg = (uint32_t)(uintptr_t)out_pos;
+  const uint32_t out_neg_reg = (uint32_t)(uintptr_t)out_neg;
+  const uint32_t wr_rt = HMX_RS_WR_RT;
+  int s, o, v;
+  asm volatile("cvt.hf = acc(%0)\n" : : "r"(cvt1) : "memory");
+  ++c->cvt;
+  asm volatile("mxmem(%0, %1) = cvt\n"
+               : : "r"(out_pos_reg), "r"(wr_rt) : "memory");
+  ++c->store;
+  asm volatile("cvt.hf = acc(%0)\n" : : "r"(cvt2) : "memory");
+  ++c->cvt;
+  asm volatile("mxmem(%0, %1) = cvt\n"
+               : : "r"(out_neg_reg), "r"(wr_rt) : "memory");
+  ++c->store;
+  hmx_rs_sync(c);
+  for (v = 0; v < 16; ++v) {
+    const HVX_Vector pv = *(const HVX_Vector *)(out_pos + v * 128);
+    const HVX_Vector nv = *(const HVX_Vector *)(out_neg + v * 128);
+    *(HVX_Vector *)(out_recon + v * 128) =
+        Q6_Vhf_vsub_VhfVhf(pv, nv);
+  }
+  ++c->recon_loops;
+  c->recon_vectors += 16;
+  hmx_rs_sync(c);
+  for (s = 0; s < 32; ++s) {
+    for (o = 0; o < 32; ++o) {
+      const int didx = (row0 + s) * cols + (col0 + o);
+      const int sidx = (s >> 1) * 64 + o * 2 + (s & 1);
+      results[slot_base + didx] =
+          (int)((const uint16_t *)(const void *)out_pos)[sidx];
+      results[slot_base + cells + didx] =
+          (int)((const uint16_t *)(const void *)out_neg)[sidx];
+      results[slot_base + 2 * cells + didx] =
+          (int)((const uint16_t *)(const void *)out_recon)[sidx];
+    }
+  }
+}
+
+static void hmx_accum_convert_and_read_dual(uint8_t *out_pos,
+                                            uint8_t *out_neg,
+                                            uint8_t *out_recon, int *results,
+                                            int slot_base, hmx_rs_cnt_t *c) {
+  hmx_rs_convert_and_read(out_pos, out_neg, out_recon, results, slot_base,
+                          1024, 32, 0, 0, c);
+  hmx_accum_convert_and_read_sel(out_pos, out_neg, out_recon, results,
+                                 slot_base + HMX_ACCUM_RESULT_INTS64,
+                                 1024, 32, 0, 0, HMX_ACCUM_RS_CVT3,
+                                 HMX_ACCUM_RS_CVT4, c);
+}
 
 static uint32_t hmx_accum_fnv16(const uint16_t *p, int n) {
   return mode45_fnv1a((const uint8_t *)p, (size_t)n * 2);
@@ -44,8 +100,8 @@ static void hmx_accum_plain_step(uint8_t *act, uint8_t *wgt,
       : "memory");
   ++c->mma; ++c->mma_plain;
   if (readout)
-    hmx_rs_convert_and_read(out_pos, out_neg, out_recon, results, slot_base,
-                            1024, 32, 0, 0, c);
+    hmx_accum_convert_and_read_dual(out_pos, out_neg, out_recon, results,
+                                    slot_base, c);
 }
 
 static void hmx_accum_b3_step(uint8_t *act, uint8_t *wgt,
@@ -110,8 +166,8 @@ static void hmx_accum_b3_step(uint8_t *act, uint8_t *wgt,
   ++c->mma; ++c->mma_b3;
   hmx_rs_sync(c);
   if (readout)
-    hmx_rs_convert_and_read(out_pos, out_neg, out_recon, results, slot_base,
-                            1024, 32, 0, 0, c);
+    hmx_accum_convert_and_read_dual(out_pos, out_neg, out_recon, results,
+                                    slot_base, c);
 }
 
 static void hmx_accum_put_variant(int *meta, int si, int v,
@@ -165,11 +221,14 @@ static int run_mode50_accum(uint8_t *base, int *results, int *metadata) {
   metadata[HMX_ACCUM_META_LOG1] = (int)HMX_RS_OPERAND_LOG_AHI_WLO;
   metadata[HMX_ACCUM_META_LOG2] = (int)HMX_RS_OPERAND_LOG_ALO_WHI;
   metadata[HMX_ACCUM_META_LOG_LEN] = 3;
-  metadata[HMX_ACCUM_META_BIAS_LOADS] = 2;
+  metadata[HMX_ACCUM_META_BIAS_LOADS] = HMX_ACCUM_EXPECT_BIAS_LOADS;
   metadata[HMX_ACCUM_META_RS_PAIR] = (int)HMX_ACCUM_EXPECT_RS_PAIR;
+  metadata[HMX_ACCUM_META_RS_PAIR32] = (int)HMX_ACCUM_EXPECT_RS_PAIR32;
   metadata[HMX_ACCUM_META_BIAS_SETS] = (int)HMX_ACCUM_EXPECT_BIAS_SETS;
   metadata[HMX_ACCUM_META_BIAS0_ADDR] = HMX_RS_BIAS0_OFFSET;
   metadata[HMX_ACCUM_META_BIAS1_ADDR] = HMX_RS_BIAS1_OFFSET;
+  metadata[HMX_ACCUM_META_BIAS2_ADDR] = HMX_ACCUM_BIAS2_OFFSET;
+  metadata[HMX_ACCUM_META_BIAS3_ADDR] = HMX_ACCUM_BIAS3_OFFSET;
   metadata[HMX_ACCUM_META_SEED_COUNT] = HMX_ACCUM_NSEEDS;
   metadata[HMX_ACCUM_META_STEP_COUNT] = HMX_ACCUM_K;
   metadata[HMX_ACCUM_META_GATE_POINTS] = HMX_ACCUM_GATE_POINTS;
@@ -181,7 +240,9 @@ static int run_mode50_accum(uint8_t *base, int *results, int *metadata) {
   if (((HMX_RS_ACT_OFFSET | HMX_RS_WGT_OFFSET | HMX_RS_POS_OFFSET |
         HMX_RS_NEG_OFFSET | HMX_RS_RECON_OFFSET |
         HMX_RS_VTCM_GUARD_LO_OFFSET | HMX_RS_VTCM_GUARD_HI_OFFSET) & 127) == 0 &&
-      ((HMX_RS_BIAS0_OFFSET | HMX_RS_BIAS1_OFFSET) & 255) == 0) addr_gate |= 2u;
+      ((HMX_RS_BIAS0_OFFSET | HMX_RS_BIAS1_OFFSET |
+        HMX_ACCUM_BIAS2_OFFSET | HMX_ACCUM_BIAS3_OFFSET) & 255) == 0)
+    addr_gate |= 2u;
   if (HMX_RS_VTCM_USED <= HMX_RS_VTCM_BYTES &&
       HMX_RS_VTCM_GUARD_HI_OFFSET + HMX_RS_GUARD_BYTES ==
           HMX_RS_VTCM_BYTES) addr_gate |= 4u;
@@ -200,11 +261,19 @@ static int run_mode50_accum(uint8_t *base, int *results, int *metadata) {
               HMX_B3_R2_SHAPE0);
   init_bias20((uint32_t *)(void *)bias1, HMX_B3_R2_SCALE_BITS, 0, 0,
               HMX_B3_R2_SHAPE4);
+  init_bias20((uint32_t *)(void *)out_pos, 0x5000u, 0, 0,
+              HMX_B3_R2_SHAPE0);
+  init_bias20((uint32_t *)(void *)out_neg, 0x5000u, 0, 0,
+              HMX_B3_R2_SHAPE4);
   {
     const uint32_t b0 = (uint32_t)(uintptr_t)bias0;
     const uint32_t b1 = ((uintptr_t)bias1) | 1u;
+    const uint32_t b2 = ((uintptr_t)out_pos) | 2u;
+    const uint32_t b3 = ((uintptr_t)out_neg) | 3u;
     asm volatile("bias = mxmem2(%0)\n" : : "r"(b0) : "memory");
     asm volatile("bias = mxmem2(%0)\n" : : "r"(b1) : "memory");
+    asm volatile("bias = mxmem2(%0)\n" : : "r"(b2) : "memory");
+    asm volatile("bias = mxmem2(%0)\n" : : "r"(b3) : "memory");
   }
   hmx_c2_fill_vectors(guard_lo, 1, HMX_RS_GUARD_SENTINEL);
   hmx_c2_fill_vectors(guard_hi, 1, HMX_RS_GUARD_SENTINEL);

@@ -4532,3 +4532,13 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   run-varying word3）のみ。**H_intrinsic確定**、repeated readout副作用
   を否定。6 outlierはaccumulation/conversion内在、生成機構は未解決。
   [POSTVALIDATION.md](evidence/accum-freq1-body-0x0C2A600D/POSTVALIDATION.md)。
+
+
+- **accum-cvt1（同一ACCのscale64/32多段読み出し）Phase A 登録（2026-12-23）。**
+  6 outlierのscale依存性を切り分け。同一retained ACCをscale64→scale32の
+  順で2回読む（sets0/1 0x0001/0x1001, sets2/3 0x2001/0x3001）。result
+  1,572,864 ints、cvt64/store64、sync200/882、total8658、biasloads4。
+  scale64前半分はaccum-f1と完全一致が無料再現検査。scale32で同じ6cell・
+  同ULP差ならscale不変（ただしscale比例conversion誤差も排除不能）、
+  消えればscale依存conversion。CPU14/host28/counter34/disasm16 PASS、
+  verifyFast PASS。装置未接触。[accum-cvt1-body-0x0C2A600E/README.md](evidence/accum-cvt1-body-0x0C2A600E/README.md)。

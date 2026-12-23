@@ -3,7 +3,7 @@
 boundary census and pre-registered G3 baseline values."""
 import hashlib, re, sys
 from pathlib import Path
-RPC=Path(__file__).resolve().parent; EV=RPC.parents[1]/"docs/evidence/accum-freq1-body-0x0C2A600D"
+RPC=Path(__file__).resolve().parent; EV=RPC.parents[1]/"docs/evidence/accum-cvt1-body-0x0C2A600E"
 s=(RPC/"hmx_accum_expected.h").read_text()
 checks=fails=0
 def ck(c,t):
@@ -25,6 +25,12 @@ ck(all(lo[i]==((b[i]-1)&0xffff) and hi[i]==((b[i]+1)&0xffff) for i in range(2621
    "both_sided_pm1")
 ck(all(((lo[i]+hi[i])//2)==b[i] for i in range(262144)),"r0_is_midpoint")
 ck(sum(mask)==131522,"boundary_total_131522")
+import struct
+b32=[(x-0x0400)&0xffff for x in b]
+ck(all((x&0x7c00) not in (0,0x7c00) for x in b32),"scale32_all_normal")
+ck(all(struct.unpack("<H",struct.pack("<e",32.0*oy[i]))[0]==b32[i]
+       for i in range(262144)),"scale32_baseline_from_32_oracle")
+print("accum_cpu_scale32_baseline="+("PASS" if all((x&0x7c00) not in (0,0x7c00) for x in b32) else "FAIL"))
 for v in (0,1):
     ck(sum(mask[si*32768+v*16384+j*1024+c]
            for si in range(8) for j in range(16) for c in range(1024))==65761,
