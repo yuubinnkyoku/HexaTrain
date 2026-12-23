@@ -4542,3 +4542,10 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   同ULP差ならscale不変（ただしscale比例conversion誤差も排除不能）、
   消えればscale依存conversion。CPU14/host28/counter34/disasm16 PASS、
   verifyFast PASS。装置未接触。[accum-cvt1-body-0x0C2A600E/README.md](evidence/accum-cvt1-body-0x0C2A600E/README.md)。
+
+
+- **accum-cvt1 Phase B PASS（2026-12-24）。** allowed band等価性
+  （scale64 armはf1 bit等価）、counts8658・meta41-43・biasloads4・
+  policy5同一・disasm/runner/preflight/binary hashes・設計メモ反映を
+  独立確認。host縮小は未使用allowed_low/high 1,048,576Bの省略で説明。
+  次は唯一のsession。[PREVALIDATION.md](evidence/accum-cvt1-body-0x0C2A600E/PREVALIDATION.md)。

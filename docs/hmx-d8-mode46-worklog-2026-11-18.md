@@ -8448,3 +8448,25 @@ conversion probe を登録。branch `codex/hmx-accum-cvt1-20261223`
 
 記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/README.md`。
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
+
+
+## §130 accum-cvt1 Phase B 前置検証 PASS（2026-12-24 JST）
+
+Vibe Phase B：**PASS — run許可**。branch `codex/hmx-accum-cvt1-20261223`、
+commit `42edd32`（base21cc4c7）。装置接触なし。
+- readout helperのみ（`_sel` 0x2001/0x3001、dual wrapper、2 call site置換）。
+  mxclraccはchain start2箇所のみ、helper内clearなし、4convert全retain。
+  counts: plain sync200/B3 882/seed1082/**total8658**、cvt=store64、
+  recon32/512、mx16。meta896、word41=0x30012001・42/43=4096/6144・
+  bias_loads4・bias_sets0x03020100・word28不変。
+- **allowed band等価性確認**: 新コード`(baseline−shift)±1`は生成器の
+  `low/high=(r0∓1)&0xFFFF`と同一構成でscale64 armはf1 bit等価、
+  scale32 shift0x0400も正しい。policy5点byte同一、新規policyなし。
+  disasm/PRM/runner/preflight/binary hash/prereg design notes (a)-(e) ✓。
+- 非ブロッキング観察: host 4,166,368→3,119,104Bは新hostが未使用の
+  `hmx_accum_allowed_low/high` 2×262,144×2=1,048,576Bを参照しなくなり
+  省略されたため（差分1,047,264Bと整合）。hash4箇所一致・build_id MATCH
+  であり問題なし。
+
+記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/PREVALIDATION.md`。
+これで唯一のsessionを実行可能。

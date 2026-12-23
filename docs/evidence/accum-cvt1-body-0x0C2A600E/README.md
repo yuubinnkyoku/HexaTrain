@@ -39,3 +39,8 @@ accum-f1's 786,432 ints (already Phase E verified).
 conversion error); vanished/different → scale-dependent conversion.
 Primary terminal is still decided on the scale64 arm only.
 No run output exists yet.
+
+**Phase B pre-validation: PASS** — see [PREVALIDATION.md](PREVALIDATION.md)
+(run allowed; no blocker). The host size drop vs freq1 is expected:
+the new host math no longer references the two 262,144-entry
+allowed_low/high arrays (1,048,576 B), so the compiler omits them.
