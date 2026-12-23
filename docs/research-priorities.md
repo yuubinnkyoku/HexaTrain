@@ -4549,3 +4549,10 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   policy5同一・disasm/runner/preflight/binary hashes・設計メモ反映を
   独立確認。host縮小は未使用allowed_low/high 1,048,576Bの省略で説明。
   次は唯一のsession。[PREVALIDATION.md](evidence/accum-cvt1-body-0x0C2A600E/PREVALIDATION.md)。
+
+
+- **accum-cvt1 Phase D 未実行・BLOCKED（2026-12-24）。** Phase B PASS
+  `8b1b8e7` 後2回runner投入したが、端末がADBから消失し gateの
+  MEM_UNREACHABLE/exit76で内側session未到達。identity/body0回、session予算
+  未消費。00:37〜07:31待機後も復帰なし。要ADB再接続。
+  [GATE_BLOCKED.md](evidence/accum-cvt1-body-0x0C2A600E/GATE_BLOCKED.md)。

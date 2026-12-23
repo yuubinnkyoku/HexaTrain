@@ -1,0 +1,16 @@
+[2026-12-24 00:06:58] ACQUIRE project=hexatrain-accum-cvt1 pid=6911 ownerid=6911.1798038263
+[2026-12-24 00:07:55] MEM_UNREACHABLE project=hexatrain-accum-cvt1 need_kb=1048576
+[2026-12-24 00:07:56] RELEASE project=hexatrain-accum-cvt1 pid=6911
+[2026-12-24 00:36:40] ACQUIRE project=hexatrain-accum-cvt1 pid=8399 ownerid=8399.1798038521
+[2026-12-24 00:37:37] MEM_UNREACHABLE project=hexatrain-accum-cvt1 need_kb=1048576
+[2026-12-24 00:37:38] RELEASE project=hexatrain-accum-cvt1 pid=8399
+[2026-12-24 00:49:21] ACQUIRE project=hexatrain-accum-cvt1-diag pid=827 ownerid=827.1798040933
+[2026-12-24 00:49:24] RELEASE project=hexatrain-accum-cvt1-diag pid=827
+[2026-12-24 00:49:30] ACQUIRE project=hexatrain-accum-cvt1-diag pid=937 ownerid=937.1798040969
+[2026-12-24 00:49:53] RELEASE project=hexatrain-accum-cvt1-diag pid=937
+[2026-12-24 00:49:59] ACQUIRE project=hexatrain-accum-cvt1-diag pid=126 ownerid=126.1798040998
+[2026-12-24 00:50:01] RELEASE project=hexatrain-accum-cvt1-diag pid=126
+[2026-12-24 00:51:03] ACQUIRE project=hexatrain-accum-cvt1-diag pid=228 ownerid=228.1798041023
+[2026-12-24 00:51:50] RELEASE project=hexatrain-accum-cvt1-diag pid=228
+[2026-12-24 00:52:51] ACQUIRE project=hexatrain-accum-cvt1-diag pid=718 ownerid=718.1798041154
+[2026-12-24 00:53:14] RELEASE project=hexatrain-accum-cvt1-diag pid=718

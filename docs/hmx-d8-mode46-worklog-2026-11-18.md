@@ -8470,3 +8470,23 @@ commit `42edd32`（base21cc4c7）。装置接触なし。
 
 記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/PREVALIDATION.md`。
 これで唯一のsessionを実行可能。
+
+
+## §131 accum-cvt1 Phase D attempt — BLOCKED at gate: 端末ADB消失（2026-12-24 JST）
+
+Phase B PASS `8b1b8e7` 後、runnerを2回投入したが**どちらも内側のsessionに
+到達せず** exit76。**identity/body/測定は0回、retry0のまま。科学的結果なし。**
+
+- 1回目: 前回liveの`NPU_ADB_SERIAL`を明示 → gate ACQUIRE00:06:58→
+  60秒MEM_UNREACHABLE→RELEASE00:07:56。
+- 2回目: `NPU_ADB_SERIAL`未設定（runnerが単一online endpointを自動選択）→
+  gate ACQUIRE00:36:40→60秒MEM_UNREACHABLE→RELEASE00:37:38。
+- 以降 lladaも同じくMEM_UNREACHABLEを反復。gate statusは00:37〜07:31
+  「端末到達不能」。gate経由`adb devices`は空、旧endpoint再接続timeout、
+  subnet ping/5555にadbなし、adb mdns serviceなし。
+- 00:49〜00:53の`hexatrain-accum-cvt1-diag`（--min-mem0）は端末診断
+  （adb devices/connect）のみでtrial測定ではない。以降07:31まで待機したが
+  端末復帰なし。watcher停止。**ゲート事前mem検査での中断であり、session
+  予算は未消費**。
+- 再開にはNX741JのADB復帰が必要。同じrunnerをそのまま再実行する。
+  記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/GATE_BLOCKED.md`。

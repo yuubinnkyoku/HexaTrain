@@ -44,3 +44,9 @@ No run output exists yet.
 (run allowed; no blocker). The host size drop vs freq1 is expected:
 the new host math no longer references the two 262,144-entry
 allowed_low/high arrays (1,048,576 B), so the compiler omits them.
+
+**Phase D BLOCKED before session (2026-12-24):** two gate acquisitions
+ended with `GATE_MEM_LOW`/MEM_UNREACHABLE after 60s because the device
+disappeared from ADB; no identity/body/session ran. See
+[GATE_BLOCKED.md](GATE_BLOCKED.md). `gate-abort-session.log` is not a
+completed run.
