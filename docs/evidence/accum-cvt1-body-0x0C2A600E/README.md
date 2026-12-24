@@ -59,7 +59,7 @@ allowed_low/high arrays (1,048,576 B), so the compiler omits them.
 **Phase D BLOCKED before session (2026-12-24):** two gate acquisitions
 ended with `GATE_MEM_LOW`/MEM_UNREACHABLE after 60s because the device
 disappeared from ADB; no identity/body/session ran. See
-[GATE_BLOCKED.md](GATE_BLOCKED.md). `gate-abort-session.log` is not a
+[GATE_BLOCKED.md](GATE_BLOCKED.md). `gate-abort-session.txt` is not a
 completed run.
 
 **Resumed 2026-12-24 15:22 JST:** after USB reconnect and clearing the

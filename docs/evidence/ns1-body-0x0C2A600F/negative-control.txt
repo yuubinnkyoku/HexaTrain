@@ -1,0 +1,8 @@
+negative_control=ns1-b-sign-flip
+mechanism=plain-arm CPU model with coefficient b replaced by -b, using the same frozen start bits, oracle and proposed band.
+source_check=negative_control_b_sign_flip_rejected
+cpu_test_check=PASS (ns1_cpu_checks=9 fail=0)
+observed_pred_rel_p5=nan (model overflows after the sign flip)
+band_verdict=REJECTED (non-finite / outside frozen band)
+selftest_contract_mutations=10 rejected (schema,sync,counts,rs_pair,address_gate,guard,iters,q,build_id)
+verdict=PASS: at least one independent negative control is detected fail-closed

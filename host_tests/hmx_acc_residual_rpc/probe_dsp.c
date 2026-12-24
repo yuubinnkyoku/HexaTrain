@@ -68,7 +68,7 @@ enum {
   MODE_IDENTITY = HMX_IDENTITY_MODE,
    /* Full-tile rev1 (mode 49) is the highest mode; must mirror probe_host.c
    * HMX_PROBE_MODE_MAX. */
-  MODE_MAX = 50,
+  MODE_MAX = 51,
 };
 
 typedef struct probe_context {
@@ -1313,6 +1313,7 @@ static int hmx_vtcm_inside_image(const void *p);
 /* Include accum before the shared realshape helper: its CVT2 selector is
    retained (0x1001) for this registration, so the override must win. */
 #include "hmx_mode50_accum.h"
+#include "hmx_mode51_ns.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1402,6 +1403,11 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_ACCUM_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
+  if (mode == HMX_NS1_MODE &&
+      (resultsLen != HMX_NS1_RESULT_INTS ||
+       metadataLen != HMX_NS1_METADATA_LEN)) {
+    return HMX_ERR_ARG;
+  }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
     return HMX_ERR_ARG;
   }
@@ -1427,6 +1433,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   }
   if (mode == HMX_ACCUM_MODE &&
       (q < HMX_ACCUM_Q_FIRST || q > HMX_ACCUM_Q_LAST)) {
+    return HMX_ERR_ARG;
+  }
+  if (mode == HMX_NS1_MODE &&
+      (q < HMX_NS1_Q_FIRST || q > HMX_NS1_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1747,6 +1757,15 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
               } else {
                 execution_error = s50;
               }
+            } else if (mode == HMX_NS1_MODE) {
+              /* NS-1 (mode 51): plain and B3-pair NS5 precision probe. */
+              const int s51 = run_mode51_ns(vtcm, results, metadata);
+              if (s51 == 0) {
+                metadata[7] = 1;
+                metadata[8] = HMX_NS1_TRIALS;
+              } else {
+                execution_error = s51;
+              }
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);
               run_one(vtcm, 1, (int)q, mode, &results[2], &results[3]);
@@ -1868,6 +1887,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
     }
     if (mode == HMX_ACCUM_MODE && metadata[7] == 1) {
       metadata[HMX_ACCUM_META_CLEANUP] = cleanup_error;
+      return 0;
+    }
+    if (mode == HMX_NS1_MODE && metadata[7] == 1) {
+      metadata[HMX_NS1_META_CLEANUP] = cleanup_error;
       return 0;
     }
 #if defined(HMX_D8_DIAG)

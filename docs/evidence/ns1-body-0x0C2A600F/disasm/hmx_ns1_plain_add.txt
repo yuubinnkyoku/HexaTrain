@@ -1,0 +1,54 @@
+
+build\d8skel\ns1-body-r1.so:	file format elf32-hexagon
+
+Disassembly of section .text:
+
+00008190 <hmx_ns1_plain_add>:
+    8190: { 	loop1(0x81b0,#0x20)
+    8194:   	r17:16 = combine(r1,r4)
+    8198:   	memd(r29+#-0x10) = r17:16; 	allocframe(#0x18) } 
+    819c: { 	immext(#0x117e40)
+    81a0:   	r20 = add(pc,##0x117e64)
+    81a4:   	memd(r29+#0x0) = r21:20; 	memd(r29+#0x8) = r19:18 } 
+    81a8: { 	r19:18 = combine(r3,r0)
+    81ac:   	r3 = #0x0 } 
+    81b0: { 	r4 = addasl(r2,r3,#0x6)
+    81b4:   	r5 = addasl(r20,r3,#0x6) } 
+    81b8: { 	loop0(0x81c0,#0x20)
+    81bc:   	nop } 
+    81c0: { 	r6 = memuh(r4++#0x2)
+    81c4:   	memh(r5++#0x2) = r6.new }  :endloop0
+    81c8: { 	r3 = add(r3,#0x1)
+    81cc:   	nop
+    81d0:   	nop }  :endloop1
+    81d4: { 	call 0x7fc0 <hmx_ft_load_act>
+    81d8:   	r1:0 = combine(r20,r18) } 
+    81dc: { 	loop1(0x81e4,#0x20)
+    81e0:   	r2 = #0x0 } 
+    81e4: { 	r3 = addasl(r19,r2,#0x6)
+    81e8:   	r4 = addasl(r20,r2,#0x6) } 
+    81ec: { 	loop0(0x81f0,#0x20) } 
+    81f0: { 	r5 = memuh(r3++#0x2)
+    81f4:   	memh(r4++#0x2) = r5.new }  :endloop0
+    81f8: { 	r2 = add(r2,#0x1)
+    81fc:   	nop
+    8200:   	nop }  :endloop1
+    8204: { 	immext(#0x117dc0)
+    8208:   	r1 = add(pc,##0x117dfc)
+    820c:   	call 0x8030 <hmx_ft_load_wgt>
+    8210:   	r0 = r17 } 
+    8214: { 	syncht } 
+    8218: { 	r2 = #0x77c
+    821c:   	r3 = #0x7ff
+    8220:   	memw(r16+#0x20) += #0x1 } 
+    8224: { 	activation.hf = mxmem(r18,r2)
+    8228:   	weight.hf = mxmem(r17,r3) } 
+    822c: { 	memw(r16+#0x4) += #0x1 } 
+    8230: { 	memw(r16+#0x10) += #0x1 } 
+    8234: { 	syncht } 
+    8238: { 	r17:16 = memd(r29+#0x10)
+    823c:   	memw(r16+#0x20) += #0x1 } 
+    8240: { 	r19:18 = memd(r29+#0x8); 	r21:20 = memd(r29+#0x0) } 
+    8244: { 	dealloc_return } 
+    8248: { 	nop
+    824c:   	nop } 

@@ -4582,3 +4582,13 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   ハードウェア欠陥なし。第3scale/ACC probe不要。terminal
   `B3_R2_ACC_CELL_OUT_OF_SET` 不変。
   [OFFLINE_ANALYSIS.md](evidence/accum-cvt1-body-0x0C2A600E/OFFLINE_ANALYSIS.md)。
+
+
+- **ns-1（Newton–Schulz NS5 on B3/R2）Phase A 登録（2026-12-24）。**
+  1 X0 32x32・NS5・plain arm（f16保存）とB3 arm（hi/lo pair, 3-term）を
+  同居。Mode51/schema0C2A5012/stamp0C2A600F、gate hexatrain-ns1。
+  pred P5=2.416e-3、B=1.157e-6（normal）。B lowがほぼsubnormalのため
+  FTZ候補predも登録（B5=8.764e-4）、bandは全k normal branch or ftz branch。
+  CPU9/host16/counter/disasm/preflight/verify Fast PASS。f32 direct store
+  はPRM静査で不可。装置未接触。
+  [ns1-body-0x0C2A600F/README.md](evidence/ns1-body-0x0C2A600F/README.md)。

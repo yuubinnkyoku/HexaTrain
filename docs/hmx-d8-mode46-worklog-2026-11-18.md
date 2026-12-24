@@ -8575,3 +8575,47 @@ Vibe Knowledge §115のオフライン分析とDSH独立再計算。装置追加
   terminal `B3_R2_ACC_CELL_OUT_OF_SET` は設計どおりのlabelで不変。
 
 記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/OFFLINE_ANALYSIS.md`。
+
+
+## §135 ns-1（Newton–Schulz NS5 on B3/R2）Phase A 登録（2026-12-24 JST）
+
+段階④-1。branch `codex/hmx-ns1-20261224`（71755e3から）、
+**Mode51 / schema `0x0C2A5012` / stamp `0x0C2A600F`**、gate project
+`hexatrain-ns1`、pre-run `B3_R2_NS_PRECISION_UNPROVEN`。装置接触なし。
+
+- 新規 Mode51 handler `hmx_mode51_ns.h`。1 X0 32x32、NS5、両arm同居。
+  seed 0xE3C0117E5EEDF00D PCG64→QR(正diag R) U,V、sigma0.1..0.96、
+  Frobenius1。f16 constants a=0x42e4,b=0xc4c6,c=0x4010。
+  P=RN16(X0)、B=(hi,lo) pair。
+- **Arm P**: f16 storage、1-term matmul、各中間G・G2・B・Xをf16丸め、
+  oracleはdelivered X0 bitsからexact double NS5。
+  **Arm B**: 全中間をhi/lo pair、3-term matmul。retained sign-split
+  convertでh、同ACCに −h·I をMMA加算→residual convertでlo。
+  convert scale64は各readoutを`double_to_fp16(fp16_to_double(raw)/64)`
+  で正確にpower-of-two rescale（PHASE A採用案）。
+  operand re-supplyはDSP-local f16 arraysで実装、host往復なし。
+- counts (実instruction): mma140 (plain50+B390), cvt120, store120,
+  sync400+init2=**402**, mx40, recon60/960, pro150/2400, mid90/1440。
+  conceptual matmul30/convert20/arm は logical。signed cvt/pair splitの
+  actualはprereg §5に明記。result15360 ints, metadata128。
+- CPU: 9 PASS（oracle再計算 maxabs0、normal/FTZ予測、b符号反転negative、
+  low census）、host selftest16 PASS、counter audit PASS、disasm audit PASS、
+  preflight 6 51 PASS・旧50/49/48 exit90、verify Fast PASS。
+- **band** (DSH暫定、PhaseB Vibeが最終凍結): P 各k [pred/3,3pred] と
+  P5<0.026。predP=2.064e-4,3.580e-4,1.177e-3,1.780e-3,2.416e-3。
+  B normal pred=2.45e-7,3.14e-7,6.47e-7,8.53e-7,1.16e-6。
+  ただしArm B lowはほぼ全cellがf16 subnormal (Xlo zero/subnormal
+  k1=6/1009, k5=1/972)。FTZ候補pred=2.842e-4,3.381e-4,5.614e-4,
+  6.970e-4,8.763e-4。Bは全kがnormal band全部 or FTZ band全部の
+  いずれかで合格、branchを報告。
+- f32 direct outputはPRM静査で不可（ACC37bit→FP16 convert state→16bit
+  storeのみ、ACC→f32 storeなし）を
+  `docs/hmx-v81-ns1-f32-store-static-audit.md`に記録。
+- labels: contract fail `B3_R2_NS_CONTRACT_FAILED`; within
+  `B3_R2_NS_PRECISION_WITHIN_PREREG_BAND`; fail
+  `B3_R2_NS_PRECISION_OUT_OF_BAND`。
+- skel1,146,840B `9cae63d7…43ef39f`、host3,206,400B
+  `202ad67b…83a6dd5`。stub不変。
+
+記録: `docs/evidence/ns1-body-0x0C2A600F/README.md`。
+**Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**

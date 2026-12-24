@@ -21,11 +21,16 @@ scientific result and no measured trial retry was consumed.**
 4. We waited until 07:31 JST and then stopped the watcher. The device
    never returned.
 
-`gate-abort-session.log` is the (second) runner output: only preflight
+`gate-abort-session.txt` is the (second) runner output: only preflight
 and the gate's `GATE_MEM_LOW` message. `gate-abort-audit.txt` records
 the two trial gate ACQUIRE/RELEASE rows and the `hexatrain-accum-cvt1-diag`
 rows (used only with `--min-mem 0` to list/reconnect adb; not trial
 measurements).
+
+(The file was named `gate-abort-session.log` at the time of the
+blocked record and was renamed to `.txt` in the following ns-1 Phase A
+branch after the tracked-binary audit rejected the `.log` extension;
+the historical `session.txt` listing mentions the old name.)
 
 ## Required to continue
 
