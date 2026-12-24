@@ -8518,3 +8518,34 @@ retry0。** 先行gate中断は内側未到達のまま。
 
 記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/READINGS.md`。
 **Phase E待ち。**
+
+
+## §133 accum-cvt1 Phase E 事後検証 PASS・クローズ（2026-12-24）
+
+Vibe Phase E：**PASS — accum-cvt1クローズ**。commit `f3fb4e4`。装置接触なし。
+- scale64 armのaccum_sha **768/768**がaccum-f1と同一（無料再現検査）。
+  scale64診断行も同一（登録済みbuild/schema/counter差のみ）。
+- metadata896語比較: 差分はword3(run-varying)、word9/11/12、word27 2→4、
+  word29 0x03020100、word36 8658、word41/42/43 0x30012001/4096/6144、
+  counters96語のみ。word28ほか無差別。
+- scale32 arm: cvt32_g2 out6 first(3,8,114) obs0xa402/band0xa406–a408、
+  cvt32_g3はscale64と同一、boundary65761/66/35068同一。
+  **obs32==obs64−0x0400が6/6**でULP差−5,+6,+2,+2,+2,+2も同一。
+- evidence6点hash一致（CR復元含む）。gate中断2回はsession未消費、本run
+  1session/1identity/1body/retry0。
+
+**Erratum（記録）**: prereg §2とevidence contractの「accum-f1と同じone-chain、
+mxclracc once、fresh chainでない」 proseは実装・run・countsと矛盾。実装と
+binding countsはfreq1のfresh-chain schedule（mx16,mma136/408）で一致。
+freq1のschedule diff0と今回scale64 768/768再現で科学的影響なし。Vibe Phase Bと
+DSHが見落とした。prereg/contractに日付付きErratumを追加し原文は保持。
+
+**PC復帰後の追加検証**: body-stdout sha `0eb64e80…`、body-slots sha
+`b80615ed…` がREADINGSと一致。raw scale32 censusも同じ6cells、全131,072 B3
+recon32がrecon64−0x0400。前回未了hash2点は解消。
+
+科学的結論: 6 outlierはscale不変でACC値誤差を強く支持。ただし事前登録の
+限界どおりscale比例conversion乗法誤差は未排除。次は第3scaleまたはACC直接probe。
+terminal `B3_R2_ACC_CELL_OUT_OF_SET` 不変。
+
+記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/POSTVALIDATION.md`。

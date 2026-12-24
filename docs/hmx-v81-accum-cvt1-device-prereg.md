@@ -6,6 +6,17 @@ proposal commit `21cc4c7` (base correction adopted). **No device
 contact.** Mode **50**, q=6, **schema `0x0C2A5011` / stamp
 `0x0C2A600E`**.
 
+> **Erratum (2026-12-24, Phase E) — §2 schedule sentence below.**
+> The paragraphs saying "keep accum-f1's read schedule: one chain per
+> seed/variant, mxclracc once, (not freq1's fresh chains)" are
+> incorrect. The implemented and run schedule is **accum-freq1's
+> fresh-chain schedule**: each seed/variant has n=1..16 fresh chains,
+> mx=16, mma136/408; the §5 counts, contract EXPECT and actual device
+> counters all match that schedule. This prose error has zero
+> scientific effect (freq1 already proved schedule diff0; the scale64
+> arm reproduced accum-f1 768/768 `accum_sha`). See Phase E
+> POSTVALIDATION. Original wording is retained for audit history.
+
 ## §0 NPU排他ゲート（全プロジェクト共通・省略不可）
 
 > **§0 NPU排他ゲート（全プロジェクト共通・省略不可）**

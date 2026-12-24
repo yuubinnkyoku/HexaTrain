@@ -1,11 +1,12 @@
 # accum-cvt1-body-0x0C2A600E — same-ACC multi-scale conversion probe (Phase A)
 
-Status (2026-12-24 JST): **Phase D complete — terminal
+Status (2026-12-24 JST): **Phase E PASS; accum-cvt1 closed. Phase D —
+terminal
 `B3_R2_ACC_CELL_OUT_OF_SET` (same six). scale64 arm equals accum-f1
 786,432 ints exactly; scale32 shows the same six with the same ULP
 deltas. Scale-invariant result (does not distinguish ACC value error
 from scale-proportional conversion error). G3 all pass. No retry.**
-See [READINGS.md](READINGS.md).
+See [READINGS.md](READINGS.md) and [POSTVALIDATION.md](POSTVALIDATION.md).
 Binding prereg:
 [docs/hmx-v81-accum-cvt1-device-prereg.md](../../hmx-v81-accum-cvt1-device-prereg.md);
 contract:

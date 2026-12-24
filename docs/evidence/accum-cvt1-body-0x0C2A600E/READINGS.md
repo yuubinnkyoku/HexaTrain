@@ -89,4 +89,8 @@ b33bfccbe3e3b3ce0f6cc0e52a28b6e3da4a426e334b0cfe8df57e010f3e8482  gate_status.tx
 01bae52b9971fc7d17f23afe3ea0aaea6e39a89e893ff198c9a84a26f6b392d9  gate-audit-excerpt.txt 669
 ```
 
-Phase E independent post-validation pending.
+Phase E independent post-validation: **PASS** — see
+[POSTVALIDATION.md](POSTVALIDATION.md). accum-cvt1 is closed.
+After PC recovery the two remaining large-file hashes were independently
+verified; all 131,072 B3 recon32 values equal recon64−0x0400, including
+the same six outliers.

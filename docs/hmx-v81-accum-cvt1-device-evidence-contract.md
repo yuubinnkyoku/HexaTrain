@@ -3,6 +3,13 @@
 Companion to [hmx-v81-accum-cvt1-device-prereg.md](hmx-v81-accum-cvt1-device-prereg.md).
 Phase A 2026-12-23 JST. No device output yet.
 
+> **Erratum (2026-12-24, Phase E).** The sentence below saying "Same
+> accum-f1 schedule: fresh chain not used; each seed/variant has one
+> chain clearing once" is incorrect. The implemented/run schedule is
+> accum-freq1's fresh-chain schedule (n=1..16 fresh chains, mx=16,
+> mma136/408), matching the registered §5 counts and device counters.
+> See POSTVALIDATION. Original wording retained for audit history.
+
 Mode50 q6, schema **`0x0C2A5011`**, stamp **`0x0C2A600E`**, trials1.
 Same 8 seeds, K16, 5 frozen policy files, same primary gates. Result
 array **1,572,864 ints** in two concatenated same-layout sections:

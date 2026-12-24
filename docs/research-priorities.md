@@ -4564,3 +4564,12 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   scale不変（ACC値誤差を支持、scale比例conversion誤差は排除不能）。
   terminal `B3_R2_ACC_CELL_OUT_OF_SET`不変。**Phase E待ち**。
   [READINGS.md](evidence/accum-cvt1-body-0x0C2A600E/READINGS.md)。
+
+
+- **accum-cvt1 Phase E PASS・クローズ（2026-12-24）。** scale64 768/768
+  f1一致、scale32も同じ6cell・同ULP差（obs32=obs64−0x0400）。metadata差分
+  のみ所定。erratum: prereg§2/contractのschedule proseがfresh-chain実装と
+  矛盾（countsは正、科学的影響なし）を日付付きで記録。PC復帰後、未了の
+  body-stdout/body-slots hashesとraw scale32 censusも検証完了。
+  terminal `B3_R2_ACC_CELL_OUT_OF_SET`不変、次は第3scale/ACC直接probe。
+  [POSTVALIDATION.md](evidence/accum-cvt1-body-0x0C2A600E/POSTVALIDATION.md)。
