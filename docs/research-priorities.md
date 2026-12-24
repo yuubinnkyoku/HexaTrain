@@ -4573,3 +4573,12 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   body-stdout/body-slots hashesとraw scale32 censusも検証完了。
   terminal `B3_R2_ACC_CELL_OUT_OF_SET`不変、次は第3scale/ACC直接probe。
   [POSTVALIDATION.md](evidence/accum-cvt1-body-0x0C2A600E/POSTVALIDATION.md)。
+
+
+- **accum-cvt1 6 outlier機序をオフライン確定（2026-12-24, §134）。**
+  B3は登録済み3項構成で alo·wlo を落とす。ModelD（3項exact→fp16 RN）が
+  同じ6cellを再現（3 exact・3同符号+1ULP）、他131,066は全band内。
+  トリガ6はACC準零（|64a|最小帯）で近似gapが顕在化。H_convert否定、
+  ハードウェア欠陥なし。第3scale/ACC probe不要。terminal
+  `B3_R2_ACC_CELL_OUT_OF_SET` 不変。
+  [OFFLINE_ANALYSIS.md](evidence/accum-cvt1-body-0x0C2A600E/OFFLINE_ANALYSIS.md)。

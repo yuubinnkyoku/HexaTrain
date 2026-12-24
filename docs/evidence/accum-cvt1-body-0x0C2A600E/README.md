@@ -7,6 +7,11 @@ terminal
 deltas. Scale-invariant result (does not distinguish ACC value error
 from scale-proportional conversion error). G3 all pass. No retry.**
 See [READINGS.md](READINGS.md) and [POSTVALIDATION.md](POSTVALIDATION.md).
+
+**Phase E addendum (offline, 2026-12-24):** [OFFLINE_ANALYSIS.md](OFFLINE_ANALYSIS.md)
+resolves the six outliers as the near-zero visibility of the registered
+B3 three-term approximation gap (Model D); no further device probe is
+needed. Terminal label unchanged.
 Binding prereg:
 [docs/hmx-v81-accum-cvt1-device-prereg.md](../../hmx-v81-accum-cvt1-device-prereg.md);
 contract:

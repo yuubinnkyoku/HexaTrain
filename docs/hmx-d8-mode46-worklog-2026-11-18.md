@@ -8549,3 +8549,29 @@ recon32がrecon64−0x0400。前回未了hash2点は解消。
 terminal `B3_R2_ACC_CELL_OUT_OF_SET` 不変。
 
 記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/POSTVALIDATION.md`。
+
+
+## §134 accum-cvt1 Phase E addendum — 6 outlierの機序をオフラインで確定（2026-12-24）
+
+Vibe Knowledge §115のオフライン分析とDSH独立再計算。装置追加runなし。
+
+- device source: plain armは `ahi·whi` 1 MMA、B3 armは
+  **`ahi·whi+ahi·wlo+alo·whi` の3項**（LOG_LEN=3）で `alo·wlo` を落とす
+  登録済み近似。oracleは元operandのexact double dot。
+- **Model D**（3項をexact doubleで和、64倍をfp16 RN）をDSHも全131,072
+  B3 slotでNumPy再実行: out-of-bandは**同じ6cellのみ**・他131,066は
+  全band内。6cellは3/6完全一致、残り3/6は同符号+1ULP
+  (0xa35c→obs0xa35b、0x257e→0x257d、0xabd9→0xabd8)。
+- 6 trigger prefixはいずれもexact ACCが準零（|64a|=0.014–0.30、
+  5つが全slot中最小の1–5位、6番目0.298）。fp16 ULPが小さいため
+  ~1e-6規模の3項近似gapがここだけ2–6ULPとして見える。gap符号も6/6一致。
+- 残る3cellの±1ULPはModelD-observation差≤3.2e-7（chain peak24に対し
+  ~2^-26.5）でHMX ACC内部拡張丸めと整合。ハードウェア欠陥ではない。
+- **H_convertを否定**: 乗法的conversion誤差なら全slotへ広く出るはずで、
+  近zero6slot集中・他131,066 in-bandという分布を作れない。ModelDが
+  正の説明。事前登録の「scale比例誤差未排除」はオフラインで解消。
+- 含意: 第3scale/ACC直接probeは不要。future fixtureは近zero通過slotの
+  3項近似gapを事前計算しbandに織り込むか除外登録すべき。
+  terminal `B3_R2_ACC_CELL_OUT_OF_SET` は設計どおりのlabelで不変。
+
+記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/OFFLINE_ANALYSIS.md`。

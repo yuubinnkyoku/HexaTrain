@@ -55,3 +55,14 @@ leaves the same cells with the same signed ULP deltas
 as pre-registered, **a conversion error proportional to scale cannot
 be excluded**. The next discriminator is a third scale or a direct
 ACC probe. Primary terminal stays `B3_R2_ACC_CELL_OUT_OF_SET`.
+
+## Addendum — offline mechanism resolution (same date)
+
+[OFFLINE_ANALYSIS.md](OFFLINE_ANALYSIS.md): Vibe's offline Model D and
+DSH's independent full census show the six outliers are the expected
+near-zero visibility of the registered B3 three-term approximation
+gap. Model D reproduces the six positions and pattern (three exact,
+three same-sign +1 ULP; all other 131,066 in band). This supersedes the
+pre-registered "scale-proportional conversion error cannot be excluded"
+limit; no further scale/ACC probe is needed. The terminal label remains
+`B3_R2_ACC_CELL_OUT_OF_SET`.
