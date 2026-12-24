@@ -1,6 +1,11 @@
 # accum-cvt1-body-0x0C2A600E — same-ACC multi-scale conversion probe (Phase A)
 
-Status (2026-12-23 JST): **Phase A registration; no device contact.**
+Status (2026-12-24 JST): **Phase D complete — terminal
+`B3_R2_ACC_CELL_OUT_OF_SET` (same six). scale64 arm equals accum-f1
+786,432 ints exactly; scale32 shows the same six with the same ULP
+deltas. Scale-invariant result (does not distinguish ACC value error
+from scale-proportional conversion error). G3 all pass. No retry.**
+See [READINGS.md](READINGS.md).
 Binding prereg:
 [docs/hmx-v81-accum-cvt1-device-prereg.md](../../hmx-v81-accum-cvt1-device-prereg.md);
 contract:
@@ -50,3 +55,7 @@ ended with `GATE_MEM_LOW`/MEM_UNREACHABLE after 60s because the device
 disappeared from ADB; no identity/body/session ran. See
 [GATE_BLOCKED.md](GATE_BLOCKED.md). `gate-abort-session.log` is not a
 completed run.
+
+**Resumed 2026-12-24 15:22 JST:** after USB reconnect and clearing the
+orphan llada token permitted by Vibe, the single session ran. Phase D
+READINGS and hashes above supersede the blocked state. Retry0.

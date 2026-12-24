@@ -4556,3 +4556,11 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   MEM_UNREACHABLE/exit76で内側session未到達。identity/body0回、session予算
   未消費。00:37〜07:31待機後も復帰なし。要ADB再接続。
   [GATE_BLOCKED.md](evidence/accum-cvt1-body-0x0C2A600E/GATE_BLOCKED.md)。
+
+
+- **accum-cvt1 Phase D成功（2026-12-24）。** 孤児token clear・USB復帰後、
+  session実行。contract PASS、total_sync8658、scale64前半はaccum-f1と
+  byte一致。scale32も同じ6cell・同ULP差(−5,+6,+2,+2,+2,+2)、G3全pass。
+  scale不変（ACC値誤差を支持、scale比例conversion誤差は排除不能）。
+  terminal `B3_R2_ACC_CELL_OUT_OF_SET`不変。**Phase E待ち**。
+  [READINGS.md](evidence/accum-cvt1-body-0x0C2A600E/READINGS.md)。

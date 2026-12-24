@@ -1,0 +1,8 @@
+[2026-12-24 13:16:05] ACQUIRE project=hexatrain-accum-cvt1-diag pid=777 ownerid=777.1798085765
+[2026-12-24 13:16:07] RELEASE project=hexatrain-accum-cvt1-diag pid=777
+[2026-12-24 13:17:14] ACQUIRE project=hexatrain-accum-cvt1-diag pid=716 ownerid=716.1798085833
+[2026-12-24 13:17:16] RELEASE project=hexatrain-accum-cvt1-diag pid=716
+[2026-12-24 15:20:38] ACQUIRE project=hexatrain-accum-cvt1-diag pid=337 ownerid=337.1798093237
+[2026-12-24 15:20:40] RELEASE project=hexatrain-accum-cvt1-diag pid=337
+[2026-12-24 15:22:07] ACQUIRE project=hexatrain-accum-cvt1 pid=1736 ownerid=1736.1798093326
+[2026-12-24 15:22:33] RELEASE project=hexatrain-accum-cvt1 pid=1736

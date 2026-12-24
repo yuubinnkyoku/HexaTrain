@@ -8490,3 +8490,31 @@ Phase B PASS `8b1b8e7` 後、runnerを2回投入したが**どちらも内側の
   予算は未消費**。
 - 再開にはNX741JのADB復帰が必要。同じrunnerをそのまま再実行する。
   記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/GATE_BLOCKED.md`。
+
+
+## §132 accum-cvt1 Phase D 成功 — scale32でも同じ6cell・同じULP差（2026-12-24）
+
+Vibe許可後に孤児tokenを`gate token clear`（15:21:56 JST）。USB serial
+324753221196でdevice復帰。schedule: ACQUIRE15:22:07→RELEASE15:22:33JST
+pid1736、run06:22:08–06:22:32Z、stop0/runner0。**1session/1identity/1body、
+retry0。** 先行gate中断は内側未到達のまま。
+
+- **contract PASS**、schema0c2a5011、guards3/3、restore match1、
+  **total_sync8658** init2、bias_loads4、bias_sets0x03020100、
+  rs_pair0x10010001・rs_pair32word41=0x30012001、bias2/3addr4096/6144。
+  identity build_id0c2a600e MATCH。
+- **無料再現検査 PASS**: result前半786,432 ints(scale64)はaccum-f1と
+  byte完全一致(diff0)。
+- **scale32でも同じ6cell・同じ符号付きULP差**: (−5,+6,+2,+2,+2,+2)。
+  例 seed3,prefix8,cell114: obs64 0xa802/base0xa807、obs32 0xa402/base0xa407。
+  他のoutなし。G3両scale全pass、mean/meanabs/pooled/boundaryも同一
+  （boundary 65761, b3_dev66, plain_dev35068）。
+- **scale不変**: 残差はscale不変。scale不変ACC値誤差を支持するが、
+  事前登録した限界どおりscale比例conversion誤差は排除できない。
+  primary terminalはscale64 armの**`B3_R2_ACC_CELL_OUT_OF_SET`**不変。
+  第3scaleまたはACC直接probeが次の切り分け。
+- gate snapshot15:22:29: HELD hexatrain-accum-cvt1 pid1736、
+  token保持、MemAvailable4GB(5005640kB)。
+
+記録: `docs/evidence/accum-cvt1-body-0x0C2A600E/READINGS.md`。
+**Phase E待ち。**
