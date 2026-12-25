@@ -4610,3 +4610,11 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   as-written は意図式と完全一致。最終 band は rev1 と同一。
   run 許可済み（1build/1gate/1session/1identity/1body/0retry）。
   [PREVALIDATION.md](evidence/ns1-body-0x0C2A6010/PREVALIDATION.md)。
+
+
+- **ns-1 rev2 Phase D body run（2026-12-26）。** 1回だけ実行、host label
+  `B3_R2_NS_PRECISION_WITHIN_PREREG_BAND`、observed B branch=1
+  (normal/subnormal-preserving)。P5=0.0024900<0.026、contract/P counts/
+  guards/restore/build_id/identity/digest 全PASS、STOP_STATUS=0。
+  Phase E Vibe 独立再計算待ち。
+  [PHASE_D_RESULT.md](evidence/ns1-body-0x0C2A6010/PHASE_D_RESULT.md)。

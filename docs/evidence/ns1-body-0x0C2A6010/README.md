@@ -11,6 +11,11 @@ contract:
 Knowledge §119; see [PREVALIDATION.md](PREVALIDATION.md)). Device run
 authorized.
 
+**Phase D rev2: complete, one body run, no retry.** Host terminal label
+**`B3_R2_NS_PRECISION_WITHIN_PREREG_BAND`**; observed B branch=1.
+See [PHASE_D_RESULT.md](PHASE_D_RESULT.md) and `session.txt`.
+Phase E (Vibe) pending.
+
 Mode **51**, q6, **schema `0x0C2A5013` / stamp `0x0C2A6010`**, branch
 `codex/hmx-ns1-20261224` from `71755e3`; rev1 `3bbc985`. Gate project
 `hexatrain-ns1-rev2`. Pre-run `B3_R2_NS_PRECISION_UNPROVEN`.
@@ -84,5 +89,7 @@ host: 3,206,400 B, sha256
 `8d43153130ad5e3127fe24b97ea008a6db99d1d425cb54cd7d0fee31a1f70913`.
 Stub unchanged `04539410…`.
 
-No run output exists yet. f32 direct store static note:
+Run output exists: `session.txt`, `body-stdout.txt`, `body-slots.csv`,
+`body-meta.csv`, `identity.txt`, `gate_status.txt`, `device_dir.txt`,
+`run_utc.txt`. f32 direct store static note:
 [hmx-v81-ns1-f32-store-static-audit.md](../../hmx-v81-ns1-f32-store-static-audit.md).

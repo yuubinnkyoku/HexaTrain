@@ -1,0 +1,108 @@
+ns1_runner_preflight=PASS
+ns1_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 51
+ns1_runner_preflight_checked_line=189:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 51" > "$F" 2>&1
+ns1_runner_preflight_old_mode_arguments=absent
+[gate] MemAvailable=7GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-ns1-rev2 expected=hexatrain-ns1-rev2
+NS1_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=2
+selected_endpoint=<redacted-endpoint> via NPU_ADB_SERIAL (online endpoints total=2)
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+NS1_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=8219596
+NS1_BODY_MEM_OK
+=== 2. deploy ===
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-f1-20261222/build/d8skel/ns1-body-r2.so: 1 file pushed, 0 skipped. 1.7 MB/s (1146872 bytes in 0.642s)
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-f1-20261222/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 10.1 MB/s (8128 bytes in 0.001s)
+D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-f1-20261222/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 1.0 MB/s (3206400 bytes in 3.190s)
+=== 3. digest ===
+device_sha256=b07c68162feeec97f057b678038ce3b8c61f67d145ec880ddd6e4c07ce04ac1e
+expected_sha256=b07c68162feeec97f057b678038ce3b8c61f67d145ec880ddd6e4c07ce04ac1e
+device_host_sha256=8d43153130ad5e3127fe24b97ea008a6db99d1d425cb54cd7d0fee31a1f70913 expected=8d43153130ad5e3127fe24b97ea008a6db99d1d425cb54cd7d0fee31a1f70913
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+NS1_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6010 dsp_build_id=0x0c2a6010 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+NS1_BODY_IDENTITY_OK
+=== 5. RS body (q=6, mode=51), one run, no retry ===
+NS1_BODY_RUN rc=0 file=D:/ghq/github.com/yuubinnkyoku/HexaTrain-accum-f1-20261222/docs/evidence/ns1-body-0x0C2A6010/body-stdout.txt
+NS1_BODY_ns1_rpc_status=0
+NS1_BODY_ns1_capture=1
+NS1_BODY_ns1_contract=PASS first_bad=ok
+NS1_BODY_ns1_schema=0x0c2a5013 expected=0x0c2a5013
+NS1_BODY_ns1_selector mode=51 q_echo=6 iters=5
+NS1_BODY_ns1_guards vtcm=0x3 l2=0x3 untouched=1 sentinel_hits=0
+NS1_BODY_ns1_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+NS1_BODY_ns1_failure=0 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0 results_ok=1
+NS1_BODY_ns1_build_id dsp=0x0c2a6010 dsp2=0x0c2a6010 host_expected=0x0c2a6010
+NS1_BODY_ns1_restore fnv_pre=0xd237a362 fnv_post=0xd237a362 wgt=0xd237a362 match=1 total_sync=402 init_sync=2
+NS1_BODY_ns1_operand_log 0x46543001,0x46543002,0x46543003 len=3 bias_loads=2 rs_pair=0x10010001 bias_sets=0x00000100
+NS1_BODY_ns1_counts mma=140 cvt=120 store=120 sync=400 mx=40 recon=60/960 prologue=150/2400 stream=90/1440 mma_plain=50 mma_b3=90
+NS1_BODY_ns1_band arm=P k=1 rel=0.000206358034511 pred=0.000206358034511 low=6.87860115035e-05 high=0.000619074103532 ok=1
+NS1_BODY_ns1_band arm=B k=1 rel=2.56676106901e-07 pred_norm=2.45001988465e-07 pred_ftz=0.000284249387279 low_norm=8.16673294884e-08 high_norm=7.35005965396e-07 ok_norm=1 low_ftz=9.47497957596e-05 high_ftz=0.000852748161836 ok_ftz=0
+NS1_BODY_ns1_band arm=P k=2 rel=0.000358047062744 pred=0.000358047062744 low=0.000119349020915 high=0.00107414118823 ok=1
+NS1_BODY_ns1_band arm=B k=2 rel=3.57692304611e-07 pred_norm=3.14134995447e-07 pred_ftz=0.000338075108595 low_norm=1.04711665149e-07 high_norm=9.4240498634e-07 ok_norm=1 low_ftz=0.000112691702865 high_ftz=0.00101422532578 ok_ftz=0
+NS1_BODY_ns1_band arm=P k=3 rel=0.00117583385203 pred=0.00117712483247 low=0.000392374944158 high=0.00353137449742 ok=1
+NS1_BODY_ns1_band arm=B k=3 rel=9.14023911319e-07 pred_norm=6.46819531465e-07 pred_ftz=0.000561397671889 low_norm=2.15606510488e-07 high_norm=1.94045859439e-06 ok_norm=1 low_ftz=0.000187132557296 high_ftz=0.00168419301567 ok_ftz=0
+NS1_BODY_ns1_band arm=P k=4 rel=0.00177772571877 pred=0.00178046656175 low=0.000593488853915 high=0.00534139968524 ok=1
+NS1_BODY_ns1_band arm=B k=4 rel=1.19380603703e-06 pred_norm=8.52994189366e-07 pred_ftz=0.000697030124115 low_norm=2.84331396455e-07 high_norm=2.5589825681e-06 ok_norm=1 low_ftz=0.000232343374705 high_ftz=0.00209109037235 ok_ftz=0
+NS1_BODY_ns1_band arm=P k=5 rel=0.00249000521214 pred=0.00241595951224 low=0.000805319837412 high=0.00724787853671 ok=1
+NS1_BODY_ns1_band arm=B k=5 rel=1.701559248e-06 pred_norm=1.15723062996e-06 pred_ftz=0.000876393948787 low_norm=3.85743543319e-07 high_norm=3.47169188987e-06 ok_norm=1 low_ftz=0.000292131316262 high_ftz=0.00262918184636 ok_ftz=0
+NS1_BODY_ns1_band_summary all_p_band_ok=1 b_norm_all=1 b_ftz_all=0 b_branch=1 hard_lim=1 p_ns5=0.00249000521214 p_ns5_ceiling=0.026 ceiling_ok=1
+NS1_BODY_ns1_label=B3_R2_NS_PRECISION_WITHIN_PREREG_BAND
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 1628
+drwxr-xr-x 1 yuubi yuubi       0 Dec 26 02:15 .
+drwxr-xr-x 1 yuubi yuubi       0 Dec 26 00:45 ..
+-rw-r--r-- 1 yuubi yuubi    3013 Dec 26 02:13 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi    4107 Dec 26 02:13 README.md
+-rw-r--r-- 1 yuubi yuubi    3297 Dec 26 00:48 REV2_F1_FIX.md
+-rw-r--r-- 1 yuubi yuubi     524 Dec 26 00:47 audit-counter.txt
+-rw-r--r-- 1 yuubi yuubi      58 Dec 26 00:47 audit-disasm.txt
+-rw-r--r-- 1 yuubi yuubi     114 Dec 26 00:47 audit-source-semantics.txt
+-rw-r--r-- 1 yuubi yuubi     696 Dec 26 00:53 audit.txt
+-rw-r--r-- 1 yuubi yuubi     417 Dec 26 02:15 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi   85415 Dec 26 02:15 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi   89967 Dec 26 02:15 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi     877 Dec 26 00:47 cpu-gate.txt
+-rw-r--r-- 1 yuubi yuubi     110 Dec 26 02:15 device_dir.txt
+drwxr-xr-x 1 yuubi yuubi       0 Dec 26 00:47 disasm
+-rw-r--r-- 1 yuubi yuubi     355 Dec 26 00:45 fixture-digests.csv
+-rw-r--r-- 1 yuubi yuubi     234 Dec 26 02:15 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi     113 Dec 26 00:47 host.sha256
+-rw-r--r-- 1 yuubi yuubi     773 Dec 26 02:15 identity.txt
+-rw-r--r-- 1 yuubi yuubi     132 Dec 26 00:45 low-stats.csv
+-rw-r--r-- 1 yuubi yuubi  171581 Dec 26 00:45 low-subnormal-cells.csv
+-rw-r--r-- 1 yuubi yuubi     918 Dec 26 00:48 negative-control.txt
+-rw-r--r-- 1 yuubi yuubi     485 Dec 26 00:47 preflight-bad48.txt
+-rw-r--r-- 1 yuubi yuubi     485 Dec 26 00:47 preflight-bad49.txt
+-rw-r--r-- 1 yuubi yuubi     485 Dec 26 00:47 preflight-bad50.txt
+-rw-r--r-- 1 yuubi yuubi     364 Dec 26 00:47 preflight-pass.txt
+-rw-r--r-- 1 yuubi yuubi      91 Dec 26 02:15 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi    5811 Dec 26 02:15 session.txt
+-rw-r--r-- 1 yuubi yuubi 1146872 Dec 26 02:15 skel.bin
+-rw-r--r-- 1 yuubi yuubi      91 Dec 26 02:15 skel.sha256
+-rw-r--r-- 1 yuubi yuubi     111 Dec 26 00:47 stub.sha256
+-rw-r--r-- 1 yuubi yuubi    2494 Dec 26 00:57 verify-fast-summary.txt
+NS1_BODY_SESSION_COMPLETE STOP_STATUS=0

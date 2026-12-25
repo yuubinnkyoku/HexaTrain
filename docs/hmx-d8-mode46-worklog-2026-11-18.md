@@ -8673,3 +8673,28 @@ non-finding、rev2 へ影響なし。記録 `PREVALIDATION.md`。
 これで **Phase B PASS 記録済み**、登録予算（1build/1gate/1session/
 1identity/1body/0retry, gate hexatrain-ns1-rev2, min-mem1, timeoutなし）
 で1回だけ body run 可。Phase D は `scripts/run_ns1_body.sh`、Phase E は Vibe。
+
+
+## §138 ns-1 rev2 Phase D body run — terminal label（2026-12-26 JST）
+
+Phase B PASS 記録 (`5bcd926`) 後、登録予算の1回だけ
+`scripts/run_ns1_body.sh` を実行（start 2026-12-25T17:14:24Z, end
+17:15:49Z; session.txt）。選択 endpoint <redacted-endpoint>
+(online2, NPU_ADB_SERIAL)、serialno=324753221196。gate
+hexatrain-ns1-rev2/mem1、run rc0、STOP_STATUS=0。
+
+Host terminal label **`B3_R2_NS_PRECISION_WITHIN_PREREG_BAND`**。
+contract PASS first_bad=ok、schema0C2A5013、selector mode51 q6 iters5、
+guards vtcm/l2=3 untouched1 sentinel0 echo0x5a5a5a5a、address_gate1f、
+failure0 results_ok1、build_id0C2A6010 match、restore FNV d237a362 match、
+total_sync402 init2。counts は mma140/cvt120/store120/sync400/mx40/
+recon60/960/pro150/2400/mid90/1440/plain50/b390 で登録どおり。
+band summary: all_p_band_ok=1, b_norm_all=1, b_ftz_all=0,
+**b_branch=1 (normal subnormal-preserving)**, p_ns5=0.00249000521214<0.026。
+observed relL2 P k1..5 = 2.06358034511e-4, 3.58047062744e-4,
+1.17583385203e-3, 1.77772571877e-3, 2.49000521214e-3;
+B k1..5 = 2.56676106901e-7, 3.57692304611e-7, 9.14023911319e-7,
+1.19380603703e-6, 1.701559248e-6。**Phase E (Vibe独立再計算) 待ち**。
+
+記録: `docs/evidence/ns1-body-0x0C2A6010/PHASE_D_RESULT.md` /
+`session.txt` / `body-slots.csv` / `body-meta.csv`。

@@ -1,0 +1,4 @@
+start_utc=2026-12-25T17:14:24Z
+stamp=0x0C2A6010
+end_utc=2026-12-25T17:15:49Z
+stop_status=0
