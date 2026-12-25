@@ -1,5 +1,8 @@
 # NS-1 device evidence contract — Mode 51
 
+> **Superseded by [rev 2](hmx-v81-ns1-device-evidence-contract-rev2.md).**
+> Rev 1 was blocked before device execution by Phase B finding F1.
+
 Companion to [hmx-v81-ns1-device-prereg.md](hmx-v81-ns1-device-prereg.md).
 Phase A, 2026-12-24 JST. No device output yet.
 

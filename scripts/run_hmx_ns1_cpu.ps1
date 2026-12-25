@@ -1,4 +1,5 @@
-# NS-1 (Mode 51) CPU gate: frozen NS5 oracle/prediction test + host contract.
+# NS-1 (Mode 51) rev2 CPU gate: frozen NS5 oracle/prediction test,
+# B3 diagonal-operand semantic audit, and host contract.
 $ErrorActionPreference = "Stop"
 if (Test-Path variable:PSNativeCommandUseErrorActionPreference) {
     $PSNativeCommandUseErrorActionPreference = $false
@@ -19,6 +20,17 @@ try {
         $e = $LASTEXITCODE
         if ($e -eq 0) { Write-Host "ns1_cpu_test=PASS" }
         else { Write-Host "ns1_cpu_test=FAIL"; $failed = $true }
+    }
+    if ($failed) {
+        Write-Host "ns1_source_semantics_audit=SKIP (CPU test did not pass)"
+    } else {
+        & $python.Source (Join-Path $Root "scripts\audit_hmx_ns1_source_semantics.py")
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "ns1_source_semantics_audit=PASS"
+        } else {
+            Write-Host "ns1_source_semantics_audit=FAIL"
+            $failed = $true
+        }
     }
     if (-not $gcc) {
         Write-Host "ns1_host_selftest=FAIL (gcc not found on PATH)"; $failed = $true

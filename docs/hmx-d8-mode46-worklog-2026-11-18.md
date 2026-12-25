@@ -8619,3 +8619,40 @@ Vibe Knowledge §115のオフライン分析とDSH独立再計算。装置追加
 
 記録: `docs/evidence/ns1-body-0x0C2A600F/README.md`。
 **Phase B（Vibe 前置検証）待ち。PASS repo記録まで装置接触禁止。**
+
+
+## §136 ns-1 Phase B FAIL F1 → rev2 再登録（2026-12-26 JST）
+
+Vibe Phase B は rev1 `3bbc985` の fixture/oracle/3予測/low census/
+negative control/counts/contract/labels/f32/preflight/audits/worklog/
+lineage を独立再計算で確認したが、blocking finding **F1** で run 阻止。
+rev1 handler の定数対角 `bI/cI/aI` の b3_add 3 call が wlo に
+`hmx_ns1_ident` を渡しており、3-term `ahi·whi + ahi·wlo + alo·whi` に
+余分な `ahi·I=G_h, G2_h, X_h` を加えていた。rev1 as-written を模擬した
+relL2 は k1=0.328258318642, k2=2.13968471387, k3=7000.14813923,
+k4/k5=nan で k1 から band 外（Vibe 指摘と一致）。CPU model は意図式で
+整合していたため既存 audit が捕捉せず。
+
+Rev2 fix (source only): zero-initialized `hmx_ns1_zero[1024]` を追加し、
+diag b/c/a の3 call の wlo を zero に置換。read_pair の `−h·I`
+(`hmx_ns1_plain_add(...,neg,ident)`) と arm P は不変。counts も不変
+(zero operand の MMA は実行、mma_b3=90)。
+
+再登録: **schema `0x0C2A5013` / stamp `0x0C2A6010`**、gate project
+`hexatrain-ns1-rev2`、DEV `/data/local/tmp/ns1rev2`、evidence
+`docs/evidence/ns1-body-0x0C2A6010/`、skel `ns1-body-r2.so`。fixture・
+oracle・予測・最終band（Phase B 独立確認済み）は rev1 と同一。
+rev1 は未実行で session budget 未消費、rev2 は新規 1build/1gate/
+1session/1identity/1body/0retry。装置接触なし。
+
+検証: CPU12 PASS（F1 as-written regression を含む）、新設
+`audit_hmx_ns1_source_semantics.py` 8 PASS（6 call operand を照合、
+3 diag wlo=zero、b3_add に ident なし、read_pair の ident は残存）、
+host16 PASS、counter27 PASS、disasm13 PASS、preflight PASS
+（6 51；旧 50/49/48 は exit90）、verify Fast PASS。
+skel1,146,872B `b07c68162feeec97f057b678038ce3b8c61f67d145ec880ddd6e4c07ce04ac1e`、
+host3,206,400B `8d43153130ad5e3127fe24b97ea008a6db99d1d425cb54cd7d0fee31a1f70913`。
+stub不変。
+
+記録: `docs/evidence/ns1-body-0x0C2A6010/REV2_F1_FIX.md`。
+**Vibe Phase B rev2 再検証待ち。PASS repo記録まで装置接触禁止。**

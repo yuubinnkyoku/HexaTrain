@@ -69,7 +69,7 @@ static void fill_meta(unsigned build) {
 }
 
 int main(void) {
-  const unsigned build = 0x0C2A600Fu;
+  const unsigned build = 0x0C2A6010u;
   hmx_ns1_contract_t c;
   int t[HMX_NS1_METADATA_LEN];
   int b = HMX_NS1_META_COUNT_BASE;
@@ -100,7 +100,7 @@ int main(void) {
   MUT(HMX_NS1_META_ITERS, 4, "reject_iters");
   MUT(HMX_NS1_META_SELECTOR,
       (int)hmx_c2_pack_selector(HMX_NS1_MODE, 7), "reject_q7");
-  MUT(HMX_NS1_META_BUILD_ID, 0x0C2A600Eu, "reject_build_id");
+  MUT(HMX_NS1_META_BUILD_ID, 0x0C2A600Fu, "reject_old_build_id");
 #undef MUT
   printf("ns1_host_selftest_checks=%d fail=%d\n", checks, fails);
   if (fails) { printf("ns1_host_selftest=FAIL\n"); return 1; }

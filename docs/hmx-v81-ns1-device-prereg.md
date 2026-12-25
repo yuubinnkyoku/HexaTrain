@@ -1,5 +1,9 @@
 # NS-1 — Newton–Schulz NS5 precision probe on B3/R2 (Mode 51)
 
+> **Superseded by [rev 2](hmx-v81-ns1-device-prereg-rev2.md).** Rev 1
+> `3bbc985` was blocked by Vibe Phase B finding F1 (constant-diagonal
+> `wlo=ident`); no device run was performed.
+
 Status: **Phase A registration; executable only after Phase B PASS is
 recorded.** Date 2026-12-24 JST. Branch
 `codex/hmx-ns1-20261224` from `71755e3`. **No device contact.**

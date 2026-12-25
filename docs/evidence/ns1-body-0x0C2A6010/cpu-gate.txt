@@ -1,0 +1,19 @@
+ns1_cpu_checks=12 fail=0
+ns1_cpu_oracle_maxabs_p=0 b=0
+ns1_cpu_pred_p=0.000206358034511,0.000358047062744,0.00117712483247,0.00178046656175,0.00241595951224
+ns1_cpu_pred_b=2.45001988465e-07,3.14134995447e-07,6.46819531465e-07,8.52994189366e-07,1.15723062996e-06
+ns1_cpu_pred_b_ftz=0.000284249387279,0.000338075108595,0.000561397671889,0.000697030124115,0.000876393948787
+ns1_cpu_f1_aswritten_relL2=0.328258318642,2.13968471387,7000.14813923,nan,nan
+ns1_cpu_xlo_zero=6,3,4,4,1
+ns1_cpu_xlo_subnormal=1009,938,953,947,972
+ns1_cpu_negative_b_flip_relL2_5=nan
+ns1_cpu=PASS
+ns1_cpu_test=PASS
+ns1_source_semantics_audit_checks=8 fail=0
+ns1_source_semantics_audit=PASS
+ns1_diagonal_b3_wlo=zero (F1 fixed)
+ns1_source_semantics_audit=PASS
+ns1_host_selftest_checks=16 fail=0
+ns1_host_selftest=PASS
+ns1_host_selftest=PASS (contract and result-range checks)
+ns1_cpu=PASS

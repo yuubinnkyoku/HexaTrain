@@ -1,0 +1,10 @@
+ns1_counter_per_arm plain: {'mx': 20, 'mma': 30, 'cvt': 40, 'store': 40, 'reconloops': 20, 'reconvec': 320, 'sync': 100}
+ns1_counter_per_arm b3: {'mx': 20, 'mma': 110, 'mma_b3': 90, 'mma_plain': 20, 'cvt': 80, 'store': 80, 'reconloops': 40, 'reconvec': 640, 'sync': 300, 'pro': 150, 'provec': 2400, 'mid': 90, 'midvec': 1440}
+ns1_counter_total mma=140 cvt=120 store=120 sync=400 mx=40 recon=60/960 pro=150/2400 mid=90/1440 mma_plain=50 mma_b3=90 total_sync=402
+ns1_counter_audit_checks=27 fail=0
+ns1_counter_audit=PASS
+ns1_source_semantics_audit_checks=8 fail=0
+ns1_source_semantics_audit=PASS
+ns1_diagonal_b3_wlo=zero (F1 fixed)
+ns1_disasm_audit_checks=13 fail=0
+ns1_disasm_audit=PASS

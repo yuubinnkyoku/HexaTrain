@@ -1,0 +1,3 @@
+ns1_source_semantics_audit_checks=8 fail=0
+ns1_source_semantics_audit=PASS
+ns1_diagonal_b3_wlo=zero (F1 fixed)

@@ -1,0 +1,15 @@
+negative_control_1=ns1-b-sign-flip
+mechanism=plain-arm CPU model with coefficient b replaced by -b, same frozen start bits, oracle and proposed band.
+cpu_test_check=negative_control_b_sign_flip_rejected PASS
+observed_pred_rel_p5=nan
+band_verdict=REJECTED (non-finite / outside frozen band)
+verdict=PASS: independent negative control detected fail-closed
+
+negative_control_2=F1-rev1-as-written
+mechanism=B3 diagonal constant calls with wlo=ident on rev1 handler, modeled exactly.
+cpu_test_check=f1_aswritten_k1_matches_phaseb / f1_aswritten_out_of_band / f1_aswritten_overflow_nan PASS
+observed_rel_b_k1..k5=0.328258318642, 2.13968471387, 7000.14813923, nan, nan
+band_verdict=REJECTED (k1 ~4.5e5x k1 upper)
+verdict=PASS: the Phase B F1 finding is reproduced and the fixed source semantics audit rejects ident wlo
+
+selftest_contract_mutations=10 rejected (schema,sync,counts,rs_pair,address_gate,guard,iters,q,build_id)

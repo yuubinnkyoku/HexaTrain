@@ -4592,3 +4592,13 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   CPU9/host16/counter/disasm/preflight/verify Fast PASS。f32 direct store
   はPRM静査で不可。装置未接触。
   [ns1-body-0x0C2A600F/README.md](evidence/ns1-body-0x0C2A600F/README.md)。
+
+
+- **ns-1 rev2（Phase B F1 修正）2026-12-26。** Vibe が rev1 3bbc985 の
+  F1（定数対角 b3_add の wlo=ident → 余分な G_h/G2_h/X_h）を指摘。
+  zero配列を wlo に使い3 callを修正、CPU model/band/fixtureは不変。
+  schema0C2A5013/stamp0C2A6010/gate hexatrain-ns1-rev2へ再登録。
+  source-semantics audit 追加、CPU12・host16・counters・disasm・preflight・
+  verify Fast PASS。F1 as-written relL2 k1=0.328と再現確認。装置未接触。
+  [ns1-body-0x0C2A6010/README.md](evidence/ns1-body-0x0C2A6010/README.md)、
+  [REV2_F1_FIX.md](evidence/ns1-body-0x0C2A6010/REV2_F1_FIX.md)。

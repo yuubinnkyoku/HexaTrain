@@ -1,0 +1,25 @@
+warning: in the working copy of 'docs/hmx-v81-ns1-device-prereg.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/research-priorities.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'host_tests/hmx_acc_residual_rpc/hmx_mode51_ns.h', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'host_tests/hmx_acc_residual_rpc/hmx_ns1_contract.h', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'host_tests/hmx_acc_residual_rpc/hmx_ns1_cpu_test.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'host_tests/hmx_acc_residual_rpc/probe_ns1_host_selftest.c', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/gen_hmx_ns1_fixture.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/run_hmx_ns1_cpu.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/run_ns1_body.sh', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/cpp/tiny_language_model_cpu.cpp', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/notes.md', LF will be replaced by CRLF the next time Git touches it
+error: unknown warning option '-Wno-unused-command-line-argument -rtlib=compiler-rt'; did you mean '-Wno-unused-command-line-argument'? [-Werror,-Wunknown-warning-option]
+1 error generated.
+error: unknown warning option '-Wno-unused-command-line-argument -rtlib=compiler-rt'; did you mean '-Wno-unused-command-line-argument'? [-Werror,-Wunknown-warning-option]
+1 error generated.
+error: unknown warning option '-Wno-unused-command-line-argument -rtlib=compiler-rt'; did you mean '-Wno-unused-command-line-argument'? [-Werror,-Wunknown-warning-option]
+1 error generated.
+error: unknown warning option '-Wno-unused-command-line-argument -rtlib=compiler-rt'; did you mean '-Wno-unused-command-line-argument'? [-Werror,-Wunknown-warning-option]
+1 error generated.
+
+===== verify.ps1 -Profile Fast =====
+verify-local-fast            PASS    245.9s  everyday gate ok (see verify_local summary above)
+total 245.9s  PASS=1 FAIL=0 SKIP=0
+VERIFY_EXIT=0

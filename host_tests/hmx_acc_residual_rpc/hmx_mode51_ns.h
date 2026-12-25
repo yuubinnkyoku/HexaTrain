@@ -27,6 +27,9 @@ static uint16_t hmx_ns1_bh[1024], hmx_ns1_bl[1024];
 static uint16_t hmx_ns1_xh_new[1024], hmx_ns1_xl_new[1024];
 static uint16_t hmx_ns1_neg[1024];
 static uint16_t hmx_ns1_ident[1024];
+/* Low operand for a constant diagonal W: the coefficient is exact f16,
+   so the B3 term ahi*Wlo must be zero (not ident). */
+static uint16_t hmx_ns1_zero[1024];
 static uint16_t hmx_ns1_da[1024], hmx_ns1_db[1024], hmx_ns1_dc[1024];
 static int hmx_ns1_scratch[3 * 1024];
 
@@ -258,6 +261,7 @@ static int run_mode51_ns(uint8_t *base, int *results, int *metadata) {
 
   for (i = 0; i < 1024; ++i) {
     hmx_ns1_ident[i] = 0;
+    hmx_ns1_zero[i] = 0;
     hmx_ns1_da[i] = 0; hmx_ns1_db[i] = 0; hmx_ns1_dc[i] = 0;
   }
   for (i = 0; i < 32; ++i) {
@@ -309,14 +313,14 @@ static int run_mode51_ns(uint8_t *base, int *results, int *metadata) {
                       hmx_ns1_g2h, hmx_ns1_g2l, &c);
     hmx_ns1_clear_acc(&c);
     hmx_ns1_b3_add(act, wgt, hmx_ns1_gh, hmx_ns1_gl,
-                   hmx_ns1_db, hmx_ns1_ident, &c);
+                   hmx_ns1_db, hmx_ns1_zero, &c);
     hmx_ns1_b3_add(act, wgt, hmx_ns1_g2h, hmx_ns1_g2l,
-                   hmx_ns1_dc, hmx_ns1_ident, &c);
+                   hmx_ns1_dc, hmx_ns1_zero, &c);
     hmx_ns1_read_pair(act, wgt, out_pos, out_neg, out_recon,
                       hmx_ns1_bh, hmx_ns1_bl, &c);
     hmx_ns1_clear_acc(&c);
     hmx_ns1_b3_add(act, wgt, hmx_ns1_xh, hmx_ns1_xl,
-                   hmx_ns1_da, hmx_ns1_ident, &c);
+                   hmx_ns1_da, hmx_ns1_zero, &c);
     hmx_ns1_b3_add(act, wgt, hmx_ns1_xh, hmx_ns1_xl,
                    hmx_ns1_bh, hmx_ns1_bl, &c);
     hmx_ns1_read_pair(act, wgt, out_pos, out_neg, out_recon,

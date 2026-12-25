@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 yuubinnkyoku
 //
-// NS-1: Newton-Schulz (NS5) precision probe on B3/R2 (Mode 51).
-// schema 0x0C2A5012, stamp 0x0C2A600F.
+// NS-1: Newton-Schulz (NS5) precision probe on B3/R2 (Mode 51), rev 2.
+// schema 0x0C2A5013, stamp 0x0C2A6010.
 
 #ifndef HEXATRAIN_HMX_NS1_CONTRACT_H
 #define HEXATRAIN_HMX_NS1_CONTRACT_H
@@ -15,7 +15,7 @@
 #define HMX_NS1_Q 6
 #define HMX_NS1_Q_FIRST 6
 #define HMX_NS1_Q_LAST 6
-#define HMX_NS1_SCHEMA 0x0C2A5012u
+#define HMX_NS1_SCHEMA 0x0C2A5013u
 #define HMX_NS1_TRIALS 1
 #define HMX_NS1_CELLS 1024
 #define HMX_NS1_ITERS 5

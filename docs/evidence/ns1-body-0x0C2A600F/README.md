@@ -1,5 +1,8 @@
 # ns1-body-0x0C2A600F — Newton–Schulz NS5 precision probe (Phase A)
 
+> **Superseded by [rev 2](../ns1-body-0x0C2A6010/README.md).** Rev 1
+> `3bbc985` was blocked by Vibe Phase B finding F1 before device run.
+
 Status (2026-12-24 JST): **Phase A registration; no device contact.**
 Binding prereg:
 [docs/hmx-v81-ns1-device-prereg.md](../../hmx-v81-ns1-device-prereg.md);

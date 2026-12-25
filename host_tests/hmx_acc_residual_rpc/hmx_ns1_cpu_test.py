@@ -153,6 +153,26 @@ def main():
     ck(np.allclose(pbf, pred_bf, rtol=1e-12, atol=1e-15),
        "b3_ftz_prediction")
 
+    # F1 regression (Phase B finding): the rev1 handler passed ident as wlo
+    # for the three constant-diagonal b3_add calls, adding +G_h, +G2_h and
+    # +X_h. Reproduce the deterministic as-written trajectory and confirm
+    # it is far outside the accepted band.
+    with np.errstate(over="ignore", invalid="ignore"):
+        fh, fl = H0, L0; pf1 = []
+        for k in range(5):
+            Gv = mm3(fh.T, fl.T, fh, fl); gh, gl = pair(Gv)
+            G2v = mm3(gh, gl, gh, gl); g2h, g2l = pair(G2v)
+            Bv = b * (gh + gl) + c * (g2h + g2l) + gh + g2h
+            bnewh, bnewl = pair(Bv)
+            Xv = a * (fh + fl) + mm3(fh, fl, bnewh, bnewl) + fh
+            fh, fl = pair(Xv)
+            pf1.append(rel(fh + fl, ob_arr[k]))
+    ck(abs(pf1[0] - 0.3282583186416449) < 1e-12,
+       "f1_aswritten_k1_matches_phaseb")
+    ck(not (pred_b[0] / 3.0 <= pf1[0] <= pred_b[0] * 3.0),
+       "f1_aswritten_out_of_band")
+    ck(np.isnan(pf1[3]) and np.isnan(pf1[4]), "f1_aswritten_overflow_nan")
+
     # Negative control: sign-flip b in the plain model; the frozen band
     # must reject it.
     with np.errstate(over="ignore", invalid="ignore"):
@@ -184,6 +204,8 @@ def main():
     print("ns1_cpu_pred_p=" + ",".join("%.12g" % x for x in pp))
     print("ns1_cpu_pred_b=" + ",".join("%.12g" % x for x in pb))
     print("ns1_cpu_pred_b_ftz=" + ",".join("%.12g" % x for x in pbf))
+    print("ns1_cpu_f1_aswritten_relL2=" +
+          ",".join("%.12g" % x for x in pf1))
     print("ns1_cpu_xlo_zero=" + ",".join(str(x) for x in zero_counts))
     print("ns1_cpu_xlo_subnormal=" + ",".join(str(x) for x in sub_counts))
     print("ns1_cpu_negative_b_flip_relL2_5=%s" % repr(pbad5))

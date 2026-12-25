@@ -1,14 +1,14 @@
 #!/bin/bash
-# B3+R2 ns-1 Newton-Schulz NS5 precision probe (Mode 51, 32x32) — stamp 0x0C2A600F.
+# B3+R2 ns-1 Newton-Schulz NS5 precision probe (Mode 51, 32x32, rev 2) — stamp 0x0C2A6010.
 #
-# Binding pre-registration: docs/hmx-v81-ns1-device-prereg.md.
+# Binding pre-registration: docs/hmx-v81-ns1-device-prereg-rev2.md (rev2).
 # One gate acquisition, one session, one identity call, ONE body run, retry 0.
 # All adb calls use -s "$EP". The gate is started with NPU_ADB_SERIAL (the
 # §3a endpoint-selection convention); no adb call is made outside the gate.
 #
 # Invocation (after Phase B PASS and with standing approval in force):
 #
-#   bash scripts/run_ns1_body.sh > docs/evidence/ns1-body-0x0C2A600F/session.txt 2>&1
+#   bash scripts/run_ns1_body.sh > docs/evidence/ns1-body-0x0C2A6010/session.txt 2>&1
 #
 # Revision 1: the script first performs the mechanical argument self-check
 # WITHOUT acquiring the gate.  Only on PASS does it call gate.sh (project
@@ -22,17 +22,17 @@ export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WT="$(cd "$SCRIPT_DIR/.." && pwd -W 2>/dev/null || pwd)"
-STAMP="0x0C2A600F"
-SKEL="$WT/build/d8skel/ns1-body-r1.so"
+STAMP="0x0C2A6010"
+SKEL="$WT/build/d8skel/ns1-body-r2.so"
 HOSTEXE="$WT/build/n1host/hexatrain_hmx_acc_residual_test"
 STUB="$WT/build/n1host/libhexatrain_hmx_acc_residual.so"
-EXPECT_SHA="9cae63d73b2c17de460ee2d516a0c989637e5dce62d288b5c2460d97643ef39f"
-EXPECT_HOST_SHA="202ad67b522f118bd13be5f3b7592928f272522fb70c57f4e8b17411283a6dd5"
+EXPECT_SHA="b07c68162feeec97f057b678038ce3b8c61f67d145ec880ddd6e4c07ce04ac1e"
+EXPECT_HOST_SHA="8d43153130ad5e3127fe24b97ea008a6db99d1d425cb54cd7d0fee31a1f70913"
 EXPECT_STUB_SHA="045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1"
 EVID="$WT/docs/evidence/ns1-body-$STAMP"
-DEVDIR="/data/local/tmp/ns1"
+DEVDIR="/data/local/tmp/ns1rev2"
 DEV_EVID="$DEVDIR/evidence/ns1-body-$STAMP"
-PROJECT="hexatrain-ns1"
+PROJECT="hexatrain-ns1-rev2"
 TARGET_SERIAL="${NPU_ADB_SERIAL:-}"
 
 # Revision 1 pre-gate self-check (N1/full-tile argument checks retained).
