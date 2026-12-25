@@ -7,6 +7,10 @@ blocking finding F1. Binding prereg:
 contract:
 [docs/hmx-v81-ns1-device-evidence-contract-rev2.md](../../hmx-v81-ns1-device-evidence-contract-rev2.md).
 
+**Phase B rev2: PASS** (Vibe independent verification, 2026-12-26,
+Knowledge §119; see [PREVALIDATION.md](PREVALIDATION.md)). Device run
+authorized.
+
 Mode **51**, q6, **schema `0x0C2A5013` / stamp `0x0C2A6010`**, branch
 `codex/hmx-ns1-20261224` from `71755e3`; rev1 `3bbc985`. Gate project
 `hexatrain-ns1-rev2`. Pre-run `B3_R2_NS_PRECISION_UNPROVEN`.

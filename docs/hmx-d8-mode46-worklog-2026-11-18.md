@@ -8656,3 +8656,20 @@ stub不変。
 
 記録: `docs/evidence/ns1-body-0x0C2A6010/REV2_F1_FIX.md`。
 **Vibe Phase B rev2 再検証待ち。PASS repo記録まで装置接触禁止。**
+
+
+## §137 ns-1 rev2 Phase B PASS（2026-12-26 JST）
+
+Vibe が rev2 `53c3603` を独立検証し **Phase B rev2 PASS / run 許可**
+（Knowledge §119）。F1 修正差分は最小（zero宣言・初期化・3か所の
+wlo ident→zeroのみ、read_pair ident/arm P不変、b3_add 6 call）。
+fixture/予測/low census/負の対照/F1 as-written↔rev2 model、
+skel/host/stub hash、監査実質性、counts、preflight、Fast すべて再確認。
+F1 as-written は `0.328258318642,2.13968471387,7000.14813923,nan,nan`、
+rev2 zero-wlo は意図式 model と完全一致。最終bandは rev1 と同一。
+Vibe scratch の b64 transcription damage は digest anchor 権威で
+non-finding、rev2 へ影響なし。記録 `PREVALIDATION.md`。
+
+これで **Phase B PASS 記録済み**、登録予算（1build/1gate/1session/
+1identity/1body/0retry, gate hexatrain-ns1-rev2, min-mem1, timeoutなし）
+で1回だけ body run 可。Phase D は `scripts/run_ns1_body.sh`、Phase E は Vibe。

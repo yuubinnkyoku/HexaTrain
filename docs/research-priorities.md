@@ -4602,3 +4602,11 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   verify Fast PASS。F1 as-written relL2 k1=0.328と再現確認。装置未接触。
   [ns1-body-0x0C2A6010/README.md](evidence/ns1-body-0x0C2A6010/README.md)、
   [REV2_F1_FIX.md](evidence/ns1-body-0x0C2A6010/REV2_F1_FIX.md)。
+
+
+- **ns-1 rev2 Phase B PASS（2026-12-26、Vibe、Knowledge §119）。**
+  rev2 53c3603 の F1 zero-wlo 修正・fixture/oracle/予測・監査・hash・
+  counts・preflight を独立再確認。F1 as-written は band 外を再現、rev2
+  as-written は意図式と完全一致。最終 band は rev1 と同一。
+  run 許可済み（1build/1gate/1session/1identity/1body/0retry）。
+  [PREVALIDATION.md](evidence/ns1-body-0x0C2A6010/PREVALIDATION.md)。
