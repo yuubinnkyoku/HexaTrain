@@ -8698,3 +8698,28 @@ B k1..5 = 2.56676106901e-7, 3.57692304611e-7, 9.14023911319e-7,
 
 記録: `docs/evidence/ns1-body-0x0C2A6010/PHASE_D_RESULT.md` /
 `session.txt` / `body-slots.csv` / `body-meta.csv`。
+
+
+## §139 ns-1 rev2 Phase E PASS・ns-1 クローズ（2026-12-26 JST）
+
+Vibe が GitHub `7b31ce2` の evidence を独立再検証（Knowledge §120、
+TS完結・手写し転写ゼロ・SHA-256アンカー、f16自前実装selftest）。
+Phase E **PASS — `B3_R2_NS_PRECISION_WITHIN_PREREG_BAND`**。lineage は
+PASS記録 5bcd926 17:13:36Z → run 17:14:24Z の48秒、単一run、
+NS1_BODY_SESSION_COMPLETE1回、STOP_STATUS=0。
+
+独立 relL2 k1..5: P = 2.0635803451e-4, 3.5804706274e-4,
+1.1758338520e-3, 1.7777257188e-3, 2.4900052121e-3; B =
+2.5667610690e-7, 3.5769230462e-7, 9.1402391126e-7,
+1.1938060370e-6, 1.7015592479e-6 (DSH reportと一致)。
+P全k band内・P5<0.026、B全k normal branch内(ratio1.05–1.47)・FTZ不成立
+→ observed branch=1。observed lo census [5/1010,3/938,3/955,3/949,4/969]。
+metadata128語/guard/FNV/restore/countsすべて独立検証PASS。raw digest
+4点一致、endpoint伏字4点の差はVibeが照合、stdout15360 intsは
+body-slotsと0 mismatch。fixture又はlineage違反なし。
+
+成立した科学的回答: NS5 iteration on B3/R2 (three-term hi/lo pair
+matmul on HMX) の relL2 ≈1.7e-6 を実機確認。QNN graph failure 5.2e-2
+の約3e4倍良好、HVX FP32 4.4e-8には及ばず。ACC内部丸めは3× slack内。
+Phase E 事後記録は POSTVALIDATION.md。**ns-1 は A→B→D→E 全工程クローズ。
+装置追加接触なし。次実験は所有者指示待ち。**

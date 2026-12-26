@@ -1,5 +1,8 @@
 # NS-1 device evidence contract — Mode 51, rev 2
 
+> **Final state (2026-12-26): Phase E PASS — ns-1 rev2 closed.**
+> See `docs/evidence/ns1-body-0x0C2A6010/POSTVALIDATION.md`.
+
 Companion to [hmx-v81-ns1-device-prereg-rev2.md](hmx-v81-ns1-device-prereg-rev2.md).
 Phase A rev 2, 2026-12-26 JST. No device output yet. Supersedes the
 rev1 contract of 2026-12-24 after the F1 operand fix.

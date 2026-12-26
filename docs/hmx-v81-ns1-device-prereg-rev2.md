@@ -1,9 +1,16 @@
 # NS-1 — Newton–Schulz NS5 precision probe on B3/R2 (Mode 51), rev 2
 
+> **Final state (2026-12-26): ns-1 rev2 CLOSED — Phase E PASS.**
+> Phase B rev2 PASS (`5bcd926`), Phase D run (commit recorded
+> `7b31ce2`), Phase E PASS (Knowledge §120). See
+> `docs/evidence/ns1-body-0x0C2A6010/POSTVALIDATION.md`. The text below
+> is the frozen pre-run registration.
+
 Status: **Phase A registration rev 2; executable only after Phase B PASS is
 recorded.** Date 2026-12-26 JST (rev 1: 2026-12-24). Branch
 `codex/hmx-ns1-20261224` from `71755e3`; rev 1 `3bbc985`; rev 2
-supersedes it after the Phase B F1 FAIL finding (see §7). **No device contact.**
+supersedes it after the Phase B F1 FAIL finding (see §7). **No device contact
+at registration.**
 Mode **51**, q=6, **schema `0x0C2A5013` / stamp `0x0C2A6010`**.
 Pre-run label **`B3_R2_NS_PRECISION_UNPROVEN`**.
 

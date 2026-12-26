@@ -4618,3 +4618,12 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   guards/restore/build_id/identity/digest 全PASS、STOP_STATUS=0。
   Phase E Vibe 独立再計算待ち。
   [PHASE_D_RESULT.md](evidence/ns1-body-0x0C2A6010/PHASE_D_RESULT.md)。
+
+
+- **ns-1 rev2 Phase E PASS・クローズ（2026-12-26、Vibe、Knowledge §120）。**
+  独立 relL2 は P5=2.490005e-3, B5=1.701559e-6 で全 k band 内、
+  observed B branch=1 (subnormal-preserving)。metadata/counts/guard/
+  restore/lineage/redaction accounting 全 PASS。NS5 on B3/R2 は
+  relL2≈1.7e-6（QNN失敗5.2e-2の約3e4倍良好、HVX FP32 4.4e-8には及ばず）。
+  [POSTVALIDATION.md](evidence/ns1-body-0x0C2A6010/POSTVALIDATION.md)。
+  ns-1 A→B→D→E クローズ、次実験は所有者指示待ち。

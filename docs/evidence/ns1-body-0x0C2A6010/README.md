@@ -1,6 +1,6 @@
 # ns1-body-0x0C2A6010 — Newton–Schulz NS5 precision probe (Phase A rev2)
 
-Status (2026-12-26 JST): **Phase A registration rev 2; no device contact.**
+Status (2026-12-26 JST): **ns-1 rev2 CLOSED — Phase E PASS.**
 Supersedes rev1 `docs/evidence/ns1-body-0x0C2A600F/` after Vibe's Phase B
 blocking finding F1. Binding prereg:
 [docs/hmx-v81-ns1-device-prereg-rev2.md](../../hmx-v81-ns1-device-prereg-rev2.md);
@@ -14,7 +14,8 @@ authorized.
 **Phase D rev2: complete, one body run, no retry.** Host terminal label
 **`B3_R2_NS_PRECISION_WITHIN_PREREG_BAND`**; observed B branch=1.
 See [PHASE_D_RESULT.md](PHASE_D_RESULT.md) and `session.txt`.
-Phase E (Vibe) pending.
+**Phase E rev2: PASS** (Vibe independent post-validation, Knowledge
+§120; see [POSTVALIDATION.md](POSTVALIDATION.md)). ns-1 is closed.
 
 Mode **51**, q6, **schema `0x0C2A5013` / stamp `0x0C2A6010`**, branch
 `codex/hmx-ns1-20261224` from `71755e3`; rev1 `3bbc985`. Gate project
