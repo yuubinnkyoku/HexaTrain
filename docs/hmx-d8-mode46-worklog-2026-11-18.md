@@ -8723,3 +8723,56 @@ matmul on HMX) の relL2 ≈1.7e-6 を実機確認。QNN graph failure 5.2e-2
 の約3e4倍良好、HVX FP32 4.4e-8には及ばず。ACC内部丸めは3× slack内。
 Phase E 事後記録は POSTVALIDATION.md。**ns-1 は A→B→D→E 全工程クローズ。
 装置追加接触なし。次実験は所有者指示待ち。**
+
+
+## §140 ts-1 Phase A 登録（2026-12-28 JST）
+
+Vibe指示書「ts-1（学習ステッププローブ on B3/R2）」の Phase A を実装・登録。
+Branch `codex/hmx-ts1-20261228`（0af5d58 から）、Mode52 q6、schema
+`0x0C2A5014`、stamp `0x0C2A6011`。装置接触ゼロ。pre-run label
+`B3_R2_TRAINSTEP_UNPROVEN`。Phase B PASS 記録まで run 禁止。
+
+Fixture seed `0x7311E3C0117E5EED`、W0/A2/NCA の単一(pair hiと同一)・
+hi/lo の6配列（digest: w0p cd914728…ac1e, w0l a1b57e35…7020,
+a2p dbf43f6e…97bf, a2l b4ab2b90…4a0e, ncap f0b9dffd…f291,
+ncal d6a0622d…e191）。24ステップ × (P, Bhi, Blo) = 73,728 ints。
+arm順: P 24ステップ→B 24ステップ。W/bufはVTCMループキャリー、ACCは
+ステップ間持ち越しなし、buf0=0、W0=fixture。1ステップは
+`buf=βbuf+W A2+NCA; O=NS5(buf); W=W−lr O` で、NS5はns-1 rev2の
+5反復coreを再利用。diagonal b3_add 6種（β,1.0,−lr,a,b,c）は全て
+wlo=zeroを機械検査（F1相当のwlo=ident変異をauditがDETECTED）。
+HMX portは A·W^T なので `I·NCA` は NCA^T をweightへ渡す（NCAは
+非対称。A2はf16部も対称）。
+
+凍結予測 endpoints: P t1=2.280308e-4/t24=1.630806e-3; B normal
+t1=8.693196e-7/t24=9.556245e-6; B FTZ（修正後）
+t1=3.091315e-4/t24=1.793771e-3; f32=4.993709e-8→4.213033e-7
+（固定k昇順reduction、reportのみ）。Vibe初版FTZ値
+3.572721e-4/2.919664e-3はfixture low flushがNCAだけという内部不整合
+だった。Vibeが「DSHのns1同型モデルが正しい」と確認し、定義・frozen値
+を訂正。DSH実装は初期lo全flush＋全pair splitのloのみflush（hi保存）。
+bandは全24ステップ両arm [pred/3,3pred]、Bは全24 normal か全24 FTZ
+（分離187.7×）の一方を完全に、P final<0.05。PASS label
+`B3_R2_TRAINSTEP_WITHIN_PREREG_BAND`。contract/fail closed, retry0。
+
+Counts独立列挙: P/step mma35 cvt44 store44 sync114 mx22 recon22/352
+plain35 b30; B/step mma127 cvt88 store88 sync342 mx22 recon44/704
+pro175/2800 mid105/1680 plain22 b3105。24-step総計 mma3888 cvt3168
+store3168 sync10944 mx1056 recon1584/25344 pro4200/67200 mid2520/40320
+plain1368 b32520, total_sync10946(init2)。metadata1024語: 64..76 P累積、
+80..92 B累積、96..479 P/step 16語、480..863 B/step 16語。per-stepも
+全24をcontractが照合。
+
+検証: CPU test 73 PASS（fixture6hash, oracle, P/B/FTZ/f32全24、
+negative lr flip t24=3.28852 band拒否, A2対称/NCA転置等）; counter
+audit 38 PASS; source semantics 15 PASS + F1 mutation DETECTED;
+host selftest20 PASS; disasm audit13 PASS（run_mode52_ts, inlined
+loopの静的call site12 clear/11 plain/11 b3/6+6 reads, helper保持）;
+runner preflight PASS（6 52）。build skel 1,168,216B sha
+b769c195…3f5b; host 3,606,304B sha 0c2bb9b8…3c95; stub不変。
+Negative control lr sign flipはP final 3.28852でREJECT。
+
+証拠: docs/evidence/ts1-body-0x0C2A6011/{README.md,PHASE_A_RESULT.md,
+fixture-digests.csv,pred-table.csv,low-census.csv}。prereg/contractは
+docs/hmx-v81-ts1-device-prereg.md / -device-evidence-contract.md。
+**Phase B (Vibe独立検証) 待ち。装置追加接触なし。**

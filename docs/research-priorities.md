@@ -4627,3 +4627,14 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   relL2≈1.7e-6（QNN失敗5.2e-2の約3e4倍良好、HVX FP32 4.4e-8には及ばず）。
   [POSTVALIDATION.md](evidence/ns1-body-0x0C2A6010/POSTVALIDATION.md)。
   ns-1 A→B→D→E クローズ、次実験は所有者指示待ち。
+
+
+- **ts-1 Phase A 登録（2026-12-28、owner指示「学習への組み込み」段階④-2）。**
+  24-step closed-loop training-step probe on B3/R2。Fixtures W0/A2/NCA 6
+  hashes一致、P/B normal/B FTZ/f32全24ステップ予測一致、counts/source
+  audit/disasm/CPU/host selftest/runner preflight PASS。Mode52 q6、
+  schema0x0C2A5014/stamp0x0C2A6011、branch `codex/hmx-ts1-20261228`、
+  gate `hexatrain-ts1`、budget1build/1gate/1session/1identity/1body/0retry。
+  Phase B Vibe独立検証待ち、装置接触ゼロ。
+  [prereg](hmx-v81-ts1-device-prereg.md) /
+  [PHASE_A_RESULT.md](evidence/ts1-body-0x0C2A6011/PHASE_A_RESULT.md)。
