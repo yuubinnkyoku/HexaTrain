@@ -8792,3 +8792,36 @@ PREVALIDATION.mdに記録した。**1回だけrun許可**: 1build/1gate/1session
 1identity/1body/0retry、gate hexatrain-ts1 --min-mem1、runner
 `scripts/run_ts1_body.sh`。contract FAILはfail-closed・数値解釈なし・
 retry0。run後のPhase EはVibe独立再計算待ち。
+
+
+## §142 ts-1 Phase D run — contract FAIL（sentinel collision）・no retry（2026-12-28 JST）
+
+Phase B PASS commit `8b70e94` を push 後、登録runnerを実行。最初の2回は
+gate lock取得後にgateの端末到達不能チェック（GATE_MEM_LOW、60秒）で
+abortし、session未開始・identity/bodyなし。前回の NPU_ADB_SERIAL が
+到達不能だったのが原因。環境変数を外したら単一online endpointを選び
+gate取得、start18:41:52Z/end18:42:42Z の1 session、body1回のみ。no retry。
+abortは session-gate-abort1/2.txt に保存。
+
+**公式terminal: `B3_R2_TRAINSTEP_CONTRACT_FAILED`**。ts1_contract=FAIL
+first_bad=sentinel、sentinel_hits=2、failure=6(HMX_RS_FAIL_COUNTS)、
+TS1_BODY_RUN rc=8、STOP_STATUS=1。ts1_rpc_status0/capture1/results_ok1。
+identity/build_id/digest PASS、guards3/3 untouched1 echo=0x5a5a5a5a
+address_gate0x1f、restore FNV pre=post=wgt=0x871B4A45 match1、
+total_sync10946 init2 iters=completed=gate=24。全countsブロックは
+frozen期待値と一致、unused metadata zero。contractがsentinelで
+short-circuitしたためhostのbandは未評価（band summaryの
+all_p_band_ok=1等は初期値で、band結果ではない）。数値解釈なし。
+
+sentinelはresult slot18408(P t18 row31 col8)と22351(P t22 row26
+col15)、どちらも0xA5A5の正当なf16結果。result充填loopは全1024セルを
+無条件に書く。DSHモデルP値の同セルは0xa5a0/0xa5acで5/11 ULP差、
+観測driftとも整合し、true collisionの支持。凍結contractは変更せず
+再実行もしない。
+
+非gateの事後診断（公式判定ではない）: 全24 P band内・final
+0.00180640306<0.05、B全24 normal band内（t24=9.70795214e-6）、
+B FTZ band外、診断上のbranch1。この数値はcontract FAILを覆さない。
+PHASE_D_RESULT.mdに詳述。endpoint/local pathはcommit前に伏字、
+body-digests.csvでpost-redaction hashを固定。**Phase E（Vibe）待ち。
+装置追加接触なし。**

@@ -1,0 +1,162 @@
+ts1_runner_preflight=PASS
+ts1_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 52
+ts1_runner_preflight_checked_line=189:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 52" > "$F" 2>&1
+ts1_runner_preflight_old_mode_arguments=absent
+[gate] MemAvailable=3GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-ts1 expected=hexatrain-ts1
+TS1_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+online_endpoints=1
+endpoint=<redacted-endpoint> serialno=324753221196 boot_serialno=324753221196 qemu=
+TS1_BODY_DEVICE_OK serialno=324753221196
+=== 1b. host memory pre-flight ===
+mem_available_kb=4237288
+TS1_BODY_MEM_OK
+=== 2. deploy ===
+<worktree>/build/d8skel/ts1-body-r1.so: 1 file pushed, 0 skipped. 2.5 MB/s (1168216 bytes in 0.451s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 3.7 MB/s (8128 bytes in 0.002s)
+<worktree>/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 4.7 MB/s (3606304 bytes in 0.730s)
+=== 3. digest ===
+device_sha256=b769c19536fdc96369d8d2ec83cc3be6acfb2b18517eab407e6eccaf2abb3f5b
+expected_sha256=b769c19536fdc96369d8d2ec83cc3be6acfb2b18517eab407e6eccaf2abb3f5b
+device_host_sha256=0c2bb9b8f0d1e9b89fc6cadaea214d2c8448b02d44aa67b68b593c9643d63c95 expected=0c2bb9b8f0d1e9b89fc6cadaea214d2c8448b02d44aa67b68b593c9643d63c95
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+TS1_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6011 dsp_build_id=0x0c2a6011 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+TS1_BODY_IDENTITY_OK
+=== 5. RS body (q=6, mode=51), one run, no retry ===
+TS1_BODY_RUN rc=8 file=<worktree>/docs/evidence/ts1-body-0x0C2A6011/body-stdout.txt
+TS1_BODY_ts1_rpc_status=0
+TS1_BODY_ts1_capture=1
+TS1_BODY_ts1_contract=FAIL first_bad=sentinel
+TS1_BODY_ts1_schema=0x0c2a5014 expected=0x0c2a5014
+TS1_BODY_ts1_selector mode=52 q_echo=6 iters=24
+TS1_BODY_ts1_guards vtcm=0x3 l2=0x3 untouched=1 sentinel_hits=2
+TS1_BODY_ts1_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+TS1_BODY_ts1_failure=6 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0 results_ok=1
+TS1_BODY_ts1_build_id dsp=0x0c2a6011 dsp2=0x0c2a6011 host_expected=0x0c2a6011
+TS1_BODY_ts1_restore fnv_pre=0x871b4a45 fnv_post=0x871b4a45 wgt=0x871b4a45 match=1 total_sync=10946 init_sync=2
+TS1_BODY_ts1_operand_log 0x46543001,0x46543002,0x46543003 len=3 bias_loads=2 rs_pair=0x10010001 bias_sets=0x00000100
+TS1_BODY_ts1_counts_totals mma=3888 cvt=3168 store=3168 sync=10944 mx=1056 recon=1584/25344 pro=4200/67200 mid=2520/40320 plain=1368 b3=2520
+TS1_BODY_ts1_band arm=P k=1 rel=0 pred=0.000228030783338 low=7.60102611127e-05 high=0.000684092350014 ok=0
+TS1_BODY_ts1_band arm=B k=1 rel=0 pred_norm=8.69319591017e-07 pred_ftz=0.000309131508544 low_norm=2.89773197006e-07 high_norm=2.60795877305e-06 ok_norm=0 low_ftz=0.000103043836181 high_ftz=0.000927394525631 ok_ftz=0
+TS1_BODY_ts1_lowobs k=1 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=2 rel=0 pred=0.00034277609535 low=0.00011425869845 high=0.00102832828605 ok=0
+TS1_BODY_ts1_band arm=B k=2 rel=0 pred_norm=1.30827300044e-06 pred_ftz=0.000394424390126 low_norm=4.36091000147e-07 high_norm=3.92481900132e-06 ok_norm=0 low_ftz=0.000131474796709 high_ftz=0.00118327317038 ok_ftz=0
+TS1_BODY_ts1_lowobs k=2 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=3 rel=0 pred=0.000417396008346 low=0.000139132002782 high=0.00125218802504 ok=0
+TS1_BODY_ts1_band arm=B k=3 rel=0 pred_norm=1.69992168457e-06 pred_ftz=0.00046889294594 low_norm=5.66640561524e-07 high_norm=5.09976505371e-06 ok_norm=0 low_ftz=0.000156297648647 high_ftz=0.00140667883782 ok_ftz=0
+TS1_BODY_ts1_lowobs k=3 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=4 rel=0 pred=0.000491651189724 low=0.000163883729908 high=0.00147495356917 ok=0
+TS1_BODY_ts1_band arm=B k=4 rel=0 pred_norm=2.30210131085e-06 pred_ftz=0.000531482309044 low_norm=7.67367103617e-07 high_norm=6.90630393255e-06 ok_norm=0 low_ftz=0.000177160769681 high_ftz=0.00159444692713 ok_ftz=0
+TS1_BODY_ts1_lowobs k=4 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=5 rel=0 pred=0.000589654741118 low=0.000196551580373 high=0.00176896422336 ok=0
+TS1_BODY_ts1_band arm=B k=5 rel=0 pred_norm=2.61477195259e-06 pred_ftz=0.000618934191463 low_norm=8.71590650862e-07 high_norm=7.84431585776e-06 ok_norm=0 low_ftz=0.000206311397154 high_ftz=0.00185680257439 ok_ftz=0
+TS1_BODY_ts1_lowobs k=5 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=6 rel=0 pred=0.00065028688067 low=0.000216762293557 high=0.00195086064201 ok=0
+TS1_BODY_ts1_band arm=B k=6 rel=0 pred_norm=2.73142754146e-06 pred_ftz=0.000698587465943 low_norm=9.10475847153e-07 high_norm=8.19428262438e-06 ok_norm=0 low_ftz=0.000232862488648 high_ftz=0.00209576239783 ok_ftz=0
+TS1_BODY_ts1_lowobs k=6 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=7 rel=0 pred=0.000720777787191 low=0.000240259262397 high=0.00216233336157 ok=0
+TS1_BODY_ts1_band arm=B k=7 rel=0 pred_norm=2.90447841965e-06 pred_ftz=0.000770386154475 low_norm=9.68159473215e-07 high_norm=8.71343525894e-06 ok_norm=0 low_ftz=0.000256795384825 high_ftz=0.00231115846342 ok_ftz=0
+TS1_BODY_ts1_lowobs k=7 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=8 rel=0 pred=0.000774549103193 low=0.000258183034398 high=0.00232364730958 ok=0
+TS1_BODY_ts1_band arm=B k=8 rel=0 pred_norm=3.09644093872e-06 pred_ftz=0.000827066702155 low_norm=1.03214697957e-06 high_norm=9.28932281617e-06 ok_norm=0 low_ftz=0.000275688900718 high_ftz=0.00248120010647 ok_ftz=0
+TS1_BODY_ts1_lowobs k=8 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=9 rel=0 pred=0.000812110926869 low=0.00027070364229 high=0.00243633278061 ok=0
+TS1_BODY_ts1_band arm=B k=9 rel=0 pred_norm=3.3707355718e-06 pred_ftz=0.000935051455882 low_norm=1.12357852393e-06 high_norm=1.01122067154e-05 ok_norm=0 low_ftz=0.000311683818627 high_ftz=0.00280515436765 ok_ftz=0
+TS1_BODY_ts1_lowobs k=9 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=10 rel=0 pred=0.000891046983608 low=0.000297015661203 high=0.00267314095082 ok=0
+TS1_BODY_ts1_band arm=B k=10 rel=0 pred_norm=3.68091674004e-06 pred_ftz=0.00102139316794 low_norm=1.22697224668e-06 high_norm=1.10427502201e-05 ok_norm=0 low_ftz=0.000340464389314 high_ftz=0.00306417950382 ok_ftz=0
+TS1_BODY_ts1_lowobs k=10 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=11 rel=0 pred=0.000983614853213 low=0.000327871617738 high=0.00295084455964 ok=0
+TS1_BODY_ts1_band arm=B k=11 rel=0 pred_norm=4.31517004257e-06 pred_ftz=0.00105437033907 low_norm=1.43839001419e-06 high_norm=1.29455101277e-05 ok_norm=0 low_ftz=0.000351456779689 high_ftz=0.0031631110172 ok_ftz=0
+TS1_BODY_ts1_lowobs k=11 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=12 rel=0 pred=0.00106686903083 low=0.000355623010278 high=0.0032006070925 ok=0
+TS1_BODY_ts1_band arm=B k=12 rel=0 pred_norm=4.93273349893e-06 pred_ftz=0.00111667082187 low_norm=1.64424449964e-06 high_norm=1.47982004968e-05 ok_norm=0 low_ftz=0.00037222360729 high_ftz=0.00335001246561 ok_ftz=0
+TS1_BODY_ts1_lowobs k=12 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=13 rel=0 pred=0.00112372378344 low=0.000374574594479 high=0.00337117135031 ok=0
+TS1_BODY_ts1_band arm=B k=13 rel=0 pred_norm=5.37008865283e-06 pred_ftz=0.00123590148505 low_norm=1.79002955094e-06 high_norm=1.61102659585e-05 ok_norm=0 low_ftz=0.000411967161683 high_ftz=0.00370770445515 ok_ftz=0
+TS1_BODY_ts1_lowobs k=13 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=14 rel=0 pred=0.0011909037815 low=0.000396967927166 high=0.0035727113445 ok=0
+TS1_BODY_ts1_band arm=B k=14 rel=0 pred_norm=5.61954952113e-06 pred_ftz=0.00128540741156 low_norm=1.87318317371e-06 high_norm=1.68586485634e-05 ok_norm=0 low_ftz=0.000428469137188 high_ftz=0.00385622223469 ok_ftz=0
+TS1_BODY_ts1_lowobs k=14 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=15 rel=0 pred=0.00122863406141 low=0.000409544687135 high=0.00368590218422 ok=0
+TS1_BODY_ts1_band arm=B k=15 rel=0 pred_norm=5.79562626165e-06 pred_ftz=0.00131419548738 low_norm=1.93187542055e-06 high_norm=1.73868787849e-05 ok_norm=0 low_ftz=0.000438065162458 high_ftz=0.00394258646213 ok_ftz=0
+TS1_BODY_ts1_lowobs k=15 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=16 rel=0 pred=0.00127168462085 low=0.000423894873617 high=0.00381505386255 ok=0
+TS1_BODY_ts1_band arm=B k=16 rel=0 pred_norm=6.25664050721e-06 pred_ftz=0.0013902634289 low_norm=2.08554683574e-06 high_norm=1.87699215216e-05 ok_norm=0 low_ftz=0.000463421142967 high_ftz=0.00417079028671 ok_ftz=0
+TS1_BODY_ts1_lowobs k=16 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=17 rel=0 pred=0.00125087146702 low=0.000416957155672 high=0.00375261440105 ok=0
+TS1_BODY_ts1_band arm=B k=17 rel=0 pred_norm=6.52558398459e-06 pred_ftz=0.00144231525687 low_norm=2.17519466153e-06 high_norm=1.95767519538e-05 ok_norm=0 low_ftz=0.00048077175229 high_ftz=0.00432694577061 ok_ftz=0
+TS1_BODY_ts1_lowobs k=17 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=18 rel=0 pred=0.00133940116325 low=0.000446467054417 high=0.00401820348976 ok=0
+TS1_BODY_ts1_band arm=B k=18 rel=0 pred_norm=7.10728381087e-06 pred_ftz=0.00147718382887 low_norm=2.36909460362e-06 high_norm=2.13218514326e-05 ok_norm=0 low_ftz=0.000492394609624 high_ftz=0.00443155148661 ok_ftz=0
+TS1_BODY_ts1_lowobs k=18 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=19 rel=0 pred=0.00142205233202 low=0.000474017444006 high=0.00426615699606 ok=0
+TS1_BODY_ts1_band arm=B k=19 rel=0 pred_norm=7.66175336376e-06 pred_ftz=0.00148837140288 low_norm=2.55391778792e-06 high_norm=2.29852600913e-05 ok_norm=0 low_ftz=0.00049612380096 high_ftz=0.00446511420864 ok_ftz=0
+TS1_BODY_ts1_lowobs k=19 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=20 rel=0 pred=0.00147932803304 low=0.000493109344346 high=0.00443798409912 ok=0
+TS1_BODY_ts1_band arm=B k=20 rel=0 pred_norm=7.81009387747e-06 pred_ftz=0.00157514613672 low_norm=2.60336462582e-06 high_norm=2.34302816324e-05 ok_norm=0 low_ftz=0.00052504871224 high_ftz=0.00472543841016 ok_ftz=0
+TS1_BODY_ts1_lowobs k=20 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=21 rel=0 pred=0.00157121344537 low=0.000523737815123 high=0.0047136403361 ok=0
+TS1_BODY_ts1_band arm=B k=21 rel=0 pred_norm=8.32449422005e-06 pred_ftz=0.00167480068439 low_norm=2.77483140668e-06 high_norm=2.49734826601e-05 ok_norm=0 low_ftz=0.000558266894796 high_ftz=0.00502440205316 ok_ftz=0
+TS1_BODY_ts1_lowobs k=21 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=22 rel=0 pred=0.00162759101426 low=0.000542530338088 high=0.00488277304279 ok=0
+TS1_BODY_ts1_band arm=B k=22 rel=0 pred_norm=8.84232336758e-06 pred_ftz=0.00168496388697 low_norm=2.94744112253e-06 high_norm=2.65269701028e-05 ok_norm=0 low_ftz=0.000561654628991 high_ftz=0.00505489166092 ok_ftz=0
+TS1_BODY_ts1_lowobs k=22 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=23 rel=0 pred=0.00161206118723 low=0.000537353729078 high=0.0048361835617 ok=0
+TS1_BODY_ts1_band arm=B k=23 rel=0 pred_norm=9.29943713801e-06 pred_ftz=0.0017189019145 low_norm=3.09981237934e-06 high_norm=2.7898311414e-05 ok_norm=0 low_ftz=0.000572967304833 high_ftz=0.0051567057435 ok_ftz=0
+TS1_BODY_ts1_lowobs k=23 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band arm=P k=24 rel=0 pred=0.00163080608801 low=0.000543602029338 high=0.00489241826404 ok=0
+TS1_BODY_ts1_band arm=B k=24 rel=0 pred_norm=9.55624483956e-06 pred_ftz=0.00179377063174 low_norm=3.18541494652e-06 high_norm=2.86687345187e-05 ok_norm=0 low_ftz=0.000597923543912 high_ftz=0.00538131189521 ok_ftz=0
+TS1_BODY_ts1_lowobs k=24 lo_zero=0 lo_subnormal=0
+TS1_BODY_ts1_band_summary all_p_band_ok=1 b_norm_all=1 b_ftz_all=1 b_branch=0 hard_ok=0 p_final=0 ceiling=0.05
+TS1_BODY_ts1_label=B3_R2_TRAINSTEP_CONTRACT_FAILED
+TS1_BODY_STOP body returned rc=8; the budget has no retry
+=== 6. evidence (also reached on a stop-rule exit) ===
+evidence_files:
+total 2229
+drwxr-xr-x 1 yuubi yuubi       0 Dec 28 03:42 .
+drwxr-xr-x 1 yuubi yuubi       0 Dec 28 02:11 ..
+-rw-r--r-- 1 yuubi yuubi    4541 Dec 28 02:54 PHASE_A_RESULT.md
+-rw-r--r-- 1 yuubi yuubi    2603 Dec 28 03:29 PREVALIDATION.md
+-rw-r--r-- 1 yuubi yuubi    3085 Dec 28 03:30 README.md
+-rw-r--r-- 1 yuubi yuubi    3047 Dec 28 03:42 body-meta.csv
+-rw-r--r-- 1 yuubi yuubi  393920 Dec 28 03:42 body-slots.csv
+-rw-r--r-- 1 yuubi yuubi  407736 Dec 28 03:42 body-stdout.txt
+-rw-r--r-- 1 yuubi yuubi    2980 Dec 28 02:38 cpu-gate.txt
+-rw-r--r-- 1 yuubi yuubi     110 Dec 28 03:42 device_dir.txt
+-rw-r--r-- 1 yuubi yuubi      58 Dec 28 02:54 disasm-audit.txt
+-rw-r--r-- 1 yuubi yuubi     650 Dec 28 02:11 fixture-digests.csv
+-rw-r--r-- 1 yuubi yuubi     226 Dec 28 03:42 gate_status.txt
+-rw-r--r-- 1 yuubi yuubi     773 Dec 28 03:42 identity.txt
+-rw-r--r-- 1 yuubi yuubi     773 Dec 28 02:11 low-census.csv
+-rw-r--r-- 1 yuubi yuubi    2280 Dec 28 02:11 pred-table.csv
+-rw-r--r-- 1 yuubi yuubi      91 Dec 28 03:42 run_utc.txt
+-rw-r--r-- 1 yuubi yuubi     364 Dec 28 02:40 runner-preflight.txt
+-rw-r--r-- 1 yuubi yuubi     405 Dec 28 03:35 session-gate-abort1.txt
+-rw-r--r-- 1 yuubi yuubi     405 Dec 28 03:39 session-gate-abort2.txt
+-rw-r--r-- 1 yuubi yuubi   12800 Dec 28 03:42 session.txt
+-rw-r--r-- 1 yuubi yuubi 1168216 Dec 28 03:42 skel.bin
+-rw-r--r-- 1 yuubi yuubi      91 Dec 28 03:42 skel.sha256
+-rw-r--r-- 1 yuubi yuubi    1818 Dec 28 02:54 verify-fast-summary.txt
+TS1_BODY_SESSION_COMPLETE STOP_STATUS=1

@@ -1,13 +1,18 @@
 # ts1-body-0x0C2A6011 — TS-1 24-step closed-loop training-step probe
 
-Status (2026-12-28 JST): **Phase B PASS — one device run authorized.**
+Status (2026-12-28 JST): **Phase D executed — contract FAIL
+(sentinel collision), no retry; Phase E review pending.**
 Branch `codex/hmx-ts1-20261228` from ns-1 closure head
 `0af5d58`. Mode **52**, q6, schema **`0x0C2A5014`**, stamp
 **`0x0C2A6011`**.
 
 **Phase A: PASS. Phase B: PASS** (Vibe independent verification,
-Knowledge §122; see [PREVALIDATION.md](PREVALIDATION.md)). One run is
-authorized.
+Knowledge §122; see [PREVALIDATION.md](PREVALIDATION.md)). The one
+authorized body session ran once; its frozen contract failed on two
+legitimate `0xA5A5` f16 result bits (sentinel collision). The official
+terminal is **`B3_R2_TRAINSTEP_CONTRACT_FAILED`**; no numeric band
+verdict is declared and no retry is allowed. See
+[PHASE_D_RESULT.md](PHASE_D_RESULT.md).
 
 Binding documents:
 [prereg](../../hmx-v81-ts1-device-prereg.md) and
@@ -22,6 +27,11 @@ Binding documents:
 | `low-census.csv` | per-step B low-part zero/subnormal census |
 | `PHASE_A_RESULT.md` | DSH Phase A implementation/audit summary |
 | `PREVALIDATION.md` | Vibe Phase B independent verification: PASS |
+| `PHASE_D_RESULT.md` | Phase D run: official contract FAIL, sentinel detail, non-gating diagnostic |
+| `body-stdout.txt`, `body-slots.csv`, `body-meta.csv` | raw Phase D output and metadata |
+| `session.txt`, `identity.txt`, `run_utc.txt`, `gate_status.txt` | run/identity/timing/gate evidence (endpoint redacted) |
+| `session-gate-abort1.txt`, `session-gate-abort2.txt` | pre-session GATE_MEM_LOW aborts, no body |
+| `body-digests.csv` | SHA-256 anchors for post-redaction run evidence |
 
 The six fixture digests are the ones supplied by Vibe and independently
 reproduced by DSH:

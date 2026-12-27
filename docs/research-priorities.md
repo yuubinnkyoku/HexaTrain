@@ -4647,3 +4647,13 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   REJECT）。PREVALIDATION.md記録。runは1回だけ許可
   （1build/1gate/1session/1identity/1body/0retry、gate hexatrain-ts1）。
   [PREVALIDATION.md](evidence/ts1-body-0x0C2A6011/PREVALIDATION.md)。
+
+
+- **ts-1 Phase D run・CONTRACT_FAILED（2026-12-28、sentinel collision）。**
+  1 body session（最初の2回はGATE_MEM_LOWでsession未開始）。公式label
+  `B3_R2_TRAINSTEP_CONTRACT_FAILED`、sentinel_hits2（P t18 slot18408・
+  P t22 slot22351の正当な0xA5A5結果）、failure6、rc8、no retry。
+  その他counts/guards/restore/identityは一致。fail-closedでband未評価、
+  数値解釈なし。非gate診断ではP/B normal全band・Pfinal1.806e-3だが
+  公式判定ではない。Phase E Vibe検証待ち。
+  [PHASE_D_RESULT.md](evidence/ts1-body-0x0C2A6011/PHASE_D_RESULT.md)。
