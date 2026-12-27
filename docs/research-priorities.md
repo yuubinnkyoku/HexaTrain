@@ -4657,3 +4657,13 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   数値解釈なし。非gate診断ではP/B normal全band・Pfinal1.806e-3だが
   公式判定ではない。Phase E Vibe検証待ち。
   [PHASE_D_RESULT.md](evidence/ts1-body-0x0C2A6011/PHASE_D_RESULT.md)。
+
+
+- **ts-1 Phase E complete・CONTRACT_FAILED確定・クローズ（2026-12-28、
+  Vibe、Knowledge §123）。** 公式terminalは
+  `B3_R2_TRAINSTEP_CONTRACT_FAILED`のまま。sentinel 0xA5A5の偶発collision
+  を独立modelで確認（2 slots, model a5a0/a5ac）、全metadata/slots/compliance
+  検証。非ゲート診断はP全band・final1.806e-3、B normal全band・t24
+  9.708e-6・branch normal。設計教訓: 単一sentinel廃止/複数化または
+  write-coverage counterを次回登録から必須反映。
+  [POSTVALIDATION.md](evidence/ts1-body-0x0C2A6011/POSTVALIDATION.md)。

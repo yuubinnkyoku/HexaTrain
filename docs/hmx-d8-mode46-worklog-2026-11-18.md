@@ -8825,3 +8825,32 @@ B FTZ band外、診断上のbranch1。この数値はcontract FAILを覆さな�
 PHASE_D_RESULT.mdに詳述。endpoint/local pathはcommit前に伏字、
 body-digests.csvでpost-redaction hashを固定。**Phase E（Vibe）待ち。
 装置追加接触なし。**
+
+
+## §143 ts-1 Phase E 独立検証完了・CONTRACT_FAILED確定・クローズ（2026-12-28 JST）
+
+Vibe が GitHub 証跡のみでPhase Eを独立検証（Knowledge §123、装置接触ゼロ）。
+**公式terminalは `B3_R2_TRAINSTEP_CONTRACT_FAILED` のまま不変・ts-1は
+A→B→D→E完了でクローズ。PASSへ変換せず、契約緩和も再runもない。**
+
+確認事項: body-slots 73,728値のSHA-256がbody-digests.csvと一致、metadata
+1024語の全fieldが凍結期待値と一致。sentinel 0xA5A5は全slots中ちょうど2件
+（slot18408=P t18 row31col8、22351=P t22 row26col15）。Vibe独立RN16
+modelはpred_pを4.7e-14で再現し、同セルのmodel値0xa5a0/0xa5acを確認。
+0xA5A5=-0.0220489501953125の正当f16値でW分布に整合し、DSHの偶発
+collision診断を独立支持。lineage 8b70e94→run→1dadca7、2件のGATE_MEM_LOW
+abortはsession前（session/identity/bodyなし）でbody retryではなく、
+1build/1gate/1session/1identity/1body/0retry遵守と判断。
+
+非ゲート事後診断（公式ではない）: 全24 relL2はDSH値と8桁一致。P全step
+band内(ratio0.9739–1.1834, final0.00180640<0.05)、B normal全band内
+(t24 9.707952e-6, ratio0.9196–1.1113)、FTZ band外→診断branch normal/1。
+収束oracleはW*=-NCA·A2^-1（||W*||1.000029, ||e0||1.000003）で
+e24/e0=0.2933が凍結値と一致（model_P0.2933, model_B0.2932）。数値は
+学習ループの問いへ好意的な回答だが、契約上「実証」とは扱わない。
+
+設計教訓（次回登録から必須）: 単一sentinel値は正当f16出力と衝突する。
+今回は0xA5A5がW分布中心付近にあり偶発false-positive。次回は
+(a) write-coverage counterで担保、(b) sentinel pattern複数化、
+(c) results初期化sentinel廃止、のいずれかで構造的に排除する。
+本凍結contractは変更しない。POSTVALIDATION.mdに記録。**次実験は所有者指示待ち。**

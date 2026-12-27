@@ -1,5 +1,11 @@
 # TS-1 — 24-step closed-loop training-step probe on B3/R2 (Mode 52)
 
+> **Final state (2026-12-28 JST): Phase E complete — ts-1 closed.**
+> Official terminal remains **`B3_R2_TRAINSTEP_CONTRACT_FAILED`**;
+> no retry. Vibe's independent verification is Knowledge §123 and
+> `docs/evidence/ts1-body-0x0C2A6011/POSTVALIDATION.md`. The numeric
+> postmortem is not a PASS verdict.
+
 > **Phase D result (2026-12-28 JST): `B3_R2_TRAINSTEP_CONTRACT_FAILED`
 > — two legitimate `0xA5A5` f16 result bits collided with the result
 > sentinel. Fail-closed; no band verdict; no retry.** See
