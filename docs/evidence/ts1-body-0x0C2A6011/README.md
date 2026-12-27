@@ -1,12 +1,13 @@
 # ts1-body-0x0C2A6011 — TS-1 24-step closed-loop training-step probe
 
-Status (2026-12-28 JST): **Phase A registration complete; no device
-contact.** Branch `codex/hmx-ts1-20261228` from ns-1 closure head
+Status (2026-12-28 JST): **Phase B PASS — one device run authorized.**
+Branch `codex/hmx-ts1-20261228` from ns-1 closure head
 `0af5d58`. Mode **52**, q6, schema **`0x0C2A5014`**, stamp
 **`0x0C2A6011`**.
 
-**Phase A: PASS.** Phase B (Vibe independent verification) is
-pending. No run is authorized until Phase B PASS is recorded.
+**Phase A: PASS. Phase B: PASS** (Vibe independent verification,
+Knowledge §122; see [PREVALIDATION.md](PREVALIDATION.md)). One run is
+authorized.
 
 Binding documents:
 [prereg](../../hmx-v81-ts1-device-prereg.md) and
@@ -20,6 +21,7 @@ Binding documents:
 | `pred-table.csv` | 24-step predicted relL2 for P, B normal, B FTZ and FP32 (reference only) |
 | `low-census.csv` | per-step B low-part zero/subnormal census |
 | `PHASE_A_RESULT.md` | DSH Phase A implementation/audit summary |
+| `PREVALIDATION.md` | Vibe Phase B independent verification: PASS |
 
 The six fixture digests are the ones supplied by Vibe and independently
 reproduced by DSH:

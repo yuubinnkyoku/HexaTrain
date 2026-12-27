@@ -1,5 +1,9 @@
 # TS-1 — 24-step closed-loop training-step probe on B3/R2 (Mode 52)
 
+> **Phase B PASS recorded (2026-12-28 JST, Knowledge §122).** Vibe
+> validated GitHub `50a7f43`; one device run is authorized. See
+> `docs/evidence/ts1-body-0x0C2A6011/PREVALIDATION.md`.
+
 Status: **Phase A registration, 2026-12-28 JST.** Branch
 `codex/hmx-ts1-20261228` from `0af5d58` (ns-1 rev2 closure head). **No
 device contact.** Mode **52**, q=6, **schema `0x0C2A5014` / stamp

@@ -4638,3 +4638,12 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   Phase B Vibe独立検証待ち、装置接触ゼロ。
   [prereg](hmx-v81-ts1-device-prereg.md) /
   [PHASE_A_RESULT.md](evidence/ts1-body-0x0C2A6011/PHASE_A_RESULT.md)。
+
+
+- **ts-1 Phase B PASS・run許可（2026-12-28、Vibe、Knowledge §122）。**
+  GitHub 50a7f43 を独立検証: fixture6 SHA／定数／予測96値（66完全一致・
+  30は2ulp以内）／handler／counts／contract／runner／CPU test 73 P全部
+  一致。負の対照はDSH3.28852 vs Vibe3.2889（発散系差、band約600倍外で
+  REJECT）。PREVALIDATION.md記録。runは1回だけ許可
+  （1build/1gate/1session/1identity/1body/0retry、gate hexatrain-ts1）。
+  [PREVALIDATION.md](evidence/ts1-body-0x0C2A6011/PREVALIDATION.md)。

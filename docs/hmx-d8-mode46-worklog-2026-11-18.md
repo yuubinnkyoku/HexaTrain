@@ -8776,3 +8776,19 @@ Negative control lr sign flipはP final 3.28852でREJECT。
 fixture-digests.csv,pred-table.csv,low-census.csv}。prereg/contractは
 docs/hmx-v81-ts1-device-prereg.md / -device-evidence-contract.md。
 **Phase B (Vibe独立検証) 待ち。装置追加接触なし。**
+
+
+## §141 ts-1 Phase B PASS・run許可（2026-12-28 JST）
+
+Vibe が GitHub `50a7f43`（parent `0af5d58`、単一commit、29files）のみを
+独立検証し **Phase B PASS**（Knowledge §122）。装置接触ゼロ。前回ローカル
+マウント不応答のため GitHub 経由。fixture 6 SHA をseedから独立再生成し全
+一致、定数β/lr/-lr/a/b/c一致、96予測は66 bit完全一致・残り30も2ulp以内
+（BLAS還元順差、3× bandに対し15桁余裕）、handler/カウンタ/contract/
+runner/CPU test 73/PROBE wiring/prereg/contract/worklog§140/priorities
+すべて一致。負の対照はDSH3.28852 vs Vibe3.2889で発散系のf16境界差、
+どちらもband約600倍外でREJECT明白（非ブロッキング）。Phase B PASSを
+PREVALIDATION.mdに記録した。**1回だけrun許可**: 1build/1gate/1session/
+1identity/1body/0retry、gate hexatrain-ts1 --min-mem1、runner
+`scripts/run_ts1_body.sh`。contract FAILはfail-closed・数値解釈なし・
+retry0。run後のPhase EはVibe独立再計算待ち。
