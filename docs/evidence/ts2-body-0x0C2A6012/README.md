@@ -1,12 +1,15 @@
-# ts-2 Phase A | Vibe への引き継ぎ
+# ts-2 | Vibe への引き継ぎ
 
 2026-12-29 JST。対象は `codex/hmx-ts2-20261229` の Phase A コミット。
 親 `dd880b5`、Mode 53、q=6、schema 0x0C2A5015、stamp 0x0C2A6012。
-**B3_R2_REALSHAPE_TRAINSTEP_UNPROVEN**。実機データはまだない。
+[Phase B PASS](PREVALIDATION.md) を記録し、登録どおり 1 セッションを完了した。
+Phase D は契約 PASS、**B3_R2_REALSHAPE_TRAINSTEP_WITHIN_PREREG_BAND**。
+Vibe の Phase E 独立検証に [Phase D 報告](PHASE_D_RESULT.md) と
+[読出しの SHA-256 一覧](body-digests.csv) を引き渡す。
 
 [事前登録](../../hmx-v81-ts2-device-prereg.md)・[証跡契約](../../hmx-v81-ts2-device-evidence-contract.md)・[Phase A 報告](PHASE_A_RESULT.md)
 
-## Phase B 独立検証の依頼
+## Phase B 独立検証の依頼記録
 
 Vibe は指示書から独自にループを実装し、DSH の計算コードを使わずに照合してください。
 
@@ -20,6 +23,6 @@ Vibe は指示書から独自にループを実装し、DSH の計算コード�
 5. `cpu-gate.txt` の lr 反転、F1、store 削除、pristine 混入と正当な A5A5 の受理、
    `disasm-audit.txt`、`runner-preflight.txt`、文書の整合を確認する。
 
-Phase B 結果の repo 記録は DSH 担当。記録まで gate/session/identity/body は禁止。
+Phase B 結果は DSH が記録し、それに続く Phase D の実行で予算を消費した。retry 0。
 `skel.sha256`、`host.sha256`、`stub.sha256` はオフライン実体への参照。
 バイナリ自体は commit しない。新しいビルドでこの登録を置換しないこと。

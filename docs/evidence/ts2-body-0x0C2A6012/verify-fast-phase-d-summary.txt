@@ -1,0 +1,3 @@
+scripts/verify.ps1 -Profile Fast
+Phase D evidence worktree: PASS=10 FAIL=0 SKIP=21 (verify_local)
+verify-local-fast PASS (verify.ps1)

@@ -4675,3 +4675,9 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   次は Vibe の Phase B 独立照合。結果の repo 記録まで装置接触禁止。
   [事前登録](hmx-v81-ts2-device-prereg.md)・
   [検証依頼](evidence/ts2-body-0x0C2A6012/README.md)。
+
+- **ts-2 Phase B PASS、Phase D 実行完了（2026-12-29）。** Mode 53 の登録
+  セッションを 1 回実行。契約 PASS、P は全24点で帯内、B は全24点で normal 帯内。
+  Phase D は `B3_R2_REALSHAPE_TRAINSTEP_WITHIN_PREREG_BAND`。
+  Vibe に Phase E の独立検証を引き渡す。
+  [Phase D 報告](evidence/ts2-body-0x0C2A6012/PHASE_D_RESULT.md)。

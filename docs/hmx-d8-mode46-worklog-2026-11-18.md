@@ -8870,3 +8870,14 @@ P/B の MMA は 280/928、全 sync は初期化込み 70658。
 `B3_R2_REALSHAPE_TRAINSTEP_UNPROVEN`。Vibe の Phase B PASS を DSH が記録するまで停止。
 [Phase A 報告](evidence/ts2-body-0x0C2A6012/PHASE_A_RESULT.md)・
 [契約](hmx-v81-ts2-device-evidence-contract.md)。
+
+## §145 ts-2 Phase B PASS・Phase D 実機結果（2026-12-29 JST）
+
+Vibe が装置接触ゼロで独立検証。Phase B PASS と実行許可を 910ad3c に記録。
+Mode 53、stamp 0x0C2A6012、q6 の登録済み probe を 1 回実行した。retry 0。
+RPC と有限性、全カウンタ、guard、coverage 96/192 と pristine 72 面は PASS。
+P は全24点で帯内、最終 1.800312e−3。B は全24点で normal 帯内、最終 2.536140e−5。
+Phase D は `B3_R2_REALSHAPE_TRAINSTEP_WITHIN_PREREG_BAND`。
+Vibe の Phase E 用に stdout と CSV の読出しを照合し、SHA-256 を記録。
+[Phase B](evidence/ts2-body-0x0C2A6012/PREVALIDATION.md)・
+[Phase D](evidence/ts2-body-0x0C2A6012/PHASE_D_RESULT.md)。

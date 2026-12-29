@@ -1,0 +1,135 @@
+ts2_runner_preflight=PASS
+ts2_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 53
+ts2_runner_preflight_checked_line=215:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 53" > "$F" 2>&1
+ts2_runner_preflight_old_mode_arguments=absent
+ts2_runner_hash_preflight=PASS
+[gate] MemAvailable=4GB >= 1GB OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-ts2 expected=hexatrain-ts2
+TS2_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity ===
+TS2_BODY_DEVICE_OK online_endpoints=1
+=== 1b. host memory pre-flight ===
+mem_available_kb=4570864
+TS2_BODY_MEM_OK
+=== 2. deploy ===
+<worktree>/build/d8skel/ts2-body-r1.so: 1 file pushed, 0 skipped. 8.5 MB/s (1222392 bytes in 0.136s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 8.6 MB/s (8128 bytes in 0.001s)
+<worktree>/build/n1host/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 9.0 MB/s (5186472 bytes in 0.550s)
+=== 3. digest ===
+device_sha256=a2ee7e63820baf1563befad7bbbf50e81a78339225ac25ece152efbba7f9eba3
+expected_sha256=a2ee7e63820baf1563befad7bbbf50e81a78339225ac25ece152efbba7f9eba3
+device_host_sha256=53fad99de249ab8c4ce9653cc35c9dd3fd985c767f71223d7c7059c94d18b375 expected=53fad99de249ab8c4ce9653cc35c9dd3fd985c767f71223d7c7059c94d18b375
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+TS2_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6012 dsp_build_id=0x0c2a6012 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+TS2_BODY_IDENTITY_OK
+=== 5. TS-2 body (q=6, mode=53), one run, no retry ===
+TS2_BODY_RUN rc=0 file=<worktree>/docs/evidence/ts2-body-0x0C2A6012/body-stdout.txt
+TS2_BODY_ts2_rpc_status=0
+TS2_BODY_ts2_capture=1
+TS2_BODY_ts2_contract=PASS first_bad=ok
+TS2_BODY_ts2_schema=0x0c2a5015 expected=0x0c2a5015
+TS2_BODY_ts2_selector mode=53 q_echo=6 iters=24
+TS2_BODY_ts2_guards vtcm=0x3 l2=0x3 untouched=1
+TS2_BODY_ts2_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+TS2_BODY_ts2_failure=0 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0
+TS2_BODY_ts2_result_coverage p_tiles=96 b_tiles=192 range_ok=1 finite_ok=1 pristine_plane=-1
+TS2_BODY_ts2_build_id dsp=0x0c2a6012 dsp2=0x0c2a6012 host_expected=0x0c2a6012
+TS2_BODY_ts2_restore fnv_pre=0x871b4a45 fnv_post=0x871b4a45 wgt=0x871b4a45 match=1 total_sync=70658 init_sync=2
+TS2_BODY_ts2_operand_log 0x46543001,0x46543002,0x46543003 len=3 bias_loads=2 rs_pair=0x10010001 bias_sets=0x00000100
+TS2_BODY_ts2_counts_totals mma=28992 cvt=12672 store=12672 sync=70656 mx=4224 recon=6336/101376 pro=33600/537600 mid=20160/322560 plain=8832 b3=20160
+TS2_BODY_ts2_band arm=P k=1 rel=0.000230804767683 pred=0.000231529529065 low=7.71765096882e-05 high=0.000694588587194 ok=1
+TS2_BODY_ts2_band arm=B k=1 rel=2.38085803705e-06 pred_norm=2.4118128995e-06 pred_ftz=0.000292812503079 low_norm=8.03937633167e-07 high_norm=7.23543869851e-06 ok_norm=1 low_ftz=9.76041676928e-05 high_ftz=0.000878437509236 ok_ftz=0
+TS2_BODY_ts2_lowobs k=1 lo_zero=83 lo_subnormal=4013
+TS2_BODY_ts2_band arm=P k=2 rel=0.000341525060117 pred=0.000342499035951 low=0.000114166345317 high=0.00102749710785 ok=1
+TS2_BODY_ts2_band arm=B k=2 rel=3.65120776898e-06 pred_norm=3.72276403404e-06 pred_ftz=0.000389800865076 low_norm=1.24092134468e-06 high_norm=1.11682921021e-05 ok_norm=1 low_ftz=0.000129933621692 high_ftz=0.00116940259523 ok_ftz=0
+TS2_BODY_ts2_lowobs k=2 lo_zero=82 lo_subnormal=4014
+TS2_BODY_ts2_band arm=P k=3 rel=0.000441932428602 pred=0.000439969401882 low=0.000146656467294 high=0.00131990820565 ok=1
+TS2_BODY_ts2_band arm=B k=3 rel=4.38022911478e-06 pred_norm=4.49312802181e-06 pred_ftz=0.000484067602675 low_norm=1.4977093406e-06 high_norm=1.34793840654e-05 ok_norm=1 low_ftz=0.000161355867558 high_ftz=0.00145220280803 ok_ftz=0
+TS2_BODY_ts2_lowobs k=3 lo_zero=110 lo_subnormal=3986
+TS2_BODY_ts2_band arm=P k=4 rel=0.000533355322153 pred=0.000526872024989 low=0.00017562400833 high=0.00158061607497 ok=1
+TS2_BODY_ts2_band arm=B k=4 rel=5.48470455534e-06 pred_norm=5.50305951118e-06 pred_ftz=0.000571711829528 low_norm=1.83435317039e-06 high_norm=1.65091785335e-05 ok_norm=1 low_ftz=0.000190570609843 high_ftz=0.00171513548859 ok_ftz=0
+TS2_BODY_ts2_lowobs k=4 lo_zero=86 lo_subnormal=4010
+TS2_BODY_ts2_band arm=P k=5 rel=0.000618743640028 pred=0.000635577204532 low=0.000211859068177 high=0.00190673161359 ok=1
+TS2_BODY_ts2_band arm=B k=5 rel=6.45477128599e-06 pred_norm=6.46389663814e-06 pred_ftz=0.000677904657411 low_norm=2.15463221271e-06 high_norm=1.93916899144e-05 ok_norm=1 low_ftz=0.000225968219137 high_ftz=0.00203371397223 ok_ftz=0
+TS2_BODY_ts2_lowobs k=5 lo_zero=111 lo_subnormal=3985
+TS2_BODY_ts2_band arm=P k=6 rel=0.00070015539562 pred=0.000722556541565 low=0.000240852180522 high=0.00216766962469 ok=1
+TS2_BODY_ts2_band arm=B k=6 rel=7.35057439995e-06 pred_norm=7.32549044298e-06 pred_ftz=0.000753544330791 low_norm=2.44183014766e-06 high_norm=2.19764713289e-05 ok_norm=1 low_ftz=0.000251181443597 high_ftz=0.00226063299237 ok_ftz=0
+TS2_BODY_ts2_lowobs k=6 lo_zero=113 lo_subnormal=3983
+TS2_BODY_ts2_band arm=P k=7 rel=0.000783848115253 pred=0.000789087532198 low=0.000263029177399 high=0.00236726259659 ok=1
+TS2_BODY_ts2_band arm=B k=7 rel=8.39635657823e-06 pred_norm=8.54200675458e-06 pred_ftz=0.000835230969844 low_norm=2.84733558486e-06 high_norm=2.56260202637e-05 ok_norm=1 low_ftz=0.000278410323281 high_ftz=0.00250569290953 ok_ftz=0
+TS2_BODY_ts2_lowobs k=7 lo_zero=112 lo_subnormal=3984
+TS2_BODY_ts2_band arm=P k=8 rel=0.000866930049469 pred=0.000849065966476 low=0.000283021988825 high=0.00254719789943 ok=1
+TS2_BODY_ts2_band arm=B k=8 rel=9.62517876055e-06 pred_norm=9.54813269583e-06 pred_ftz=0.000934213596197 low_norm=3.18271089861e-06 high_norm=2.86443980875e-05 ok_norm=1 low_ftz=0.000311404532066 high_ftz=0.00280264078859 ok_ftz=0
+TS2_BODY_ts2_lowobs k=8 lo_zero=97 lo_subnormal=3999
+TS2_BODY_ts2_band arm=P k=9 rel=0.000932571856591 pred=0.000905626224024 low=0.000301875408008 high=0.00271687867207 ok=1
+TS2_BODY_ts2_band arm=B k=9 rel=1.06464758019e-05 pred_norm=1.03911504338e-05 pred_ftz=0.00100600727289 low_norm=3.46371681126e-06 high_norm=3.11734513014e-05 ok_norm=1 low_ftz=0.00033533575763 high_ftz=0.00301802181867 ok_ftz=0
+TS2_BODY_ts2_lowobs k=9 lo_zero=97 lo_subnormal=3999
+TS2_BODY_ts2_band arm=P k=10 rel=0.000986828157327 pred=0.000979191844692 low=0.000326397281564 high=0.00293757553408 ok=1
+TS2_BODY_ts2_band arm=B k=10 rel=1.15947294237e-05 pred_norm=1.10573093599e-05 pred_ftz=0.00105750113242 low_norm=3.68576978662e-06 high_norm=3.31719280796e-05 ok_norm=1 low_ftz=0.000352500377473 high_ftz=0.00317250339726 ok_ftz=0
+TS2_BODY_ts2_lowobs k=10 lo_zero=92 lo_subnormal=4004
+TS2_BODY_ts2_band arm=P k=11 rel=0.00107047602256 pred=0.00105453869125 low=0.000351512897082 high=0.00316361607374 ok=1
+TS2_BODY_ts2_band arm=B k=11 rel=1.24034859167e-05 pred_norm=1.21853611272e-05 pred_ftz=0.00114335494066 low_norm=4.06178704239e-06 high_norm=3.65560833815e-05 ok_norm=1 low_ftz=0.000381118313553 high_ftz=0.00343006482198 ok_ftz=0
+TS2_BODY_ts2_lowobs k=11 lo_zero=102 lo_subnormal=3994
+TS2_BODY_ts2_band arm=P k=12 rel=0.00113212376323 pred=0.00111807906678 low=0.00037269302226 high=0.00335423720034 ok=1
+TS2_BODY_ts2_band arm=B k=12 rel=1.3036231384e-05 pred_norm=1.32158167484e-05 pred_ftz=0.00120410050929 low_norm=4.40527224947e-06 high_norm=3.96474502452e-05 ok_norm=1 low_ftz=0.000401366836431 high_ftz=0.00361230152788 ok_ftz=0
+TS2_BODY_ts2_lowobs k=12 lo_zero=97 lo_subnormal=3999
+TS2_BODY_ts2_band arm=P k=13 rel=0.001191387793 pred=0.0011875906873 low=0.000395863562433 high=0.0035627720619 ok=1
+TS2_BODY_ts2_band arm=B k=13 rel=1.42551636072e-05 pred_norm=1.42838997342e-05 pred_ftz=0.0012741042883 low_norm=4.76129991141e-06 high_norm=4.28516992027e-05 ok_norm=1 low_ftz=0.000424701429435 high_ftz=0.00382231286491 ok_ftz=0
+TS2_BODY_ts2_lowobs k=13 lo_zero=109 lo_subnormal=3987
+TS2_BODY_ts2_band arm=P k=14 rel=0.00125182490681 pred=0.00124936571752 low=0.000416455239172 high=0.00374809715255 ok=1
+TS2_BODY_ts2_band arm=B k=14 rel=1.55880403699e-05 pred_norm=1.54560554012e-05 pred_ftz=0.00135941432162 low_norm=5.15201846706e-06 high_norm=4.63681662036e-05 ok_norm=1 low_ftz=0.000453138107205 high_ftz=0.00407824296485 ok_ftz=0
+TS2_BODY_ts2_lowobs k=14 lo_zero=123 lo_subnormal=3973
+TS2_BODY_ts2_band arm=P k=15 rel=0.00128177669928 pred=0.00128516774749 low=0.000428389249165 high=0.00385550324248 ok=1
+TS2_BODY_ts2_band arm=B k=15 rel=1.64099107542e-05 pred_norm=1.61704107083e-05 pred_ftz=0.00138423123667 low_norm=5.39013690278e-06 high_norm=4.8511232125e-05 ok_norm=1 low_ftz=0.000461410412224 high_ftz=0.00415269371001 ok_ftz=0
+TS2_BODY_ts2_lowobs k=15 lo_zero=106 lo_subnormal=3990
+TS2_BODY_ts2_band arm=P k=16 rel=0.00132409732111 pred=0.00133467573272 low=0.000444891910907 high=0.00400402719817 ok=1
+TS2_BODY_ts2_band arm=B k=16 rel=1.75243677629e-05 pred_norm=1.65125919402e-05 pred_ftz=0.00144647298684 low_norm=5.50419731341e-06 high_norm=4.95377758207e-05 ok_norm=1 low_ftz=0.00048215766228 high_ftz=0.00433941896052 ok_ftz=0
+TS2_BODY_ts2_lowobs k=16 lo_zero=102 lo_subnormal=3994
+TS2_BODY_ts2_band arm=P k=17 rel=0.00138722284227 pred=0.00142030177706 low=0.000473433925687 high=0.00426090533118 ok=1
+TS2_BODY_ts2_band arm=B k=17 rel=1.83104608548e-05 pred_norm=1.75961680906e-05 pred_ftz=0.00152553618734 low_norm=5.86538936353e-06 high_norm=5.27885042718e-05 ok_norm=1 low_ftz=0.000508512062447 high_ftz=0.00457660856203 ok_ftz=0
+TS2_BODY_ts2_lowobs k=17 lo_zero=111 lo_subnormal=3985
+TS2_BODY_ts2_band arm=P k=18 rel=0.00145072460784 pred=0.00146597239394 low=0.000488657464647 high=0.00439791718182 ok=1
+TS2_BODY_ts2_band arm=B k=18 rel=1.92264127015e-05 pred_norm=1.88863650033e-05 pred_ftz=0.00156682916706 low_norm=6.2954550011e-06 high_norm=5.66590950099e-05 ok_norm=1 low_ftz=0.00052227638902 high_ftz=0.00470048750118 ok_ftz=0
+TS2_BODY_ts2_lowobs k=18 lo_zero=102 lo_subnormal=3994
+TS2_BODY_ts2_band arm=P k=19 rel=0.00151672543814 pred=0.00153779797316 low=0.000512599324385 high=0.00461339391947 ok=1
+TS2_BODY_ts2_band arm=B k=19 rel=2.04616673408e-05 pred_norm=1.98982354667e-05 pred_ftz=0.00160240541157 low_norm=6.63274515556e-06 high_norm=5.96947064e-05 ok_norm=1 low_ftz=0.000534135137189 high_ftz=0.0048072162347 ok_ftz=0
+TS2_BODY_ts2_lowobs k=19 lo_zero=111 lo_subnormal=3985
+TS2_BODY_ts2_band arm=P k=20 rel=0.00157777225456 pred=0.00158982140323 low=0.000529940467744 high=0.0047694642097 ok=1
+TS2_BODY_ts2_band arm=B k=20 rel=2.14017074571e-05 pred_norm=2.06931386833e-05 pred_ftz=0.00165740262605 low_norm=6.89771289444e-06 high_norm=6.207941605e-05 ok_norm=1 low_ftz=0.000552467542017 high_ftz=0.00497220787816 ok_ftz=0
+TS2_BODY_ts2_lowobs k=20 lo_zero=98 lo_subnormal=3998
+TS2_BODY_ts2_band arm=P k=21 rel=0.00161414716492 pred=0.00164996906529 low=0.00054998968843 high=0.00494990719587 ok=1
+TS2_BODY_ts2_band arm=B k=21 rel=2.21498202728e-05 pred_norm=2.16547970121e-05 pred_ftz=0.00171296031711 low_norm=7.2182656707e-06 high_norm=6.49643910363e-05 ok_norm=1 low_ftz=0.000570986772369 high_ftz=0.00513888095132 ok_ftz=0
+TS2_BODY_ts2_lowobs k=21 lo_zero=117 lo_subnormal=3979
+TS2_BODY_ts2_band arm=P k=22 rel=0.00166165219572 pred=0.00168823462426 low=0.000562744874755 high=0.00506470387279 ok=1
+TS2_BODY_ts2_band arm=B k=22 rel=2.30383260282e-05 pred_norm=2.2787044585e-05 pred_ftz=0.00172940430619 low_norm=7.59568152833e-06 high_norm=6.83611337549e-05 ok_norm=1 low_ftz=0.000576468102064 high_ftz=0.00518821291857 ok_ftz=0
+TS2_BODY_ts2_lowobs k=22 lo_zero=129 lo_subnormal=3967
+TS2_BODY_ts2_band arm=P k=23 rel=0.00173159847432 pred=0.00172837304358 low=0.00057612434786 high=0.00518511913074 ok=1
+TS2_BODY_ts2_band arm=B k=23 rel=2.4636981404e-05 pred_norm=2.39451706542e-05 pred_ftz=0.00178282972251 low_norm=7.98172355139e-06 high_norm=7.18355119625e-05 ok_norm=1 low_ftz=0.000594276574171 high_ftz=0.00534848916754 ok_ftz=0
+TS2_BODY_ts2_lowobs k=23 lo_zero=121 lo_subnormal=3975
+TS2_BODY_ts2_band arm=P k=24 rel=0.00180031184844 pred=0.00177223718871 low=0.000590745729571 high=0.00531671156614 ok=1
+TS2_BODY_ts2_band arm=B k=24 rel=2.53614025411e-05 pred_norm=2.507082919e-05 pred_ftz=0.00180319275941 low_norm=8.35694306333e-06 high_norm=7.52124875699e-05 ok_norm=1 low_ftz=0.000601064253138 high_ftz=0.00540957827824 ok_ftz=0
+TS2_BODY_ts2_lowobs k=24 lo_zero=105 lo_subnormal=3991
+TS2_BODY_ts2_band_summary all_p_band_ok=1 b_norm_all=1 b_ftz_all=0 b_branch=1 hard_ok=1 p_final=0.00180031184844 ceiling=0.05
+TS2_BODY_ts2_label=B3_R2_REALSHAPE_TRAINSTEP_WITHIN_PREREG_BAND
+=== 6. evidence (also reached on a stop-rule exit) ===
+TS2_BODY_SESSION_COMPLETE STOP_STATUS=0
