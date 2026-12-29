@@ -8854,3 +8854,19 @@ e24/e0=0.2933が凍結値と一致（model_P0.2933, model_B0.2932）。数値は
 (a) write-coverage counterで担保、(b) sentinel pattern複数化、
 (c) results初期化sentinel廃止、のいずれかで構造的に排除する。
 本凍結contractは変更しない。POSTVALIDATION.mdに記録。**次実験は所有者指示待ち。**
+
+## §144 ts-2 Phase A 実形状閉ループ事前登録（2026-12-29 JST）
+
+親 dd880b5、codex/hmx-ts2-20261229、Mode 53 q6、schema 0x0C2A5015、
+stamp 0x0C2A6012。ts-1 は CONTRACT_FAILED のまま。64×64 の momentum、
+NS5、W 更新を P→B 各 24 step で登録。静的 DDR と Mode 50 の L2 staging を使い、
+Mode 53 のみ VTCM を 12416 bytes に拡張。元の untouched 領域は維持した。
+§123 対応で 4 語ローテーション、完了 tile 数 96/192、72 面別の初期 FNV 検査を導入。
+
+CPU 独立計算で 6 digest、96 予測、16 oracle 点が一致。タイル処理の C コードを
+CPU 積和で検査し全 294912 語一致。lr 反転、F1、store 削除、pristine 混入を検出。
+P/B の MMA は 280/928、全 sync は初期化込み 70658。
+登録 build 1、装置・gate・session・identity・body・retry 0。
+`B3_R2_REALSHAPE_TRAINSTEP_UNPROVEN`。Vibe の Phase B PASS を DSH が記録するまで停止。
+[Phase A 報告](evidence/ts2-body-0x0C2A6012/PHASE_A_RESULT.md)・
+[契約](hmx-v81-ts2-device-evidence-contract.md)。

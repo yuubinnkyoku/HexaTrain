@@ -154,6 +154,8 @@ Invoke-PhoneLmHostPwshScript -Label "HMX ns-1 Newton-Schulz CPU contract" `
 # TS-1 (Mode 52, 24-step closed-loop P + B3-pair) CPU contract.
 Invoke-PhoneLmHostPwshScript -Label "HMX ts-1 training-step CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_ts1_cpu.ps1")
+Invoke-PhoneLmHostPwshScript -Label "HMX ts-2 tiled training-step CPU contract" `
+    -ScriptPath (Join-Path $Root "scripts\run_hmx_ts2_cpu.ps1")
 # D8 minimal experiment CPU contract (Candidate B operand-reuse ordering).
 Invoke-PhoneLmHostPwshScript -Label "HMX D8 minimal experiment CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_d8_sim.ps1")

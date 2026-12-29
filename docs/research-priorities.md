@@ -4667,3 +4667,11 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   9.708e-6・branch normal。設計教訓: 単一sentinel廃止/複数化または
   write-coverage counterを次回登録から必須反映。
   [POSTVALIDATION.md](evidence/ts1-body-0x0C2A6011/POSTVALIDATION.md)。
+
+- **ts-2 Phase A 登録（2026-12-29、段階⑤-1）。** ts-1 の公式判定は維持。
+  Mode 53 で 64×64、4 出力 tile × k2、24 step の W 軌道を比較する。
+  §123 を反映し、単語一致による拒否を廃止。完了数 96/192 と 72 面の
+  pristine FNV を検査する。現在は `B3_R2_REALSHAPE_TRAINSTEP_UNPROVEN`。
+  次は Vibe の Phase B 独立照合。結果の repo 記録まで装置接触禁止。
+  [事前登録](hmx-v81-ts2-device-prereg.md)・
+  [検証依頼](evidence/ts2-body-0x0C2A6012/README.md)。

@@ -1,0 +1,10 @@
+scripts/verify.ps1 -Profile Host
+ts2_cpu_schedule=PASS 294912 bit-exact slots, coverage=96/192
+ts2_counter_audit_checks=55 fail=0
+ts2_source_semantics_audit_checks=41 fail=0
+ts2_host_selftest_checks=36 fail=0
+d8_feas_gate=PASS
+run_host_tests=PASS (contract+diagnostic)
+host-tests                   PASS    433.9s  C++ host contract + diagnostic suites ok
+nicopedia-parity-policy-host-battery PASS      0.1s  === parity policy candidate fault battery === fault=f1_common_offset_1e-3            legacy=1 full=1 ambiguous=0 raw=1.000e-03 centered=1.364e-08 lsm=1.352e-...
+total 434.0s  PASS=2 FAIL=0 SKIP=0

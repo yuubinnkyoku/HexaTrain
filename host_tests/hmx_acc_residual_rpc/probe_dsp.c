@@ -66,9 +66,9 @@ enum {
   HMX_ERR_HVX = 14010, /* HVX context (qurt_hvx_lock/unlock) failure */
   PROBE_REVISION = HMX_IDENTITY_EXPECTED_REVISION,
   MODE_IDENTITY = HMX_IDENTITY_MODE,
-   /* Full-tile rev1 (mode 49) is the highest mode; must mirror probe_host.c
+   /* TS-2 (mode 53) is the highest mode; must mirror probe_host.c
    * HMX_PROBE_MODE_MAX. */
-  MODE_MAX = 52,
+  MODE_MAX = 53,
 };
 
 typedef struct probe_context {
@@ -1315,6 +1315,7 @@ static int hmx_vtcm_inside_image(const void *p);
 #include "hmx_mode50_accum.h"
 #include "hmx_mode51_ns.h"
 #include "hmx_mode52_ts.h"
+#include "hmx_mode53_ts2.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1414,6 +1415,11 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_TS1_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
+  if (mode == HMX_TS2_MODE &&
+      (resultsLen != HMX_TS2_RESULT_INTS ||
+       metadataLen != HMX_TS2_METADATA_LEN)) {
+    return HMX_ERR_ARG;
+  }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
     return HMX_ERR_ARG;
   }
@@ -1447,6 +1453,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   }
   if (mode == HMX_TS1_MODE &&
       (q < HMX_TS1_Q_FIRST || q > HMX_TS1_Q_LAST)) {
+    return HMX_ERR_ARG;
+  }
+  if (mode == HMX_TS2_MODE &&
+      (q < HMX_TS2_Q_FIRST || q > HMX_TS2_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1495,7 +1505,7 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   }
   metadata[0] = HMX_MAGIC;
   metadata[1] = __HEXAGON_ARCH__;
-  metadata[2] = VTCM_BYTES;
+  metadata[2] = mode == HMX_TS2_MODE ? HMX_TS2_VTCM_BYTES : VTCM_BYTES;
   metadata[3] = 0;  // DSP kernel microseconds
   metadata[4] = 0;  // power status
   metadata[5] = 0;  // mode A (HMX-only) lock status
@@ -1600,7 +1610,7 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
      * !vtcm check below instead of reading a stale stack word. */
     memset(&attr, 0, sizeof(attr));
     status = HAP_compute_res_attr_init(&attr);
-    if (!status) status = HAP_compute_res_attr_set_vtcm_param(&attr, VTCM_BYTES, 1);
+    if (!status) status = HAP_compute_res_attr_set_vtcm_param(&attr, metadata[2], 1);
     if (!status) status = HAP_compute_res_attr_set_hmx_param(&attr, 1);
     if (!status) {
 #if defined(HMX_D8_DIAG)
@@ -1785,6 +1795,15 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
               } else {
                 execution_error = s52;
               }
+            } else if (mode == HMX_TS2_MODE) {
+              /* TS-2 (mode 53): 24-step closed-loop training-step probe. */
+              const int s53 = run_mode53_ts2(vtcm, results, metadata);
+              if (s53 == 0) {
+                metadata[7] = 1;
+                metadata[8] = HMX_TS2_TRIALS;
+              } else {
+                execution_error = s53;
+              }
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);
               run_one(vtcm, 1, (int)q, mode, &results[2], &results[3]);
@@ -1914,6 +1933,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
     }
     if (mode == HMX_TS1_MODE && metadata[7] == 1) {
       metadata[HMX_TS1_META_CLEANUP] = cleanup_error;
+      return 0;
+    }
+    if (mode == HMX_TS2_MODE && metadata[7] == 1) {
+      metadata[HMX_TS2_META_CLEANUP] = cleanup_error;
       return 0;
     }
 #if defined(HMX_D8_DIAG)

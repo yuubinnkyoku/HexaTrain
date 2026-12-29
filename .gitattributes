@@ -1,0 +1,5 @@
+# Keep the registered ts-2 header byte digests and Bash script stable on Windows.
+host_tests/hmx_acc_residual_rpc/hmx_ts2_cases.h text eol=lf
+host_tests/hmx_acc_residual_rpc/hmx_ts2_expected.h text eol=lf
+scripts/run_ts2_body.sh text eol=lf
+docs/evidence/ts2-body-0x0C2A6012/*.csv text eol=lf

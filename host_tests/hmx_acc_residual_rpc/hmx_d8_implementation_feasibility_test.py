@@ -669,7 +669,11 @@ def main():
     w8 = dsp.index("metadata[8] = HMX_MODE45_TRIALS", s45)
     check(w3 > s45 and w7 > s45 and w8 > s45, "abi_metadata_post_dispatch")
     check("metadata[0] = HMX_MAGIC;" in dsp, "abi_metadata0_magic")
-    check("metadata[2] = VTCM_BYTES;" in dsp, "abi_metadata2_vtcm")
+    # Mode 53 alone reserves another vector for readout coverage. Mode 46
+    # still uses the original request and echoes the allocated size in word 2.
+    check("metadata[2] = mode == HMX_TS2_MODE ? HMX_TS2_VTCM_BYTES : VTCM_BYTES;" in dsp
+          and "HAP_compute_res_attr_set_vtcm_param(&attr, metadata[2], 1)" in dsp,
+          "abi_metadata2_vtcm")
     finding("metadata_ownership_collision", "IMPLEMENTATION_CHANGE_REQUIRED",
             "the D8 table reuses words 0..8 (build id/arch/mode/condition/"
             "counts/mask...), but run() writes magic at 0, VTCM bytes at 2 and "
