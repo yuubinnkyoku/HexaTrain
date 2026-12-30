@@ -4,8 +4,8 @@
 親 `dd880b5`、Mode 53、q=6、schema 0x0C2A5015、stamp 0x0C2A6012。
 [Phase B PASS](PREVALIDATION.md) を記録し、登録どおり 1 セッションを完了した。
 Phase D は契約 PASS、**B3_R2_REALSHAPE_TRAINSTEP_WITHIN_PREREG_BAND**。
-Vibe の Phase E 独立検証に [Phase D 報告](PHASE_D_RESULT.md) と
-[読出しの SHA-256 一覧](body-digests.csv) を引き渡す。
+2026-12-30 JST、[Phase E 独立検証](POSTVALIDATION.md) は全項目 PASS。ts-2 はクローズ。
+[Phase D 報告](PHASE_D_RESULT.md)・[読出しの SHA-256 一覧](body-digests.csv)。
 
 [事前登録](../../hmx-v81-ts2-device-prereg.md)・[証跡契約](../../hmx-v81-ts2-device-evidence-contract.md)・[Phase A 報告](PHASE_A_RESULT.md)
 
