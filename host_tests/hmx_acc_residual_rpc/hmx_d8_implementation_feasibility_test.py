@@ -671,7 +671,8 @@ def main():
     check("metadata[0] = HMX_MAGIC;" in dsp, "abi_metadata0_magic")
     # Mode 53 alone reserves another vector for readout coverage. Mode 46
     # still uses the original request and echoes the allocated size in word 2.
-    check("metadata[2] = mode == HMX_TS2_MODE ? HMX_TS2_VTCM_BYTES : VTCM_BYTES;" in dsp
+    check("metadata[2] = mode == HMX_TS2_MODE ? HMX_TS2_VTCM_BYTES :" in dsp
+          and "mode == HMX_TS3_MODE ? HMX_TS3_VTCM_BYTES : VTCM_BYTES;" in dsp
           and "HAP_compute_res_attr_set_vtcm_param(&attr, metadata[2], 1)" in dsp,
           "abi_metadata2_vtcm")
     finding("metadata_ownership_collision", "IMPLEMENTATION_CHANGE_REQUIRED",

@@ -68,7 +68,7 @@ enum {
   MODE_IDENTITY = HMX_IDENTITY_MODE,
    /* TS-2 (mode 53) is the highest mode; must mirror probe_host.c
    * HMX_PROBE_MODE_MAX. */
-  MODE_MAX = 53,
+  MODE_MAX = 54,
 };
 
 typedef struct probe_context {
@@ -1316,6 +1316,7 @@ static int hmx_vtcm_inside_image(const void *p);
 #include "hmx_mode51_ns.h"
 #include "hmx_mode52_ts.h"
 #include "hmx_mode53_ts2.h"
+#include "hmx_mode54_ts3.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1420,6 +1421,11 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_TS2_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
+  if (mode == HMX_TS3_MODE &&
+      (resultsLen != HMX_TS3_RESULT_INTS ||
+       metadataLen != HMX_TS3_METADATA_LEN)) {
+    return HMX_ERR_ARG;
+  }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
     return HMX_ERR_ARG;
   }
@@ -1457,6 +1463,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   }
   if (mode == HMX_TS2_MODE &&
       (q < HMX_TS2_Q_FIRST || q > HMX_TS2_Q_LAST)) {
+    return HMX_ERR_ARG;
+  }
+  if (mode == HMX_TS3_MODE &&
+      (q < HMX_TS3_Q_FIRST || q > HMX_TS3_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1505,7 +1515,8 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   }
   metadata[0] = HMX_MAGIC;
   metadata[1] = __HEXAGON_ARCH__;
-  metadata[2] = mode == HMX_TS2_MODE ? HMX_TS2_VTCM_BYTES : VTCM_BYTES;
+  metadata[2] = mode == HMX_TS2_MODE ? HMX_TS2_VTCM_BYTES :
+                mode == HMX_TS3_MODE ? HMX_TS3_VTCM_BYTES : VTCM_BYTES;
   metadata[3] = 0;  // DSP kernel microseconds
   metadata[4] = 0;  // power status
   metadata[5] = 0;  // mode A (HMX-only) lock status
@@ -1804,6 +1815,15 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
               } else {
                 execution_error = s53;
               }
+            } else if (mode == HMX_TS3_MODE) {
+              /* TS-3 (mode 54): 24-step rectangular closed-loop probe. */
+              const int s54 = run_mode54_ts3(vtcm, results, metadata);
+              if (s54 == 0) {
+                metadata[7] = 1;
+                metadata[8] = HMX_TS3_TRIALS;
+              } else {
+                execution_error = s54;
+              }
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);
               run_one(vtcm, 1, (int)q, mode, &results[2], &results[3]);
@@ -1937,6 +1957,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
     }
     if (mode == HMX_TS2_MODE && metadata[7] == 1) {
       metadata[HMX_TS2_META_CLEANUP] = cleanup_error;
+      return 0;
+    }
+    if (mode == HMX_TS3_MODE && metadata[7] == 1) {
+      metadata[HMX_TS3_META_CLEANUP] = cleanup_error;
       return 0;
     }
 #if defined(HMX_D8_DIAG)

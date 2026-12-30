@@ -9,3 +9,14 @@ docs/evidence/ts2-body-0x0C2A6012/gate_status.txt text eol=lf
 docs/evidence/ts2-body-0x0C2A6012/identity.txt text eol=lf
 docs/evidence/ts2-body-0x0C2A6012/run_utc.txt text eol=lf
 docs/evidence/ts2-body-0x0C2A6012/session.txt text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/frozen.json -text
+docs/evidence/ts3-body-0x0C2A6013/cpu-gate.txt text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/disasm-audit.txt text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/fixture-digests.csv text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/runner-preflight.txt text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/verify-fast-summary.txt text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/verify-host-summary.txt text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/README.md text eol=lf
+docs/evidence/ts3-body-0x0C2A6013/PHASE_A_RESULT.md text eol=lf
+docs/hmx-v81-ts3-device-prereg.md text eol=lf
+docs/hmx-v81-ts3-device-evidence-contract.md text eol=lf

@@ -156,6 +156,8 @@ Invoke-PhoneLmHostPwshScript -Label "HMX ts-1 training-step CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_ts1_cpu.ps1")
 Invoke-PhoneLmHostPwshScript -Label "HMX ts-2 tiled training-step CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_ts2_cpu.ps1")
+Invoke-PhoneLmHostPwshScript -Label "HMX ts-3 rectangular tiled training-step CPU contract" `
+    -ScriptPath (Join-Path $Root "scripts\run_hmx_ts3_cpu.ps1")
 # D8 minimal experiment CPU contract (Candidate B operand-reuse ordering).
 Invoke-PhoneLmHostPwshScript -Label "HMX D8 minimal experiment CPU contract" `
     -ScriptPath (Join-Path $Root "scripts\run_hmx_d8_sim.ps1")

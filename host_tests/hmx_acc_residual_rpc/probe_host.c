@@ -28,13 +28,14 @@
 #include "hmx_ns1_host.h"
 #include "hmx_ts1_host.h"
 #include "hmx_ts2_host.h"
+#include "hmx_ts3_host.h"
 
 /* Phase D mode range (extra4 nibble sweep + bias readback) is 31..39;
  * HMX_PROBE_MODE_MAX mirrors MODE_MAX in probe_dsp.c
  * (45 = R2 S1/S2 retained-ACC two-convert export, 44 = E-3D,
  * 43 = E-3C1R, 42 = E-3C1, 41 = B-2, 40 = B-1). */
 enum { HMX_PHASE_D_MODE_MIN = 31, HMX_PHASE_D_MODE_MAX = 39,
-       HMX_PROBE_MODE_MAX = 53 };
+       HMX_PROBE_MODE_MAX = 54 };
 
 /* Per-mode operand a. Must mirror run_one() in probe_dsp.c: the
  * zero-residual controls (21/22) and the mode-37 exact-zero control run
@@ -202,7 +203,7 @@ int main(int argc, char **argv) {
       mode = atoi(argv[arg_index]);
     } else {
       fprintf(stderr,
-             "usage: %s [q=6..10] [mode=0..53] [-strict-build-id]\n",
+             "usage: %s [q=6..10] [mode=0..54] [-strict-build-id]\n",
               argv[0]);
       return exit_with(2);
     }
@@ -210,7 +211,7 @@ int main(int argc, char **argv) {
   }
   if (q < 6 || q > 10 || mode < 0 || mode > HMX_PROBE_MODE_MAX) {
     fprintf(stderr,
-             "usage: %s [q=6..10] [mode=0..53] [-strict-build-id]\n",
+             "usage: %s [q=6..10] [mode=0..54] [-strict-build-id]\n",
             argv[0]);
     return exit_with(2);
   }
@@ -274,6 +275,11 @@ int main(int argc, char **argv) {
     fprintf(stderr, "mode 53 requires q=6 (ts-2), got q=%d\n", q);
     return exit_with(2);
   }
+  if (mode == HMX_TS3_MODE &&
+      (q < HMX_TS3_Q_FIRST || q > HMX_TS3_Q_LAST)) {
+    fprintf(stderr, "mode 54 requires q=6 (ts-3), got q=%d\n", q);
+    return exit_with(2);
+  }
   // Same CDSP/unsigned-PD policy as the existing HexaTrain HVX device probe.
   struct remote_dsp_capability arch = {CDSP_DOMAIN_ID, 6, 0};
   int status = remote_handle_control(DSPRPC_GET_DSP_INFO, &arch, sizeof(arch));
@@ -302,6 +308,7 @@ int main(int argc, char **argv) {
       (mode == HMX_MODE47_MODE) ? HMX_MODE47_RESULT_SLOTS
       : (mode == HMX_TS1_MODE) ? HMX_TS1_RESULT_INTS
       : (mode == HMX_TS2_MODE) ? HMX_TS2_RESULT_INTS
+      : (mode == HMX_TS3_MODE) ? HMX_TS3_RESULT_INTS
       : (mode == HMX_NS1_MODE) ? HMX_NS1_RESULT_INTS
       : (mode == HMX_ACCUM_MODE) ? HMX_ACCUM_RESULT_INTS
       : (mode == HMX_FT_MODE) ? HMX_FT_RESULT_SLOTS
@@ -313,6 +320,7 @@ int main(int argc, char **argv) {
       (mode == HMX_MODE47_MODE) ? HMX_MODE47_METADATA_LEN
       : (mode == HMX_TS1_MODE) ? HMX_TS1_METADATA_LEN
       : (mode == HMX_TS2_MODE) ? HMX_TS2_METADATA_LEN
+      : (mode == HMX_TS3_MODE) ? HMX_TS3_METADATA_LEN
       : (mode == HMX_NS1_MODE) ? HMX_NS1_METADATA_LEN
       : (mode == HMX_ACCUM_MODE) ? HMX_ACCUM_METADATA_LEN
       : (mode == HMX_FT_MODE) ? HMX_FT_METADATA_LEN
@@ -332,6 +340,7 @@ int main(int argc, char **argv) {
     return exit_with(7);
   }
   if (mode == HMX_TS2_MODE) hmx_ts2_init_results(result);
+  else if (mode == HMX_TS3_MODE) hmx_ts3_init_results(result);
   else memset(result, 0, result_capacity * sizeof(int));
   memset(meta, 0, meta_capacity * sizeof(int));
   /* Identity check first, on the same handle, for every run. The pure
@@ -470,6 +479,9 @@ int main(int argc, char **argv) {
   /* TS-2 (mode 53) raw capture: 24*(P + B hi + B lo)*4096 = 294,912. */
   static int ts2_slots[HMX_TS2_RESULT_INTS];
   static int ts2_meta[HMX_TS2_METADATA_LEN];
+  static int ts3_slots[HMX_TS3_RESULT_INTS];
+  static int ts3_meta[HMX_TS3_METADATA_LEN];
+  int ts3_capture = 0;
   int ts2_capture = 0;
   /* Host-embedded HMX_PROBE_BUILD_ID, NOT the DSP identity echo: the mode 45
    * evidence check must compare the DSP's metadata[24] echo against the build
@@ -872,6 +884,7 @@ int main(int argc, char **argv) {
                    : (mode == HMX_N1_MODE) ? HMX_N1_TRIALS
                    : (mode == HMX_TS1_MODE) ? HMX_TS1_TRIALS
                    : (mode == HMX_TS2_MODE) ? HMX_TS2_TRIALS
+                   : (mode == HMX_TS3_MODE) ? HMX_TS3_TRIALS
                    : (mode == HMX_NS1_MODE) ? HMX_NS1_TRIALS
                    : (mode == HMX_ACCUM_MODE) ? HMX_ACCUM_TRIALS
                    : (mode == HMX_FT_MODE) ? HMX_FT_TRIALS : 2;
@@ -1378,6 +1391,12 @@ int main(int argc, char **argv) {
     for (i = 0; i < HMX_TS2_METADATA_LEN; ++i) ts2_meta[i] = meta[i];
     ts2_capture = 1;
   }
+  if (mode == HMX_TS3_MODE) {
+    int i;
+    for (i = 0; i < HMX_TS3_RESULT_INTS; ++i) ts3_slots[i] = result[i];
+    for (i = 0; i < HMX_TS3_METADATA_LEN; ++i) ts3_meta[i] = meta[i];
+    ts3_capture = 1;
+  }
 
   rpcmem_free(result);
   rpcmem_free(meta);
@@ -1592,6 +1611,10 @@ int main(int argc, char **argv) {
   }
   if (mode == HMX_TS2_MODE) {
     pass = hmx_ts2_report(status, ts2_slots, ts2_meta, ts2_capture, q,
+                          HMX_PROBE_BUILD_ID, close_status);
+  }
+  if (mode == HMX_TS3_MODE) {
+    pass = hmx_ts3_report(status, ts3_slots, ts3_meta, ts3_capture, q,
                           HMX_PROBE_BUILD_ID, close_status);
   }
 
