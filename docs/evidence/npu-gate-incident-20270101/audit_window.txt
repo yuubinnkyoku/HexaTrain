@@ -1,0 +1,9 @@
+D:\npu-gate\audit.log  (relevant window, verbatim lines)
+
+[2027-01-01 04:07:32] ACQUIRE project=hexatrain-ts3rev4 pid=1877 ownerid=1877.1798744051
+[2027-01-01 04:08:19] RELEASE project=hexatrain-ts3rev4 pid=1877
+
+Check: no ACQUIRE record in 04:17-04:22 (the incident window).
+The two lines above are the last ACQUIRE/RELEASE pair before the incident; the
+following audit.log line is the next event after 04:08:19 and is not in the
+incident window.  No gate lock was held during the un-gated Git Bash mock run.
