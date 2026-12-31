@@ -1,0 +1,67 @@
+[gate] MemAvailable=5GB >= 1GB OK
+=== 0a. committed PASS, claim token and single-use session ===
+TS3_BODY_PHASE_B_COMMITTED_OK
+TS3_BODY_CLAIM_TOKEN_OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-ts3rev3 expected=hexatrain-ts3rev3
+TS3_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity (owner serial pinned by SHA-256) ===
+TS3_BODY_DEVICE_OK online_endpoints=1 serial_pin=owner_sha256_match
+=== 1b. host memory pre-flight ===
+mem_available_kb=5249696
+TS3_BODY_MEM_OK
+TS3_BODY_ACTIVE_RUN_CLEAR
+=== 2. deploy ===
+<worktree>/build/d8skel/ts3-rev3-body-r1.so: 1 file pushed, 0 skipped. 18.3 MB/s (1440280 bytes in 0.075s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 20.7 MB/s (8128 bytes in 0.000s)
+<worktree>/build/n1host/ts3rev3/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 14.8 MB/s (9910008 bytes in 0.638s)
+=== 3. digest ===
+device_sha256=d2f43ea614ae6a80a4810a77bd359aa7acff863d446e812bb42bf495b108c86e
+expected_sha256=d2f43ea614ae6a80a4810a77bd359aa7acff863d446e812bb42bf495b108c86e
+device_host_sha256=fb8d31ffabec5eafa2556308e33d2d0869515c88e9a870372e3df687920769ab expected=fb8d31ffabec5eafa2556308e33d2d0869515c88e9a870372e3df687920769ab
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+TS3_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6015 dsp_build_id=0x0c2a6015 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+TS3_BODY_IDENTITY_OK
+=== 4b. serial pin recheck before body ===
+TS3_BODY_SERIAL_RECHECK_OK
+=== 5. TS-3 rev3.1 body (q=6, mode=54), one run, no retry ===
+TS3_BODY_FOCUS_BASELINE package=<redacted-app>
+TS3_BODY_TOP_RESUMED records=5 file=<worktree>/docs/evidence/ts3-body-0x0C2A6015-r31/top-resumed.txt
+TS3_BODY_RUN rc=8 file=<worktree>/docs/evidence/ts3-body-0x0C2A6015-r31/body-stdout.txt
+TS3_BODY_ts3_rpc_status=0
+TS3_BODY_ts3_capture=1
+TS3_BODY_ts3_contract=FAIL first_bad=iters
+TS3_BODY_ts3_schema=0x0c2a5018 expected=0x0c2a5018
+TS3_BODY_ts3_selector mode=54 q_echo=6 iters=24 shapes=2
+TS3_BODY_ts3_guards vtcm=0x3 l2=0x3 untouched=1
+TS3_BODY_ts3_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+TS3_BODY_ts3_failure=0 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0
+TS3_BODY_ts3_result_coverage p_tiles=384 b_tiles=768 range_ok=1 finite_ok=1 pristine_plane=-1
+TS3_BODY_ts3_build_id dsp=0x0c2a6015 dsp2=0x0c2a6015 host_expected=0x0c2a6015
+TS3_BODY_ts3_restore fnv_pre=0x871b4a45 fnv_post=0x871b4a45 wgt=0x871b4a45 match=1 total_sync=244226 init_sync=2
+TS3_BODY_ts3_operand_log 0x46543001,0x46543002,0x46543003 len=3 bias_loads=2 rs_pair=0x10010001 bias_sets=0x00000100
+TS3_BODY_ts3_counts_totals mma=105408 cvt=33408 store=33408 sync=244224 mx=11136 recon_loops=16704 recon_vectors=267264 pro_tiles=124800 pro_vectors=1996800 mid_tiles=74880 mid_vectors=1198080 mma_plain=30528 mma_b3=74880
+TS3_BODY_ts3_label=B3_R2_RECT_TRAINSTEP_CONTRACT_FAILED
+TS3_BODY_MONITOR_SAMPLES n=5 focus_takeover_count=0
+TS3_BODY_STOP top-resumed content/adb/parse/takeover or 2s coverage broken
+gate_log=<worktree>/docs/evidence/ts3-body-0x0C2A6015-r31/gate.log
+TS3_BODY_SESSION_COMPLETE STOP_STATUS=6
