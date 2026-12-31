@@ -1,4 +1,4 @@
-D:\npu-gate\audit.log  (relevant window, verbatim lines)
+/d/npu-gate/audit.log  (relevant window, verbatim lines)
 
 [2027-01-01 04:07:32] ACQUIRE project=hexatrain-ts3rev4 pid=1877 ownerid=1877.1798744051
 [2027-01-01 04:08:19] RELEASE project=hexatrain-ts3rev4 pid=1877

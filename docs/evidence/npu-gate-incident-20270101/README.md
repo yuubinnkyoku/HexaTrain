@@ -46,7 +46,7 @@ the rev4.1 mock runs.
 
 ## 3. Gate evidence
 
-`D:\npu-gate\audit.log` shows the last ACQUIRE/RELEASE pair of the rev4 Phase D run
+`/d/npu-gate/audit.log` shows the last ACQUIRE/RELEASE pair of the rev4 Phase D run
 and **no ACQUIRE record in the 04:17–04:22 window**:
 
 ```
