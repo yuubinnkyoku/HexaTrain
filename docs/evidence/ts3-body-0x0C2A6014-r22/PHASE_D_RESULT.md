@@ -42,7 +42,7 @@ device 上には skel/stub/host と DEV evidence ディレクトリが残って�
 ## 証跡
 
 - [session.txt](session.txt) (ローカルパス・PID・一覧を除去した公開用)
-- [gate.log](gate.log) (同上)、[gate_status.txt](gate_status.txt) (PID は `<redacted>`)、
+- [gate-log.txt](gate-log.txt) (同上)、[gate_status.txt](gate_status.txt) (PID は `<redacted>`)、
   [identity.txt](identity.txt)、[device_dir.txt](device_dir.txt)、[run_utc.txt](run_utc.txt)、
   [gate_exit_rc.txt](gate_exit_rc.txt)
 - 登録済みバイナリの SHA-256 は rev2.2 の `skel.sha256` / `host.sha256` / `stub.sha256` と同じ。

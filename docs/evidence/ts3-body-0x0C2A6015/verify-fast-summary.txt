@@ -1,0 +1,38 @@
+scripts/verify.ps1 -Profile Fast
+===== verify_local summary =====
+git-diff-check               PASS      0.3s  no whitespace errors
+tracked-binary-audit         PASS      0.2s  0 forbidden tracked binaries/secrets
+secret-path-audit            PASS      0.6s  14 changed/untracked file(s) scanned
+powershell-parser-check      PASS      0.9s  150 PowerShell scripts parsed cleanly
+qairt-selection-self-test    PASS      8.7s  pinned arguments, root selection, core/advisory classification ok (temp-only)
+nicopedia-generation-self-test SKIP      0.0s  fast mode
+pr-gate-policy-self-test     PASS      3.3s  deterministic classifier matrix PASS (fail-closed unknown/shared)
+agent-skills-sync-check      PASS      1.0s  agent skill trees in sync
+incident-6031-analyzer-self-test PASS      0.8s  ok  normal_success   ok  failure_step4_batch0   ok  failure_step77_batch0   ok  failure_missing_end   ok  failure_after_heartbeat   ok  failure_after_progres...
+margin-decomposition-probe   SKIP      0.0s  fast mode
+critical-margin-objective-probe SKIP      0.0s  fast mode
+readout-probe-self-test      SKIP      0.0s  fast mode
+readout-representation-probe SKIP      0.0s  fast mode
+intra-block-readability-self-test SKIP      0.0s  fast mode
+intra-block-readability-run  SKIP      0.0s  fast mode
+attention-internal-self-test SKIP      0.0s  fast mode
+attention-internal-run       SKIP      0.0s  fast mode
+output-projection-self-test  SKIP      0.0s  fast mode
+output-projection-run        SKIP      0.0s  fast mode
+probe-optimization-self-test SKIP      0.0s  fast mode
+probe-optimization-run       SKIP      0.0s  fast mode
+seed-instability-diagnostics-self-test SKIP      0.0s  fast mode
+attention-minimal-cause-self-test SKIP      0.0s  fast mode
+context-supervision-stability-self-test SKIP      0.0s  fast mode
+public-exporter-self-test    SKIP      0.0s  fast mode
+resumable-formal-runner-self-test SKIP      0.0s  fast mode
+unit-tests                   PASS     21.2s  JVM unit tests ok
+host-fast-contract           PASS    167.8s  metadata staleness + CPU reference contracts ok
+nicopedia-parity-policy-host-battery SKIP      0.0s  fast mode
+assemble-debug               SKIP      0.0s  fast mode
+assemble-android-test        SKIP      0.0s  fast mode
+total 204.8s  PASS=10 FAIL=0 SKIP=21
+
+===== verify.ps1 -Profile Fast =====
+verify-local-fast            PASS    205.6s  everyday gate ok (see verify_local summary above)
+total 205.6s  PASS=1 FAIL=0 SKIP=0

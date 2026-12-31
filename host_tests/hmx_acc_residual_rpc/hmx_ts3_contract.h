@@ -4,7 +4,7 @@
 // TS-3 (mode 54): 24-step rectangular closed-loop training-step probe on
 // B3/R2.  Two shapes in one body: headwise_g1_sigmoid ffn_w1 [64,128] then
 // ffn_w2 [128,64]; each P then B, 24 steps, independent initialisation.
-// schema 0x0C2A5017, stamp 0x0C2A6014 (rev2).
+// schema 0x0C2A5018, stamp 0x0C2A6015 (rev3).
 
 #ifndef HEXATRAIN_HMX_TS3_CONTRACT_H
 #define HEXATRAIN_HMX_TS3_CONTRACT_H
@@ -18,8 +18,8 @@
 #define HMX_TS3_Q 6
 #define HMX_TS3_Q_FIRST 6
 #define HMX_TS3_Q_LAST 6
-#define HMX_TS3_SCHEMA 0x0C2A5017u
-#define HMX_TS3_STAMP 0x0C2A6014u
+#define HMX_TS3_SCHEMA 0x0C2A5018u
+#define HMX_TS3_STAMP 0x0C2A6015u
 #define HMX_TS3_TRIALS 1
 #define HMX_TS3_SHAPES 2
 #define HMX_TS3_STEPS 24
