@@ -1,0 +1,26 @@
+ts3_cpu_checks=388 fail=0
+ts3_cpu_shape0 64x128 P_t24=0.00162266933857 B_t24=3.50938538532e-05 F_t24=0.00166513618915 reverse_B_t24=4.10856866145 f32_t24=7.74135671326e-07
+ts3_cpu_shape1 128x64 P_t24=0.00182449302765 B_t24=3.72191432846e-05 F_t24=0.00179141666764 reverse_B_t24=4.12768101901 f32_t24=7.29352758729e-07
+ts3_cpu=PASS
+ts3_cpu_schedule_mismatches_by_shape= [0, 0]
+ts3_cpu_schedule=PASS 1179648 bit-exact slots, coverage=192/384 per shape
+ts3_mutation_transpose_right_removed_mismatches=[589810, 589824]
+ts3_mutation_transpose_left_removed_mismatches=[0, 589799]
+ts3_mutations=DETECTED transpose_right_removed transpose_left_removed
+ts3_counter_per_step_p_shape0=[584, 232, 232, 1400, 116, 116, 1856, 0, 0, 0, 0, 584, 0]
+ts3_counter_per_step_b_shape0=[1868, 464, 464, 4200, 116, 232, 3712, 2920, 46720, 1752, 28032, 116, 1752]
+ts3_counter_per_step_p_shape1=[456, 232, 232, 1144, 116, 116, 1856, 0, 0, 0, 0, 456, 0]
+ts3_counter_per_step_b_shape1=[1484, 464, 464, 3432, 116, 232, 3712, 2280, 36480, 1368, 21888, 116, 1368]
+ts3_counter_total={'mx': 11136, 'mma': 105408, 'mma_plain': 30528, 'sync': 244224, 'cvt': 33408, 'store': 33408, 'recon_loops': 16704, 'recon_vectors': 267264, 'prologue_tiles': 124800, 'mma_b3': 74880, 'midkernel_tiles': 74880, 'prologue_vectors': 1996800, 'midkernel_vectors': 1198080} total_sync=244226
+ts3_counter_audit_checks=62 fail=0
+ts3_counter_audit=PASS
+ts3_F1_mutations=DETECTED six descriptors and actual B3 weight port
+ts3_transpose_removal_mutations=DETECTED right and left
+ts3_source_semantics_audit_checks=49 fail=0
+ts3_source_semantics_audit=PASS
+ts3_host_selftest_checks=51 fail=0
+ts3_host_selftest_store_deleted=H:REJECT coverage
+ts3_host_selftest_pristine=REJECT residue
+ts3_host_selftest_legal_0xA5A5=ACCEPT
+ts3_host_selftest=PASS
+ts3_cpu=PASS

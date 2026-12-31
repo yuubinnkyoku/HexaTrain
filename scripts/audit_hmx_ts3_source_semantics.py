@@ -111,6 +111,19 @@ def main():
     audit.check(re.findall(r"ts3_chain\(base,pair,(?:m,n|64,64),c,&(\w+),(\w+),(\d)", arm) == [
         ("t3_next", "mom", "3"), ("t3_gram", "g", "1"), ("t3_square", "g2", "1"),
         ("t3_poly", "bm", "2"), ("t3_next", "ns", "2"), ("t3_next", "update", "2")], "schedule")
+    # Transpose-removal mutation: forcing either transpose flag to 0 in the
+    # chain must make the operand audit fail.
+    mut_r = code.replace("col,k,t->transpose_right", "col,k,0")
+    mut_l = code.replace("row,k,t->transpose_left", "row,k,0")
+    audit.check(mut_r != code and
+                mut_r.count("ts3_slice(wh,t->right,t->right_rows,t->right_cols,col,k,t->transpose_right);") == 0,
+                "F_transpose_right_removed_detected")
+    audit.check(mut_l != code and
+                "ts3_slice(ah,t->left,t->left_rows,t->left_cols,row,k,0);" in mut_l and
+                "ts3_slice(ah,t->left,t->left_rows,t->left_cols,row,k,t->transpose_left);" not in mut_l,
+                "F_transpose_left_removed_detected")
+    if not audit.fails:
+        print("ts3_transpose_removal_mutations=DETECTED right and left")
     audit.check(run.count("hmx_c2_scalar_refill_guard(") == 4, "guard_refill")
     audit.check(chain.count("hmx_ns1_clear_acc(") == 1, "one_clear")
     return audit.report("ts3_source_semantics_audit")

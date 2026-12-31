@@ -170,6 +170,69 @@ int main(void) {
     }
   }
 
+  {
+    /* Band verdict: global all-normal OR global all-FTZ accepted, mixed
+       branches rejected across steps and across shapes, P ceiling enforced. */
+    double pl[HMX_TS3_SHAPES][HMX_TS3_STEPS];
+    double bl[HMX_TS3_SHAPES][HMX_TS3_STEPS];
+    int s2, k2;
+    const char *v;
+    for (s2 = 0; s2 < HMX_TS3_SHAPES; ++s2) {
+      for (k2 = 0; k2 < HMX_TS3_STEPS; ++k2) {
+        const double *pp = s2 == 0 ? hmx_ts3_s0_pred_rel_p : hmx_ts3_s1_pred_rel_p;
+        const double *pb = s2 == 0 ? hmx_ts3_s0_pred_rel_b : hmx_ts3_s1_pred_rel_b;
+        pl[s2][k2] = pp[k2];
+        bl[s2][k2] = pb[k2];
+      }
+    }
+    v = hmx_ts3_band_verdict(pl, bl, 1);
+    ck(strcmp(v, "B3_R2_RECT_TRAINSTEP_WITHIN_PREREG_BAND") == 0,
+       "band_all_normal_accepted");
+    for (s2 = 0; s2 < HMX_TS3_SHAPES; ++s2) {
+      const double *pf = s2 == 0 ? hmx_ts3_s0_pred_rel_f : hmx_ts3_s1_pred_rel_f;
+      for (k2 = 0; k2 < HMX_TS3_STEPS; ++k2) bl[s2][k2] = pf[k2];
+    }
+    v = hmx_ts3_band_verdict(pl, bl, 1);
+    ck(strcmp(v, "B3_R2_RECT_TRAINSTEP_WITHIN_PREREG_BAND") == 0,
+       "band_all_ftz_accepted");
+    /* Mixed within shape 0 across steps: step 0 normal, rest FTZ. */
+    bl[0][0] = hmx_ts3_s0_pred_rel_b[0];
+    v = hmx_ts3_band_verdict(pl, bl, 1);
+    ck(strcmp(v, "B3_R2_RECT_TRAINSTEP_OUT_OF_BAND") == 0,
+       "reject_mixed_branch_across_steps");
+    /* Mixed across shapes: shape 0 all-normal, shape 1 all-FTZ. */
+    for (k2 = 0; k2 < HMX_TS3_STEPS; ++k2) {
+      bl[0][k2] = hmx_ts3_s0_pred_rel_b[k2];
+      bl[1][k2] = hmx_ts3_s1_pred_rel_f[k2];
+    }
+    v = hmx_ts3_band_verdict(pl, bl, 1);
+    ck(strcmp(v, "B3_R2_RECT_TRAINSTEP_OUT_OF_BAND") == 0,
+       "reject_mixed_branch_across_shapes");
+    /* A single out-of-band step in one shape rejects all-normal. */
+    for (s2 = 0; s2 < HMX_TS3_SHAPES; ++s2) {
+      for (k2 = 0; k2 < HMX_TS3_STEPS; ++k2) {
+        bl[s2][k2] = s2 == 0 ? hmx_ts3_s0_pred_rel_b[k2] : hmx_ts3_s1_pred_rel_b[k2];
+      }
+    }
+    bl[1][11] = hmx_ts3_s1_pred_rel_b[11] * 4.0;
+    v = hmx_ts3_band_verdict(pl, bl, 1);
+    ck(strcmp(v, "B3_R2_RECT_TRAINSTEP_OUT_OF_BAND") == 0,
+       "reject_single_step_out_of_band");
+    /* P hard ceiling violation rejects. */
+    for (s2 = 0; s2 < HMX_TS3_SHAPES; ++s2) {
+      for (k2 = 0; k2 < HMX_TS3_STEPS; ++k2) {
+        bl[s2][k2] = s2 == 0 ? hmx_ts3_s0_pred_rel_b[k2] : hmx_ts3_s1_pred_rel_b[k2];
+      }
+    }
+    pl[0][HMX_TS3_STEPS - 1] = 0.05;
+    v = hmx_ts3_band_verdict(pl, bl, 1);
+    ck(strcmp(v, "B3_R2_RECT_TRAINSTEP_OUT_OF_BAND") == 0,
+       "reject_p_ceiling");
+    /* Contract failure terminal label is the prereg label. */
+    v = hmx_ts3_band_verdict(pl, bl, 0);
+    ck(strcmp(v, "B3_R2_RECT_TRAINSTEP_CONTRACT_FAILED") == 0,
+       "contract_failed_label");
+  }
 #define MUT(idx, val, tag) do { memcpy(t, meta, sizeof(t)); t[(idx)] = (val); \
   c = hmx_ts3_contract_check(t, HMX_TS3_METADATA_LEN, 6, build); \
   ck(!c.all_ok, tag); } while (0)

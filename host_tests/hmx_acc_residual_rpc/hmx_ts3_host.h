@@ -93,6 +93,33 @@ static inline double hmx_ts3_convergence_ratio(const double *w, const double *w0
   return den > 0.0 ? sqrt(num / den) : INFINITY;
 }
 
+/* Pure band verdict: P must be in band on every step of both shapes and
+   t24 under the hard ceiling; B must be in band on every step of both
+   shapes for either the all-normal prediction or the all-FTZ prediction,
+   and the two branches may not be mixed across steps or shapes. */
+static inline const char *hmx_ts3_band_verdict(
+    const double p_l2[HMX_TS3_SHAPES][HMX_TS3_STEPS],
+    const double b_l2[HMX_TS3_SHAPES][HMX_TS3_STEPS],
+    int contract_ok) {
+  int s, k;
+  int all_p = contract_ok, b_norm_all = contract_ok, b_ftz_all = contract_ok;
+  int hard_ok = contract_ok;
+  if (!contract_ok) return "B3_R2_RECT_TRAINSTEP_CONTRACT_FAILED";
+  for (s = 0; s < HMX_TS3_SHAPES; ++s) {
+    const double *pp = s == 0 ? hmx_ts3_s0_pred_rel_p : hmx_ts3_s1_pred_rel_p;
+    const double *pb = s == 0 ? hmx_ts3_s0_pred_rel_b : hmx_ts3_s1_pred_rel_b;
+    const double *pf = s == 0 ? hmx_ts3_s0_pred_rel_f : hmx_ts3_s1_pred_rel_f;
+    for (k = 0; k < HMX_TS3_STEPS; ++k) {
+      if (!hmx_ts3_in_band(p_l2[s][k], pp[k])) all_p = 0;
+      if (!hmx_ts3_in_band(b_l2[s][k], pb[k])) b_norm_all = 0;
+      if (!hmx_ts3_in_band(b_l2[s][k], pf[k])) b_ftz_all = 0;
+    }
+    if (!(p_l2[s][HMX_TS3_STEPS - 1] < HMX_TS3_P_HARD_CEILING)) hard_ok = 0;
+  }
+  return (all_p && (b_norm_all || b_ftz_all) && hard_ok)
+             ? "B3_R2_RECT_TRAINSTEP_WITHIN_PREREG_BAND"
+             : "B3_R2_RECT_TRAINSTEP_OUT_OF_BAND";
+}
 static int hmx_ts3_report(int rpc_status, const int *slots,
                           const int *meta, int captured, int requested_q,
                           int expected_build_id, int close_status) {
@@ -110,28 +137,31 @@ static int hmx_ts3_report(int rpc_status, const int *slots,
       !finite_ok ? "results_nonfinite" : "ok";
   double p_l2[HMX_TS3_SHAPES][HMX_TS3_STEPS], b_l2[HMX_TS3_SHAPES][HMX_TS3_STEPS];
   int p_ok[HMX_TS3_SHAPES][HMX_TS3_STEPS], b_ok[HMX_TS3_SHAPES][HMX_TS3_STEPS];
-  int all_p_band = contract_ok, b_all = contract_ok, hard_ok = contract_ok;
-  const char *label = rpc_status == 0 && captured && close_status == 0 &&
-      !c.all_ok ? "TS3_CONTRACT_FAILED" : "HOST_CONTRACT_FAILED";
+  int b_ftz_ok[HMX_TS3_SHAPES][HMX_TS3_STEPS];
+  int all_p_band = contract_ok, b_norm_all = contract_ok, b_ftz_all = contract_ok;
+  int hard_ok = contract_ok;
+  const char *label = "B3_R2_RECT_TRAINSTEP_CONTRACT_FAILED";
   int s, k;
   memset(p_l2, 0, sizeof(p_l2)); memset(b_l2, 0, sizeof(b_l2));
   memset(p_ok, 0, sizeof(p_ok)); memset(b_ok, 0, sizeof(b_ok));
+  memset(b_ftz_ok, 0, sizeof(b_ftz_ok));
   if (contract_ok) {
     for (s = 0; s < HMX_TS3_SHAPES; ++s) {
       hmx_ts3_rel_l2(slots, s, p_l2[s], b_l2[s]);
       for (k = 0; k < HMX_TS3_STEPS; ++k) {
         const double *pp = s == 0 ? hmx_ts3_s0_pred_rel_p : hmx_ts3_s1_pred_rel_p;
         const double *pb = s == 0 ? hmx_ts3_s0_pred_rel_b : hmx_ts3_s1_pred_rel_b;
+        const double *pf = s == 0 ? hmx_ts3_s0_pred_rel_f : hmx_ts3_s1_pred_rel_f;
         p_ok[s][k] = hmx_ts3_in_band(p_l2[s][k], pp[k]);
         b_ok[s][k] = hmx_ts3_in_band(b_l2[s][k], pb[k]);
+        b_ftz_ok[s][k] = hmx_ts3_in_band(b_l2[s][k], pf[k]);
         if (!p_ok[s][k]) all_p_band = 0;
-        if (!b_ok[s][k]) b_all = 0;
+        if (!b_ok[s][k]) b_norm_all = 0;
+        if (!b_ftz_ok[s][k]) b_ftz_all = 0;
       }
       if (!(p_l2[s][HMX_TS3_STEPS - 1] < HMX_TS3_P_HARD_CEILING)) hard_ok = 0;
     }
-    label = (all_p_band && b_all && hard_ok)
-                ? "B3_R2_RECT_TRAINSTEP_WITHIN_PREREG_BAND"
-                : "B3_R2_RECT_TRAINSTEP_OUT_OF_BAND";
+    label = hmx_ts3_band_verdict(p_l2, b_l2, 1);
   }
   printf("ts3_rpc_status=%d\n", rpc_status);
   printf("ts3_capture=%d\n", captured);
@@ -205,11 +235,13 @@ static int hmx_ts3_report(int rpc_status, const int *slots,
                s, k + 1, p_l2[s][k], p_ok[s][k]);
         printf("ts3_band arm=B shape=%d k=%d rel=%.12g ok=%d\n",
                s, k + 1, b_l2[s][k], b_ok[s][k]);
+        printf("ts3_band arm=F shape=%d k=%d rel=%.12g ok=%d\n",
+               s, k + 1, b_l2[s][k], b_ftz_ok[s][k]);
       }
     }
-    printf("ts3_band_summary all_p_band_ok=%d b_all_band_ok=%d hard_ok=%d "
-           "p_t24_shape0=%.12g p_t24_shape1=%.12g\n",
-           all_p_band, b_all, hard_ok,
+    printf("ts3_band_summary all_p_band_ok=%d b_norm_all=%d b_ftz_all=%d "
+           "hard_ok=%d p_t24_shape0=%.12g p_t24_shape1=%.12g\n",
+           all_p_band, b_norm_all, b_ftz_all, hard_ok,
            p_l2[0][HMX_TS3_STEPS - 1], p_l2[1][HMX_TS3_STEPS - 1]);
   }
   printf("ts3_label=%s\n", label);

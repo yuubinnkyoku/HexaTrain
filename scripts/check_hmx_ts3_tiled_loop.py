@@ -82,26 +82,38 @@ int main(void) {
 """
 
 
-def main():
-    src = (RPC / "hmx_mode54_ts3.h").read_text(encoding="utf8")
-    ns = (RPC / "hmx_mode51_ns.h").read_text(encoding="utf8")
+def extract_source(src, ns):
     diag = ns[ns.index("static void hmx_ns1_fill_diag"):ns.index("static int run_mode51_ns")]
     schedule = src[src.index("typedef struct { uint16_t h[8192]"):src.index("static int __attribute__")]
     arms = src[src.index("  hmx_ns1_fill_diag(hmx_ns1_ident"):src.index("  metadata[HMX_TS3_META_COVERAGE_P]")]
-    code = PRELUDE + diag + schedule + MAIN.replace("/* RUN_ARMS */", arms)
-    build = ROOT / "build"
-    build.mkdir(exist_ok=True)
+    return PRELUDE + diag + schedule + MAIN.replace("/* RUN_ARMS */", arms)
+
+
+def run_c(code, build):
     with tempfile.TemporaryDirectory(dir=build) as tmp:
         Path(tmp, "check.c").write_text(code, encoding="utf8")
-        Path("build/ts3-debug-check.c").write_text(code, encoding="utf8")
         exe = Path(tmp, "check.exe" if os.name == "nt" else "check")
         subprocess.run(["gcc", "-O2", "-std=gnu11", "-ffp-contract=off", "-I", str(RPC),
                         "check.c", "-o", str(exe)], cwd=tmp, check=True)
         subprocess.run([str(exe)], cwd=tmp, check=True)
-        raw = np.fromfile(Path(tmp, "slots.bin"), dtype="<i4")
+        return np.fromfile(Path(tmp, "slots.bin"), dtype="<i4")
+
+
+def slots_of(raw):
     half = raw.size // 2
-    slots = [raw[:half].reshape(3, 24, 64, 128),
-             raw[half:].reshape(3, 24, 128, 64)]
+    return [raw[:half].reshape(3, 24, 64, 128),
+            raw[half:].reshape(3, 24, 128, 64)]
+
+
+def main():
+    src = (RPC / "hmx_mode54_ts3.h").read_text(encoding="utf8")
+    ns = (RPC / "hmx_mode51_ns.h").read_text(encoding="utf8")
+    code = extract_source(src, ns)
+    build = ROOT / "build"
+    build.mkdir(exist_ok=True)
+    Path("build/ts3-debug-check.c").write_text(code, encoding="utf8")
+    raw = run_c(code, build)
+    slots = slots_of(raw)
     data = [ref.fixture_for(ref.SEED, m, n) for m, n in ref.SHAPES]
     expected = []
     for (m, n), (w, a2, nca) in zip(ref.SHAPES, data):
@@ -113,7 +125,25 @@ def main():
     if any(mismatches):
         raise SystemExit("ts3_cpu_schedule=FAIL")
     print("ts3_cpu_schedule=PASS 1179648 bit-exact slots, coverage=192/384 per shape")
-
+    # Real mutations: remove the right-side transpose and the left-side
+    # transpose; each must be detected as a schedule mismatch.
+    mutants = (
+        ("transpose_right_removed",
+         lambda c: c.replace("col, k, t->transpose_right", "col, k, 0")
+                   .replace("t->transpose_right ? t->right_rows", "t->right_rows")),
+        ("transpose_left_removed",
+         lambda c: c.replace("row, k, t->transpose_left", "row, k, 0")),
+    )
+    for label, mutate in mutants:
+        mutant = mutate(code)
+        if mutant == code:
+            raise SystemExit(f"ts3_mutation_{label}=NOT_APPLIED")
+        mslots = slots_of(run_c(mutant, build))
+        mm = [int((mslots[s] != expected[s]).sum()) for s in range(2)]
+        print(f"ts3_mutation_{label}_mismatches={mm}")
+        if not any(mm):
+            raise SystemExit(f"ts3_mutation_{label}=NOT_DETECTED")
+    print("ts3_mutations=DETECTED transpose_right_removed transpose_left_removed")
 
 if __name__ == "__main__":
     main()

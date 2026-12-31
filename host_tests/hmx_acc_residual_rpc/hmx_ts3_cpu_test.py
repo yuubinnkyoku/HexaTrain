@@ -15,7 +15,7 @@ import sys
 import numpy as np
 
 RPC = Path(__file__).resolve().parent
-FROZEN = RPC.parents[1] / "docs" / "evidence" / "ts3-body-0x0C2A6013" / "frozen.json"
+FROZEN = RPC.parents[1] / "docs" / "evidence" / "ts3-body-0x0C2A6014" / "frozen.json"
 SEED = 0x5EED2027C0DE7312
 SHAPES = ((64, 128), (128, 64))
 STEPS = 24

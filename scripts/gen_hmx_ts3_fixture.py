@@ -14,7 +14,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "host_tests" / "hmx_acc_residual_rpc"
-EVID = ROOT / "docs" / "evidence" / "ts3-body-0x0C2A6013"
+EVID = ROOT / "docs" / "evidence" / "ts3-body-0x0C2A6014"
 SEED = 0x5EED2027C0DE7312
 SHAPES = ((64, 128), (128, 64))
 STEPS = 24
