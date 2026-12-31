@@ -1,0 +1,212 @@
+[gate] MemAvailable=5GB >= 1GB OK
+=== 0a. committed PASS, claim token and single-use session ===
+TS3_BODY_PHASE_B_COMMITTED_OK
+TS3_BODY_CLAIM_TOKEN_OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-ts3rev4 expected=hexatrain-ts3rev4
+TS3_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity (owner serial pinned by SHA-256) ===
+TS3_BODY_DEVICE_OK online_endpoints=1 serial_pin=owner_sha256_match
+=== 1b. host memory pre-flight ===
+mem_available_kb=5258072
+TS3_BODY_MEM_OK
+TS3_BODY_ACTIVE_RUN_CLEAR
+=== 2. deploy ===
+<worktree>/build/d8skel/ts3-rev4-body-r1.so: 1 file pushed, 0 skipped. 13.8 MB/s (1440280 bytes in 0.100s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 0.7 MB/s (8128 bytes in 0.010s)
+<worktree>/build/n1host/ts3rev4/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 14.1 MB/s (9910216 bytes in 0.670s)
+=== 3. digest ===
+device_sha256=e68f30c69de2d8c70c123b0f88b121ff20e18186c6ca6c97759c00c4043ab8a7
+expected_sha256=e68f30c69de2d8c70c123b0f88b121ff20e18186c6ca6c97759c00c4043ab8a7
+device_host_sha256=ccc794eb687743fe1f8489801419541366b75a91f877a2728790b705e3cddf29 expected=ccc794eb687743fe1f8489801419541366b75a91f877a2728790b705e3cddf29
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+TS3_BODY_DIGEST_OK
+=== 4. identity ===
+capability_status=0 raw_arch=0x8081
+unsigned_pd_status=0
+open_status=0
+identity_status=0 dsp_revision=3 dsp_q=6 dsp_mode=30 dsp_arch=81
+identity_meta=0x484d5831 arch=81 hmx_executed=0 trials=0
+build_id=0x0c2a6016 dsp_build_id=0x0c2a6016 build_id_status=MATCH
+dsp_identity=MATCH
+close_status=0
+RPC_OK=PASS rpc_status=0 dsp_status=OK
+IDENTITY_OK=PASS
+HMX_EXECUTED=N/A reason=identity_mode
+RESOURCE_CLEANUP_OK=PASS close_status=0 dsp_status=OK
+OBSERVED_REGRESSION_MATCH=NOT_APPLICABLE
+MATH_ORACLE_MATCH=NOT_APPLICABLE
+DYNAMIC_FEEDBACK_CONFIRMED=NOT_CONFIRMED
+exit_code=0 exit_code_description=verdict pass+cleanup ok | legend: 0=verdict pass+cleanup ok; 8=cleanup/verdict failure after execution; 9=identity fail; 7=rpcmem; 6=open; 5=uri; 4=pd; 3=arch; 2=args
+TS3_BODY_IDENTITY_OK
+=== 4b. serial pin recheck before body ===
+TS3_BODY_SERIAL_RECHECK_OK
+=== 5. TS-3 rev4 body (q=6, mode=54), one run, no retry ===
+TS3_BODY_FOCUS_BASELINE package=de.mm20.launcher2.nightly
+TS3_BODY_TOP_RESUMED records=6 file=<worktree>/docs/evidence/ts3-body-0x0C2A6016/top-resumed.txt
+TS3_BODY_RUN rc=0 file=<worktree>/docs/evidence/ts3-body-0x0C2A6016/body-stdout.txt
+TS3_BODY_ts3_rpc_status=0
+TS3_BODY_ts3_capture=1
+TS3_BODY_ts3_contract=PASS first_bad=ok
+TS3_BODY_ts3_schema=0x0c2a5019 expected=0x0c2a5019
+TS3_BODY_ts3_selector mode=54 q_echo=6 iters=24 shapes=2
+TS3_BODY_ts3_guards vtcm=0x3 l2=0x3 untouched=1
+TS3_BODY_ts3_guard_echo vtcm=0x5a5a5a5a l2=0x5a5a5a5a expected=0x5a5a5a5a
+TS3_BODY_ts3_failure=0 first_bad_word=0x00000000 address_gate=0x0000001f cleanup=0
+TS3_BODY_ts3_result_coverage p_tiles=384 b_tiles=768 range_ok=1 finite_ok=1 pristine_plane=-1
+TS3_BODY_ts3_build_id dsp=0x0c2a6016 dsp2=0x0c2a6016 host_expected=0x0c2a6016
+TS3_BODY_ts3_restore fnv_pre=0x871b4a45 fnv_post=0x871b4a45 wgt=0x871b4a45 match=1 total_sync=244226 init_sync=2
+TS3_BODY_ts3_operand_log 0x46543001,0x46543002,0x46543003 len=3 bias_loads=2 rs_pair=0x10010001 bias_sets=0x00000100
+TS3_BODY_ts3_counts_totals mma=105408 cvt=33408 store=33408 sync=244224 mx=11136 recon_loops=16704 recon_vectors=267264 pro_tiles=124800 pro_vectors=1996800 mid_tiles=74880 mid_vectors=1198080 mma_plain=30528 mma_b3=74880
+TS3_BODY_ts3_band arm=P shape=0 k=1 rel=0.000246492133309 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=1 rel=2.91944047429e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=1 rel=2.91944047429e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=2 rel=0.000353876715287 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=2 rel=4.40915457896e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=2 rel=4.40915457896e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=3 rel=0.000443030887108 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=3 rel=5.65335965095e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=3 rel=5.65335965095e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=4 rel=0.000539682949723 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=4 rel=7.01677274037e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=4 rel=7.01677274037e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=5 rel=0.000625382518623 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=5 rel=8.5486524759e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=5 rel=8.5486524759e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=6 rel=0.000699450047799 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=6 rel=9.72582066972e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=6 rel=9.72582066972e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=7 rel=0.000752748853102 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=7 rel=1.07793005893e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=7 rel=1.07793005893e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=8 rel=0.000823723890583 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=8 rel=1.21839680883e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=8 rel=1.21839680883e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=9 rel=0.000882647451562 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=9 rel=1.33277083571e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=9 rel=1.33277083571e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=10 rel=0.000934849323009 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=10 rel=1.41792386222e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=10 rel=1.41792386222e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=11 rel=0.000971876402266 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=11 rel=1.53287075653e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=11 rel=1.53287075653e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=12 rel=0.00102102363914 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=12 rel=1.65891537084e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=12 rel=1.65891537084e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=13 rel=0.0010702468808 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=13 rel=1.82348491058e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=13 rel=1.82348491058e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=14 rel=0.00112536443413 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=14 rel=1.9913661627e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=14 rel=1.9913661627e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=15 rel=0.00118129231093 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=15 rel=2.15209662499e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=15 rel=2.15209662499e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=16 rel=0.00124301612781 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=16 rel=2.27679975417e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=16 rel=2.27679975417e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=17 rel=0.00131227148912 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=17 rel=2.39764107205e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=17 rel=2.39764107205e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=18 rel=0.00136914974676 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=18 rel=2.54134576176e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=18 rel=2.54134576176e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=19 rel=0.00141493875233 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=19 rel=2.72682953177e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=19 rel=2.72682953177e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=20 rel=0.00145254951127 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=20 rel=2.90049794581e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=20 rel=2.90049794581e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=21 rel=0.00148954056154 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=21 rel=3.0574189531e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=21 rel=3.0574189531e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=22 rel=0.00152426242973 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=22 rel=3.16886926193e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=22 rel=3.16886926193e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=23 rel=0.00159529808721 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=23 rel=3.28467093419e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=23 rel=3.28467093419e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=0 k=24 rel=0.0016629344208 ok=1
+TS3_BODY_ts3_band arm=B shape=0 k=24 rel=3.48317284235e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=0 k=24 rel=3.48317284235e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=1 rel=0.000242659243829 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=1 rel=3.38182885456e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=1 rel=3.38182885456e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=2 rel=0.000356834525276 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=2 rel=5.09838412902e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=2 rel=5.09838412902e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=3 rel=0.000450582864526 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=3 rel=6.52865334262e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=3 rel=6.52865334262e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=4 rel=0.000546037527526 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=4 rel=7.79294326065e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=4 rel=7.79294326065e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=5 rel=0.000627517505527 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=5 rel=9.25649241189e-06 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=5 rel=9.25649241189e-06 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=6 rel=0.000705411322976 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=6 rel=1.08071989653e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=6 rel=1.08071989653e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=7 rel=0.000762798693379 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=7 rel=1.18123072964e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=7 rel=1.18123072964e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=8 rel=0.000841038974774 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=8 rel=1.33296767918e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=8 rel=1.33296767918e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=9 rel=0.000941801254647 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=9 rel=1.51289304297e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=9 rel=1.51289304297e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=10 rel=0.000994140129417 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=10 rel=1.63370664462e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=10 rel=1.63370664462e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=11 rel=0.00104051099365 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=11 rel=1.80077519673e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=11 rel=1.80077519673e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=12 rel=0.00108125113407 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=12 rel=1.92007723847e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=12 rel=1.92007723847e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=13 rel=0.00112071187874 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=13 rel=2.02032246821e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=13 rel=2.02032246821e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=14 rel=0.00120721337392 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=14 rel=2.17178666896e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=14 rel=2.17178666896e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=15 rel=0.00130788477366 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=15 rel=2.34701504828e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=15 rel=2.34701504828e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=16 rel=0.00138790609262 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=16 rel=2.51958381847e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=16 rel=2.51958381847e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=17 rel=0.00143370178355 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=17 rel=2.66531220274e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=17 rel=2.66531220274e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=18 rel=0.0014708533086 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=18 rel=2.80392328827e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=18 rel=2.80392328827e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=19 rel=0.00149693728623 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=19 rel=2.90897336159e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=19 rel=2.90897336159e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=20 rel=0.00155025690213 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=20 rel=3.00990008453e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=20 rel=3.00990008453e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=21 rel=0.00161908781597 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=21 rel=3.13679930198e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=21 rel=3.13679930198e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=22 rel=0.00164529111148 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=22 rel=3.30444971333e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=22 rel=3.30444971333e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=23 rel=0.00172922759896 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=23 rel=3.5162260256e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=23 rel=3.5162260256e-05 ok=0
+TS3_BODY_ts3_band arm=P shape=1 k=24 rel=0.00177441005532 ok=1
+TS3_BODY_ts3_band arm=B shape=1 k=24 rel=3.67998219546e-05 ok=1
+TS3_BODY_ts3_band arm=F shape=1 k=24 rel=3.67998219546e-05 ok=0
+TS3_BODY_ts3_band_summary all_p_band_ok=1 b_norm_all=1 b_ftz_all=0 hard_ok=1 p_t24_shape0=0.0016629344208 p_t24_shape1=0.00177441005532
+TS3_BODY_ts3_label=B3_R2_RECT_TRAINSTEP_WITHIN_PREREG_BAND
+TS3_BODY_MONITOR_SAMPLES n=6 focus_takeover_count=0
+TS3_BODY_STOP top-resumed content/adb/parse/takeover or 2s coverage broken
+gate_log=<worktree>/docs/evidence/ts3-body-0x0C2A6016/gate.log
+TS3_BODY_SESSION_COMPLETE STOP_STATUS=6
