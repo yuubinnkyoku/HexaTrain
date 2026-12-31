@@ -1,0 +1,43 @@
+mock_harness_gate_literal=PASS (production literal, no env override)
+mock_harness_no_kill_monitor=PASS (stop flag instead of kill)
+mock_harness_stop_flag=PASS
+mock_case_inner_success=PASS (rc=0)
+mock_case_prior_session=PASS (rc=91)
+mock_case_missing_pass=PASS (rc=91)
+mock_case_gate_fail=PASS (rc=4)
+mock_case_wrong_owner=PASS (rc=4)
+mock_case_null_resumed=PASS (rc=4)
+mock_case_empty_resumed=PASS (rc=4)
+mock_case_missing_monitor=PASS (rc=4)
+mock_case_top_ok=PASS (rc=0)
+mock_case_top_with_mResumed=PASS (rc=0)
+mock_case_top_first_invalid=PASS (rc=4)
+mock_case_top_conflict=PASS (rc=4)
+mock_case_takeover=PASS (rc=4)
+mock_case_long_body=PASS (rc=0)
+mock_case_slow_dumpsys=PASS (rc=0)
+mock_case_gap=PASS (rc=4)
+mock_case_body_fail_valid_text=PASS (rc=4)
+mock_case_first_sample_slow=PASS (rc=0)
+mock_case_inflight_slow_at_body_end=PASS (rc=0)
+mock_case_revoked_after_claim=PASS (rc=91)
+mock_case_revoked_inside_gate=PASS (rc=4)
+mock_case_double_entry=PASS (rc=91)
+mock_case_inner_double_entry=PASS (rc=4)
+mock_case_inherited_ep=PASS (rc=4)
+mock_case_rev31_first_slow_gap=PASS (rc=4, rev3.1 STOP_STATUS=6 as expected)
+mock_case_rev4_inflight_slow_negative_control=PASS (rc=4, rev4 STOP_STATUS=6, top-resumed records=2 < 3, expected STOP_STATUS=6 and/or missing record)
+mock_harness=PASS
+
+# --- notes ---
+# Executed in WSL bash (reference environment, same as rev4 Phase A evidence):
+#   bash scripts/mock_ts3_rev4_1_runner.sh <owner serial>   -> 26 cases PASS
+# The same harness was also run in Git Bash (MSYS) and passed 26/26:
+# mock tools (git/adb/gate.sh) resolve from the POSIX case PATH (pwd, not
+# pwd -W); the two timing-sensitive cases (first_sample_slow,
+# inflight_slow_at_body_end) use shorter dumpsys delays under MSYS because
+# Git Bash adds ~1 s of sleep/process-spawn overhead per sample (WSL bash is
+# the calibrated reference: first sample delay 2 s, in-flight delay 1.4 s /
+# body 1.1 s).  The rev4 mock under Git Bash resolved adb/git to the real
+# tools because its Windows-form PATH entry (pwd -W) is skipped by Git Bash;
+# rev4.1 uses POSIX paths so the mock binaries always win.
