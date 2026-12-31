@@ -1,0 +1,4 @@
+== NPU gate status 2026-12-31 22:49:04 ==
+lock:   HELD project=hexatrain-ts3rev3 pid=<redacted> since=2026-12-31 22:48:46 age=1s src=heartbeat
+token:  hexatrain-ts3rev3 pid=<redacted> at=2026-12-31 22:48:46
+mem:    MemAvailable=4 GB (4762880 kB)
