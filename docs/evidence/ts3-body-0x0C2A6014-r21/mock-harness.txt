@@ -1,0 +1,11 @@
+mock_case_inner_success=PASS (rc=0)
+mock_case_prior_session=PASS (rc=91)
+mock_case_missing_pass=PASS (rc=4)
+mock_case_gate_fail=PASS (rc=4)
+mock_case_wrong_owner=PASS (rc=4)
+mock_case_null_resumed=PASS (rc=4)
+mock_case_empty_resumed=PASS (rc=4)
+mock_case_missing_monitor=PASS (rc=4)
+mock_case_double_entry=PASS (rc=91)
+mock_case_inner_double_entry=PASS (rc=4)
+mock_harness=PASS
