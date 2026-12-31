@@ -1,0 +1,30 @@
+[gate] MemAvailable=3GB >= 1GB OK
+=== 0a. committed PASS, claim token and single-use session ===
+TS3_BODY_PHASE_B_COMMITTED_OK
+TS3_BODY_CLAIM_TOKEN_OK
+=== 0b. lock ownership assertion ===
+lock_owner=hexatrain-ts3rev2 expected=hexatrain-ts3rev2
+TS3_BODY_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. Tier 2 identity (owner serial pinned by SHA-256) ===
+TS3_BODY_DEVICE_OK online_endpoints=1 serial_pin=owner_sha256_match
+=== 1b. host memory pre-flight ===
+mem_available_kb=4201352
+TS3_BODY_MEM_OK
+TS3_BODY_ACTIVE_RUN_CLEAR
+=== 2. deploy ===
+<worktree>/build/d8skel/ts3-rev2-body-r1.so: 1 file pushed, 0 skipped. 9.1 MB/s (1440280 bytes in 0.152s)
+<worktree>/build/n1host/libhexatrain_hmx_acc_residual.so: 1 file pushed, 0 skipped. 12.4 MB/s (8128 bytes in 0.001s)
+<worktree>/build/n1host/ts3rev2/hexatrain_hmx_acc_residual_test: 1 file pushed, 0 skipped. 13.0 MB/s (9910152 bytes in 0.727s)
+=== 3. digest ===
+device_sha256=0f25a8f96e2a8ddb8f52da59d53feb6fb415d1706362ac321b2b607608fba133
+expected_sha256=0f25a8f96e2a8ddb8f52da59d53feb6fb415d1706362ac321b2b607608fba133
+device_host_sha256=2ce9e10ea4c9b1d833073bc120a2fb457e072cc28df97cd0d513279cf922982b expected=2ce9e10ea4c9b1d833073bc120a2fb457e072cc28df97cd0d513279cf922982b
+device_stub_sha256=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 expected=045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1
+TS3_BODY_DIGEST_OK
+=== 4. identity ===
+CANNOT LINK EXECUTABLE "./hexatrain_hmx_acc_residual_test": library "build\n1host\libhexatrain_hmx_acc_residual.so" not found: needed by main executable
+TS3_BODY_STOP identity rc=1
+gate_log=<worktree>/docs/evidence/ts3-body-0x0C2A6014-r22/gate.log
+TS3_BODY_SESSION_COMPLETE STOP_STATUS=12
