@@ -11,6 +11,7 @@ try {
         'scripts/check_hmx_ts3_tiled_loop.py',
         'scripts/audit_hmx_ts3_counters.py',
         'scripts/audit_hmx_ts3_source_semantics.py'
+        'scripts/check_hmx_ts3_handler_contract.py'
     )) {
         & python -B $test
         if ($LASTEXITCODE -ne 0) { throw "Failed $test ($LASTEXITCODE)" }

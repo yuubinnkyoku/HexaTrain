@@ -78,8 +78,9 @@ def main():
     for token in (
         "hmx_ns1_fill_diag(hmx_ns1_zero,0);",
         "for(shp=0;shp<HMX_TS3_SHAPES;++shp){"
-        "ts3_arm(base,0,shp,results,metadata,&cp[shp],coverage+2*shp);"
-        "ts3_arm(base,1,shp,results,metadata,&cb[shp],coverage+2*shp+1);}",
+        "done_p[shp]=ts3_arm(base,0,shp,results,metadata,&cp[shp],coverage+2*shp);"
+        "done_b[shp]=ts3_arm(base,1,shp,results,metadata,&cb[shp],coverage+2*shp+1);}"
+        "metadata[HMX_TS3_META_COMPLETED_ITERS]=hmx_ts3_min4(done_p[0],done_p[1],done_b[0],done_b[1]);",
         "hmx_ts3_init_results(results);", "memset(&t3_momentum,0,sizeof(t3_momentum));",
         "for(intstep=0;step<HMX_TS3_STEPS;++step)", "for(intit=0;it<5;++it)",
         "{hmx_ns1_ident,hmx_ns1_zero,nca_p,nca_l,32,32,m,n,0,0,1,0,1}",

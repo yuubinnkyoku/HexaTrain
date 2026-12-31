@@ -128,9 +128,10 @@ static __attribute__((noinline)) void ts3_chain(
   }
 }
 
-static __attribute__((noinline)) void ts3_arm(
+static __attribute__((noinline)) int ts3_arm(
     uint8_t *base, int pair, int shape, int *results, int *metadata,
     hmx_rs_cnt_t *c, volatile uint32_t *coverage) {
+  int completed = 0;
   const int m = shape == 0 ? HMX_TS3_SHAPE0_M : HMX_TS3_SHAPE1_M;
   const int n = shape == 0 ? HMX_TS3_SHAPE0_N : HMX_TS3_SHAPE1_N;
   const int tall = m > n;
@@ -213,7 +214,14 @@ static __attribute__((noinline)) void ts3_arm(
     } else {
       block[HMX_TS3_V_COVERAGE_P] = (int)(*coverage - start);
     }
+    /* rev4: count a completed step only after every result store of this
+       step landed (the coverage counter increments after each complete tile
+       store; P expects 8, B expects 16 per step). */
+    if ((int)(*coverage - start) ==
+        (pair ? HMX_TS3_COVERAGE_B_PER_STEP : HMX_TS3_COVERAGE_P_PER_STEP))
+      ++completed;
   }
+  return completed;
 }
 
 static int __attribute__((noinline)) run_mode54_ts3(
@@ -234,6 +242,7 @@ static int __attribute__((noinline)) run_mode54_ts3(
   uint16_t badword = 0;
   uint32_t echo_vtcm, echo_l2;
   hmx_rs_cnt_t cp[2], cb[2], zero;
+  int done_p[2], done_b[2];
   int shp;
   memset(cp, 0, sizeof(cp));
   memset(cb, 0, sizeof(cb));
@@ -333,9 +342,15 @@ static int __attribute__((noinline)) run_mode54_ts3(
   hmx_ns1_fill_diag(dbeta, HMX_TS3_BETA_BITS);
   hmx_ns1_fill_diag(dneglr, HMX_TS3_NEG_LR_BITS);
   for (shp = 0; shp < HMX_TS3_SHAPES; ++shp) {
-    ts3_arm(base, 0, shp, results, metadata, &cp[shp], coverage + 2 * shp);
-    ts3_arm(base, 1, shp, results, metadata, &cb[shp], coverage + 2 * shp + 1);
+    done_p[shp] = ts3_arm(base, 0, shp, results, metadata, &cp[shp],
+                          coverage + 2 * shp);
+    done_b[shp] = ts3_arm(base, 1, shp, results, metadata, &cb[shp],
+                          coverage + 2 * shp + 1);
   }
+  /* rev4: the global COMPLETED_ITERS is the minimum completed-step count of
+     the four arms; only when all four arms completed every step is it 24. */
+  metadata[HMX_TS3_META_COMPLETED_ITERS] =
+      hmx_ts3_min4(done_p[0], done_p[1], done_b[0], done_b[1]);
   metadata[HMX_TS3_META_COVERAGE_P] =
       (int)(coverage[0] + coverage[2]);
   metadata[HMX_TS3_META_COVERAGE_B] =
@@ -386,6 +401,8 @@ static int __attribute__((noinline)) run_mode54_ts3(
         (int)coverage[2 * shp];
     metadata[sb + HMX_TS3_META_CUM_B_BASE + HMX_TS3_V_COVERAGE] =
         (int)coverage[2 * shp + 1];
+    metadata[sb + HMX_TS3_META_SHAPE_ARM_P] = done_p[shp];
+    metadata[sb + HMX_TS3_META_SHAPE_ARM_B] = done_b[shp];
   }
   qurt_hvx_unlock();
   return 0;

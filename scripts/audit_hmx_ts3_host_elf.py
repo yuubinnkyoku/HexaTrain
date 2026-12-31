@@ -158,11 +158,16 @@ def ts2_closure():
     return {"needed": set(needed), "interp": interp(TS2_HOST), "rpaths": rpaths}
 
 
-def audit_registered(a):
-    runner = ROOT / "scripts/run_ts3_rev3_body.sh"
+def audit_registered(a, rev="rev4"):
+    if rev == "rev3":
+        runner = ROOT / "scripts/run_ts3_rev3_body.sh"
+        host = ROOT / "build/n1host/ts3rev3/hexatrain_hmx_acc_residual_test"
+        skel = ROOT / "build/d8skel/ts3-rev3-body-r1.so"
+    else:
+        runner = ROOT / "scripts/run_ts3_rev4_body.sh"
+        host = ROOT / "build/n1host/ts3rev4/hexatrain_hmx_acc_residual_test"
+        skel = ROOT / "build/d8skel/ts3-rev4-body-r1.so"
     digests = parse_runner_digests(runner)
-    host = ROOT / "build/n1host/ts3rev3/hexatrain_hmx_acc_residual_test"
-    skel = ROOT / "build/d8skel/ts3-rev3-body-r1.so"
     stub = STUB
     closure = ts2_closure()
     a.check(closure["needed"] == EXPECTED_HOST_NEEDED, "ts2_known_good_closure")
@@ -196,8 +201,11 @@ def main():
     a = Audit()
     mode = sys.argv[1] if len(sys.argv) > 1 else "registered"
     if mode == "registered":
-        audit_registered(a)
+        audit_registered(a, "rev4")
         return 0 if a.report("ts3_elf_audit") else 1
+    if mode == "rev3":
+        audit_registered(a, "rev3")
+        return 0 if a.report("ts3_elf_audit_rev3") else 1
     if mode == "selftest":
         a2 = Audit()
         print("-- known good ts2 --")

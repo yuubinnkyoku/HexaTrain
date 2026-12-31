@@ -66,6 +66,8 @@ static void fill_meta(unsigned build) {
         HMX_TS3_EXPECT_COVERAGE_P;
     meta[sb + HMX_TS3_META_CUM_B_BASE + HMX_TS3_V_COVERAGE] =
         HMX_TS3_EXPECT_COVERAGE_B;
+    meta[sb + HMX_TS3_META_SHAPE_ARM_P] = HMX_TS3_STEPS;
+    meta[sb + HMX_TS3_META_SHAPE_ARM_B] = HMX_TS3_STEPS;
     for (k = 0; k < HMX_TS3_STEPS; ++k) {
       const int blk = sb + HMX_TS3_META_STEP_BASE + k * HMX_TS3_META_STEP_STRIDE;
       for (i = 0; i < 13; ++i) meta[blk + i] = HMX_TS3_EXPECT_STEP_B[s][i];
@@ -261,6 +263,16 @@ int main(void) {
   MUT(HMX_TS3_META_BUILD_ID, 0x0C2A6011u, "reject_old_build_id");
   MUT(HMX_TS3_META_PRISTINE_FNV, 0, "reject_invalid_pristine_fnv");
   MUT(HMX_TS3_META_COVERAGE_B, 383, "reject_bad_coverage_echo");
+  MUT(HMX_TS3_META_COMPLETED_ITERS, HMX_TS3_STEPS - 1, "reject_completed_iters");
+  MUT(HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_ARM_P, HMX_TS3_STEPS - 1,
+      "reject_arm_completed_p");
+  MUT(HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_ARM_B, HMX_TS3_STEPS - 1,
+      "reject_arm_completed_b");
+  MUT(HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_STRIDE + HMX_TS3_META_SHAPE_ARM_P,
+      HMX_TS3_STEPS - 1, "reject_arm_completed_s1_p");
+  MUT(HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_PAD_BASE, 1, "reject_shape_pad");
+  MUT(HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_STRIDE +
+      HMX_TS3_META_SHAPE_STRIDE - 1, 1, "reject_shape_pad_last");
 #undef MUT
   printf("ts3_host_selftest_checks=%d fail=%d\n", checks, fails);
   if (fails) { printf("ts3_host_selftest=FAIL\n"); return 1; }

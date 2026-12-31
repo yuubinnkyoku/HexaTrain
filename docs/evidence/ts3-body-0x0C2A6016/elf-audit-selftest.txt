@@ -1,0 +1,18 @@
+-- known good ts2 --
+ts3_elf_audit_ts2_known_good_checks=36 fail=0
+ts3_elf_audit_ts2_known_good=PASS
+-- bad ts3 hosts --
+FAIL host_needed_bare_basename:build\n1host\libhexatrain_hmx_acc_residual.so
+FAIL host_needed_exact_set
+FAIL host_runtime_closure_matches_ts2
+bad_host_ts3_audit_fails=3
+ts3_elf_audit_bad_ts3_checks=2 fail=0
+ts3_elf_audit_bad_ts3=PASS
+FAIL host_needed_bare_basename:build\n1host\libhexatrain_hmx_acc_residual.so
+FAIL host_needed_exact_set
+FAIL host_runtime_closure_matches_ts2
+bad_host_ts3rev2_audit_fails=3
+ts3_elf_audit_bad_ts3rev2_checks=2 fail=0
+ts3_elf_audit_bad_ts3rev2=PASS
+ts3_elf_audit_selftest_checks=40 fail=0
+ts3_elf_audit_selftest=PASS

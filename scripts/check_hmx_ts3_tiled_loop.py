@@ -64,6 +64,7 @@ int main(void) {
   static int results[HMX_TS3_RESULT_INTS], metadata[HMX_TS3_METADATA_LEN];
   volatile uint32_t coverage[4];
   int cp[2] = {0, 0}, cb[2] = {0, 0};
+  int done_p[2] = {0, 0}, done_b[2] = {0, 0};
   int shp = 0;
   for (int i = 0; i < 65536; ++i) {
     uint16_t raw = (uint16_t)i;

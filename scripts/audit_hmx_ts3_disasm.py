@@ -8,16 +8,19 @@ import re
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
-rev = sys.argv[1] if len(sys.argv) > 1 else "rev3"
+rev = sys.argv[1] if len(sys.argv) > 1 else "rev4"
 if rev == "rev1":
     image = root / "build/d8skel/ts3-body-r1.so"
     runner_path = root / "scripts/run_ts3_body.sh"
 elif rev == "rev2":
     image = root / "build/d8skel/ts3-rev2-body-r1.so"
     runner_path = root / "scripts/run_ts3_rev2_body.sh"
-else:
+elif rev == "rev3":
     image = root / "build/d8skel/ts3-rev3-body-r1.so"
     runner_path = root / "scripts/run_ts3_rev3_body.sh"
+else:
+    image = root / "build/d8skel/ts3-rev4-body-r1.so"
+    runner_path = root / "scripts/run_ts3_rev4_body.sh"
 runner = runner_path.read_text(encoding="utf8")
 digest = hashlib.sha256(image.read_bytes()).hexdigest()
 if f'EXPECT_SHA="{digest}"' not in runner:

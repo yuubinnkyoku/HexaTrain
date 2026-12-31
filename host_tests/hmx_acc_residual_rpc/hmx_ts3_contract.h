@@ -4,7 +4,7 @@
 // TS-3 (mode 54): 24-step rectangular closed-loop training-step probe on
 // B3/R2.  Two shapes in one body: headwise_g1_sigmoid ffn_w1 [64,128] then
 // ffn_w2 [128,64]; each P then B, 24 steps, independent initialisation.
-// schema 0x0C2A5018, stamp 0x0C2A6015 (rev3).
+// schema 0x0C2A5019, stamp 0x0C2A6016 (rev4).
 
 #ifndef HEXATRAIN_HMX_TS3_CONTRACT_H
 #define HEXATRAIN_HMX_TS3_CONTRACT_H
@@ -18,8 +18,8 @@
 #define HMX_TS3_Q 6
 #define HMX_TS3_Q_FIRST 6
 #define HMX_TS3_Q_LAST 6
-#define HMX_TS3_SCHEMA 0x0C2A5018u
-#define HMX_TS3_STAMP 0x0C2A6015u
+#define HMX_TS3_SCHEMA 0x0C2A5019u
+#define HMX_TS3_STAMP 0x0C2A6016u
 #define HMX_TS3_TRIALS 1
 #define HMX_TS3_SHAPES 2
 #define HMX_TS3_STEPS 24
@@ -41,13 +41,20 @@
      +32  step blocks, 24 steps x 16 words:
           +0..+12 B counters, +13 B coverage, +14 P coverage, +15 zero.
    P per-step counters are identical every step and are recorded in cumP;
-   the shared step block keeps full B counters plus P coverage per step. */
+   the shared step block keeps full B counters plus P coverage per step.
+   rev4: per-arm completed steps (counted from completed result stores) are
+   recorded at shape block offsets 416 (P arm) and 417 (B arm); the remaining
+   shape-block words 418..487 are pad and must be zero.  The global
+   COMPLETED_ITERS is the minimum of the four per-arm values. */
 #define HMX_TS3_META_SHAPE_BASE 48
 #define HMX_TS3_META_SHAPE_STRIDE 488
 #define HMX_TS3_META_CUM_P_BASE 0
 #define HMX_TS3_META_CUM_B_BASE 16
 #define HMX_TS3_META_STEP_BASE 32
 #define HMX_TS3_META_STEP_STRIDE 16
+#define HMX_TS3_META_SHAPE_ARM_P 416
+#define HMX_TS3_META_SHAPE_ARM_B 417
+#define HMX_TS3_META_SHAPE_PAD_BASE 418
 #define HMX_TS3_V_COVERAGE_P 14
 #define HMX_TS3_VTCM_COVERAGE_OFFSET HMX_RS_VTCM_GUARD_HI_OFFSET
 #define HMX_TS3_VTCM_COVERAGE_BYTES 128
@@ -217,6 +224,14 @@ static inline int hmx_ts3_results_ok(const int *results, int len) {
   return 1;
 }
 
+static inline int hmx_ts3_min4(int a, int b, int c, int d) {
+  int m = a;
+  if (b < m) m = b;
+  if (c < m) m = c;
+  if (d < m) m = d;
+  return m;
+}
+
 static inline hmx_ts3_contract_t hmx_ts3_contract_check(
     const int *meta, int meta_len, int requested_q, int expected_build_id) {
   hmx_ts3_contract_t c;
@@ -305,7 +320,20 @@ static inline hmx_ts3_contract_t hmx_ts3_contract_check(
       if (meta[blk + HMX_TS3_V_COVERAGE_P] != HMX_TS3_COVERAGE_P_PER_STEP) TS3_FAIL("step_coverage_p");
       if (meta[blk + 15] != 0) TS3_FAIL("step_pad");
     }
+    /* rev4: per-arm completed steps must each equal HMX_TS3_STEPS, and the
+       global COMPLETED_ITERS must equal the minimum of the four arms. */
+    if (meta[sb + HMX_TS3_META_SHAPE_ARM_P] != HMX_TS3_STEPS) TS3_FAIL("arm_completed_p");
+    if (meta[sb + HMX_TS3_META_SHAPE_ARM_B] != HMX_TS3_STEPS) TS3_FAIL("arm_completed_b");
+    for (i = HMX_TS3_META_SHAPE_PAD_BASE; i < HMX_TS3_META_SHAPE_STRIDE; ++i) {
+      if (meta[sb + i] != 0) TS3_FAIL("shape_pad");
+    }
   }
+  if (meta[HMX_TS3_META_COMPLETED_ITERS] !=
+      hmx_ts3_min4(meta[HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_ARM_P],
+                   meta[HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_ARM_B],
+                   meta[HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_STRIDE + HMX_TS3_META_SHAPE_ARM_P],
+                   meta[HMX_TS3_META_SHAPE_BASE + HMX_TS3_META_SHAPE_STRIDE + HMX_TS3_META_SHAPE_ARM_B]))
+    TS3_FAIL("completed_min");
 #undef TS3_FAIL
   c.all_ok = 1; c.first_bad = "ok";
   return c;

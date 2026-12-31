@@ -1,0 +1,2 @@
+ts3_elf_audit_checks=38 fail=0
+ts3_elf_audit=PASS
