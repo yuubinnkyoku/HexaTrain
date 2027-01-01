@@ -136,12 +136,21 @@ std::string runHeadlessCapture(const std::string& outputRoot,
 #else
   const Config config = productionConfig();
   std::string error;
+  if (outputRoot.empty()) {
+    const auto report = failReport("OUTPUT_PATH", "LOSS1C_OUTPUT_PATH_REJECTED");
+    return report + "reason=ANCHOR_NOT_APPROVED\n";
+  }
   if (!tiny_lm::validateConfig(config, &error))
     return failReport("CONFIG", error);
 
   Loss1cCapture capture;
-  if (!capture.initialize(outputRoot, outputName, kMarker, /*allowAbsoluteSandboxRoot=*/true))
-    return failReport("OUTPUT_PATH", "LOSS1C_OUTPUT_PATH_REJECTED");
+  std::string reason;
+  // outputRoot is the trusted app-private dataDir anchor (approved package
+  // root); the capture root is the fixed no_backup/loss1c child under it.
+  if (!capture.initialize(outputRoot, outputName, kMarker, /*deviceMode=*/true, &reason)) {
+    const auto report = failReport("OUTPUT_PATH", "LOSS1C_OUTPUT_PATH_REJECTED");
+    return report + "reason=" + (reason.empty() ? std::string("OUTPUT_PATH") : reason) + "\n";
+  }
 
   Runtime runtime;
   RuntimeOptions options;

@@ -34,11 +34,25 @@ class Loss1cHeadlessCaptureTest {
         // set) must happen before the loss-1c JNI call; without it the HTP
         // runtime cannot locate the DSP skels.
         QnnEnvironment.prepare(context)
+        // Trusted anchor: the canonical app-private dataDir.  The native side
+        // accepts only the exact approved package roots and derives the fixed
+        // no_backup/loss1c child under it.  The original root must be under
+        // the context dataDir (canonical alias check) before mkdir.
+        val anchor = context.dataDir.canonicalPath
         val root = File(context.noBackupFilesDir, "loss1c")
+        val canonicalRoot = root.canonicalPath
+        val expectedRoot = File(anchor, "no_backup/loss1c").canonicalPath
+        assertTrue(
+            "TEST_ALIAS_MISMATCH: root must be the canonical no_backup/loss1c under dataDir",
+            canonicalRoot == expectedRoot && canonicalRoot.startsWith(anchor + "/"),
+        )
         assertTrue("output root must be created fresh", root.mkdirs() || root.isDirectory)
         val name = "run-" + UUID.randomUUID().toString()
-        val report = NativeBridge.nativeRunLoss1cHeadlessCapture(root.absolutePath, name)
+        val report = NativeBridge.nativeRunLoss1cHeadlessCapture(anchor, name)
         assertTrue("report must contain status: $report", report.contains("status="))
+        if (report.contains("status=FAILED")) {
+            assertTrue("failure report must carry a sanitized reason code: $report", report.contains("reason="))
+        }
         assertTrue(
             "capture must succeed (not FAILED): $report",
             report.contains("status=SUCCESS") && !report.contains("status=FAILED"),

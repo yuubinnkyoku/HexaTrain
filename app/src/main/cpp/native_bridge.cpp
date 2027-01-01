@@ -1277,7 +1277,8 @@ Java_com_yuubinnkyoku_phonelm_NativeBridge_nativeRunLoss1cHeadlessCapture(
         if (outputRoot == nullptr || outputName == nullptr)
             return toJavaString(env, "LOSS1C_HEADLESS_CAPTURE\nstatus=FAILED\n"
                                      "failure_classification=OUTPUT_PATH\n"
-                                     "error=LOSS1C_OUTPUT_PATH_REJECTED\n");
+                                     "error=LOSS1C_OUTPUT_PATH_REJECTED\n"
+                                     "reason=JNI_NULL_ARG\n");
         std::string root;
         std::string name;
         {

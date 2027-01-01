@@ -41,6 +41,27 @@ inline constexpr const char* kSchema = "loss1c.headless_capture.v1";
 inline constexpr const char* kMarker = "loss1c-headless-synthetic-x0-20270102";
 inline constexpr const char* kHostFixedRoot = "build/private-data/loss1c";
 inline constexpr std::uint32_t kCaptureLayer = 9;
+// Approved canonical app-private dataDir anchors (exact, no trailing slash).
+inline constexpr const char* kApprovedAnchorUser = "/data/user/0/com.yuubinnkyoku.phonelm";
+inline constexpr const char* kApprovedAnchorData = "/data/data/com.yuubinnkyoku.phonelm";
+inline constexpr const char* kFixedChild = "no_backup/loss1c";
+// Sanitized per-check reason codes (never contain a path).
+inline constexpr const char* kReasonOk = "OK";
+inline constexpr const char* kReasonMarkerMismatch = "MARKER_MISMATCH";
+inline constexpr const char* kReasonOutputNameInvalid = "OUTPUT_NAME_INVALID";
+inline constexpr const char* kReasonUuidInvalid = "UUID_INVALID";
+inline constexpr const char* kReasonTraversal = "TRAVERSAL";
+inline constexpr const char* kReasonAnchorNotApproved = "ANCHOR_NOT_APPROVED";
+inline constexpr const char* kReasonAnchorNotDirectory = "ANCHOR_NOT_DIRECTORY";
+inline constexpr const char* kReasonHostRootMismatch = "HOST_ROOT_MISMATCH";
+inline constexpr const char* kReasonHostRootAbsolute = "HOST_ROOT_ABSOLUTE";
+inline constexpr const char* kReasonSymlinkNoBackup = "SYMLINK_NO_BACKUP";
+inline constexpr const char* kReasonSymlinkRoot = "SYMLINK_ROOT";
+inline constexpr const char* kReasonSymlinkDest = "SYMLINK_DEST";
+inline constexpr const char* kReasonStaleDest = "STALE_DEST";
+inline constexpr const char* kReasonDestNotUnderAnchor = "DEST_NOT_UNDER_ANCHOR";
+inline constexpr const char* kReasonTestAliasMismatch = "TEST_ALIAS_MISMATCH";
+inline constexpr const char* kReasonJniNullArg = "JNI_NULL_ARG";
 
 // QNN HTP status for one training step (prepare once, execute per example).
 struct QnnStatus {
@@ -109,53 +130,106 @@ struct Loss1cStep {
   std::vector<phonelm::nicopedia_muon_capture::TensorRecord> records;
 };
 
+// Pure lexical decision for the capture path (no filesystem access).  Device
+// mode: `anchorOrRoot` is the trusted app-private dataDir anchor (exactly one
+// of the approved package roots), the child is the fixed no_backup/loss1c and
+// `outputName` must be a valid run-<uuid>.  Host mode: `anchorOrRoot` must be
+// the fixed relative host root and `outputName` a safe single component.
+// Returns one of the sanitized kReason* codes (never a path).
+inline const char* classifyCapturePath(const std::string& anchorOrRoot,
+                                       const std::string& outputName,
+                                       const std::string& marker,
+                                       bool deviceMode) {
+  if (marker != kMarker) return kReasonMarkerMismatch;
+  if (anchorOrRoot.empty()) return deviceMode ? kReasonAnchorNotApproved : kReasonHostRootMismatch;
+  if (anchorOrRoot.find("..") != std::string::npos) return kReasonTraversal;
+  if (outputName.find("..") != std::string::npos || outputName.find('/') != std::string::npos ||
+      outputName.find('\\') != std::string::npos)
+    return kReasonTraversal;
+  if (outputName.empty() || outputName == ".") return kReasonOutputNameInvalid;
+  if (deviceMode) {
+    const bool approvedAnchor =
+        anchorOrRoot == kApprovedAnchorUser || anchorOrRoot == kApprovedAnchorData;
+    if (!approvedAnchor) return kReasonAnchorNotApproved;
+    // run-<8>-<4>-<4>-<4>-<12> lowercase hex uuid.
+    if (outputName.size() != 40 || outputName.rfind("run-", 0) != 0)
+      return kReasonUuidInvalid;
+    for (std::size_t i = 4; i < outputName.size(); ++i) {
+      const char c = outputName[i];
+      if (i == 12 || i == 17 || i == 22 || i == 27) {
+        if (c != '-') return kReasonUuidInvalid;
+      } else if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+        return kReasonUuidInvalid;
+      }
+    }
+  } else {
+    if (anchorOrRoot.find(':') != std::string::npos || anchorOrRoot.rfind("/", 0) == 0 ||
+        anchorOrRoot.rfind("\\", 0) == 0)
+      return kReasonHostRootAbsolute;
+    const std::filesystem::path rootPath = std::filesystem::path(anchorOrRoot).lexically_normal();
+    if (rootPath != std::filesystem::path(kHostFixedRoot)) return kReasonHostRootMismatch;
+    for (const char c : outputName) {
+      const bool safe = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                        (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+      if (!safe) return kReasonOutputNameInvalid;
+    }
+  }
+  return kReasonOk;
+}
+
 class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
  public:
-  // `allowAbsoluteSandboxRoot`: false for host (root must equal the fixed
-  // relative root); true for the Android headless entry, where the root is an
-  // explicit absolute path under the app's private sandbox (no traversal, no
-  // symlink component, fresh destination).  In both cases the output name is
-  // a single fresh component and the destination must not exist.
-  bool initialize(const std::string& root, const std::string& outputName,
-                  const std::string& marker, bool allowAbsoluteSandboxRoot) {
-    if (marker != kMarker) return false;
-    if (outputName.empty() || outputName.find("..") != std::string::npos ||
-        outputName.find('/') != std::string::npos || outputName.find('\\') != std::string::npos ||
-        outputName == ".") return false;
-    const std::filesystem::path rootPath = std::filesystem::path(root).lexically_normal();
-    // Android sandbox roots are POSIX absolute ("/data/.../loss1c"); on a
-    // Windows host the same POSIX form has a root directory but no drive
-    // name, so treat either as an absolute root.
-    const bool absolute = rootPath.is_absolute() || rootPath.has_root_directory();
-    if (allowAbsoluteSandboxRoot) {
-      // Device-only path: the root must be an explicit path inside this app's
-      // private data directory (never a caller-chosen arbitrary location),
-      // ending in a dedicated "loss1c" component, with no traversal and no
-      // symlink component.
-      if (!absolute) return false;
-      if (root.find("..") != std::string::npos) return false;
-      if (rootPath.filename() != "loss1c" && rootPath.filename() != "loss1c-capture") return false;
-      const std::string normalized = rootPath.generic_string();
-      const bool inPrivateData =
-          normalized.rfind("/data/user/0/com.yuubinnkyoku.phonelm/", 0) == 0 ||
-          normalized.rfind("/data/data/com.yuubinnkyoku.phonelm/", 0) == 0;
-      if (!inPrivateData) return false;
-      if (hasSymlinkComponent(rootPath)) return false;
+  // Device mode (true): `anchorOrRoot` must be exactly an approved app-private
+  // dataDir anchor; the capture root is the fixed child no_backup/loss1c under
+  // that anchor.  Symlinks are rejected for the components BELOW the anchor
+  // (no_backup, the root, the destination) and traversal is rejected; symlink
+  // components above the anchor (e.g. a platform /data/user/0 alias) are not
+  // inspected.  Host mode (false): `anchorOrRoot` must be the fixed relative
+  // host root.  `reason` receives a sanitized reason code (never a path).
+  bool initialize(const std::string& anchorOrRoot, const std::string& outputName,
+                  const std::string& marker, bool deviceMode,
+                  std::string* reason = nullptr) {
+    auto fail = [&](const char* code) {
+      if (reason) *reason = code;
+      return false;
+    };
+    const char* lexical = classifyCapturePath(anchorOrRoot, outputName, marker, deviceMode);
+    if (std::string(lexical) != kReasonOk) return fail(lexical);
+    std::filesystem::path rootPath;
+    if (deviceMode) {
+      const std::filesystem::path anchorPath(anchorOrRoot);
+      std::error_code ec;
+      if (!std::filesystem::is_directory(anchorPath, ec) || ec)
+        return fail(kReasonAnchorNotDirectory);
+      // Check the components below the anchor only (platform alias above the
+      // anchor is allowed).
+      const std::filesystem::path noBackup = anchorPath / "no_backup";
+      if (isSymlinkOrReparse(noBackup)) return fail(kReasonSymlinkNoBackup);
+      rootPath = anchorPath / kFixedChild;
+      if (isSymlinkOrReparse(rootPath)) return fail(kReasonSymlinkRoot);
+      if (std::filesystem::exists(rootPath, ec) && !std::filesystem::is_directory(rootPath, ec))
+        return fail(kReasonSymlinkRoot);
     } else {
-      if (absolute) return false;
-      if (rootPath != std::filesystem::path(kHostFixedRoot)) return false;
-      if (hasSymlinkComponent(rootPath)) return false;
+      rootPath = std::filesystem::path(anchorOrRoot).lexically_normal();
+      if (hasSymlinkComponent(rootPath)) return fail(kReasonSymlinkRoot);
     }
     const std::filesystem::path dest = rootPath / outputName;
-    if (hasSymlinkComponent(dest)) return false;
+    if (deviceMode) {
+      // Defensive: the destination must stay under the canonical fixed root.
+      const std::string rootText = rootPath.lexically_normal().generic_string();
+      const std::string destText = dest.lexically_normal().generic_string();
+      if (destText.rfind(rootText + "/", 0) != 0) return fail(kReasonDestNotUnderAnchor);
+    }
+    if (isSymlinkOrReparse(dest) || hasSymlinkComponent(dest)) return fail(kReasonSymlinkDest);
     std::error_code ec;
-    if (std::filesystem::exists(dest, ec)) return false;
+    if (std::filesystem::exists(dest, ec)) return fail(kReasonStaleDest);
     root_ = rootPath;
     dest_ = dest;
     outputName_ = outputName;
     ready_ = true;
     steps_.clear();
     pending_.reset();
+    if (reason) *reason = kReasonOk;
     return true;
   }
 
@@ -297,6 +371,7 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
     }
     if (totalTensors != 60) return false;
     std::error_code ec;
+    if (isSymlinkOrReparse(root_)) return false;
     if (std::filesystem::exists(dest_, ec) || isSymlinkOrReparse(dest_)) return false;
     if (hasSymlinkComponent(dest_)) return false;
     const std::filesystem::path staging = dest_.parent_path() / (outputName_ + ".tmp");

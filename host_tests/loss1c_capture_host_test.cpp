@@ -179,21 +179,62 @@ int main() {
         if (entry.path().filename().string().rfind("host-", 0) == 0) std::filesystem::remove_all(entry.path(), ec);
     }
 
-    // 1. Path validation.
+    // 1. Path validation + sanitized reason codes (no path leakage).
     {
       loss1c::Loss1cCapture c;
-      check(!c.initialize(kHostRoot, "host-x", "wrong-marker", false), "wrong_marker_rejected");
-      check(!c.initialize("build/private-data/other", "host-x", loss1c::kMarker, false), "wrong_host_root_rejected");
-      check(!c.initialize(kHostRoot, "../escape", loss1c::kMarker, false), "traversal_rejected");
-      check(!c.initialize(kHostRoot, "a/b", loss1c::kMarker, false), "slash_rejected");
-      // Android sandbox root must be absolute and end in loss1c / loss1c-capture.
-      check(!c.initialize("build/private-data/loss1c", "host-x", loss1c::kMarker, true), "android_relative_rejected");
-      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/files/other", "host-x", loss1c::kMarker, true),
-            "android_other_dir_rejected");
-      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/files/loss1c/../loss1c", "host-x", loss1c::kMarker, true),
-            "android_traversal_rejected");
-      check(c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/files/loss1c", "run-x", loss1c::kMarker, true),
-            "android_sandbox_root_accepted");
+      std::string reason;
+      const std::string runUuid = "run-11111111-1111-1111-1111-111111111111";
+      // host mode
+      check(!c.initialize(kHostRoot, "host-x", "wrong-marker", false, &reason) && reason == loss1c::kReasonMarkerMismatch,
+            "wrong_marker_reason");
+      check(!c.initialize("build/private-data/other", "host-x", loss1c::kMarker, false, &reason) && reason == loss1c::kReasonHostRootMismatch,
+            "wrong_host_root_reason");
+      check(!c.initialize(kHostRoot, "../escape", loss1c::kMarker, false, &reason) && reason == loss1c::kReasonTraversal,
+            "traversal_reason");
+      check(!c.initialize(kHostRoot, "a/b", loss1c::kMarker, false, &reason) && reason == loss1c::kReasonTraversal,
+            "slash_reason");
+      check(!c.initialize("/abs/host", "host-x", loss1c::kMarker, false, &reason) && reason == loss1c::kReasonHostRootAbsolute,
+            "host_absolute_reason");
+      check(!c.initialize(kHostRoot, "bad name", loss1c::kMarker, false, &reason) && reason == loss1c::kReasonOutputNameInvalid,
+            "host_bad_name_reason");
+      // device mode: exact approved anchor only, fixed no_backup/loss1c child, run-<uuid> output
+      check(!c.initialize("build/private-data/loss1c", runUuid, loss1c::kMarker, true, &reason) && reason == loss1c::kReasonAnchorNotApproved,
+            "device_relative_anchor_reason");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/files/loss1c", runUuid, loss1c::kMarker, true, &reason) && reason == loss1c::kReasonAnchorNotApproved,
+            "device_child_as_anchor_rejected");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/", runUuid, loss1c::kMarker, true, &reason) && reason == loss1c::kReasonAnchorNotApproved,
+            "device_trailing_slash_rejected");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/../com.yuubinnkyoku.phonelm", runUuid, loss1c::kMarker, true, &reason) && reason == loss1c::kReasonTraversal,
+            "device_traversal_reason");
+      check(!c.initialize("/data/user/0/other.pkg", runUuid, loss1c::kMarker, true, &reason) && reason == loss1c::kReasonAnchorNotApproved,
+            "device_other_pkg_anchor_reason");
+      check(!c.initialize("/data/data/com.yuubinnkyoku.phonelm.extra", runUuid, loss1c::kMarker, true, &reason) && reason == loss1c::kReasonAnchorNotApproved,
+            "device_prefix_anchor_reason");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm", "run-x", loss1c::kMarker, true, &reason) && reason == loss1c::kReasonUuidInvalid,
+            "device_uuid_invalid_reason");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm", "run-11111111-1111-1111-1111-11111111111Z", loss1c::kMarker, true, &reason) && reason == loss1c::kReasonUuidInvalid,
+            "device_uuid_uppercase_rejected");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm", "../escape", loss1c::kMarker, true, &reason) && reason == loss1c::kReasonTraversal,
+            "device_uuid_traversal_reason");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm", runUuid, "wrong", true, &reason) && reason == loss1c::kReasonMarkerMismatch,
+            "device_marker_reason");
+      // pure lexical decision helper (host-testable, no fs access)
+      check(std::string(loss1c::classifyCapturePath("/data/user/0/com.yuubinnkyoku.phonelm", runUuid, loss1c::kMarker, true)) == loss1c::kReasonOk,
+            "classify_anchor_user_ok");
+      check(std::string(loss1c::classifyCapturePath("/data/data/com.yuubinnkyoku.phonelm", runUuid, loss1c::kMarker, true)) == loss1c::kReasonOk,
+            "classify_anchor_data_ok");
+      check(std::string(loss1c::classifyCapturePath(kHostRoot, "host-x", loss1c::kMarker, false)) == loss1c::kReasonOk,
+            "classify_host_ok");
+      // device anchor approved but not a directory on the host -> ANCHOR_NOT_DIRECTORY (no path leakage)
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm", runUuid, loss1c::kMarker, true, &reason) && reason == loss1c::kReasonAnchorNotDirectory,
+            "device_anchor_not_directory_reason");
+      // stale destination (host mode)
+      std::filesystem::create_directories(std::filesystem::path(kHostRoot) / "host-stale-1");
+      check(!c.initialize(kHostRoot, "host-stale-1", loss1c::kMarker, false, &reason) && reason == loss1c::kReasonStaleDest,
+            "host_stale_dest_reason");
+      std::filesystem::remove_all(std::filesystem::path(kHostRoot) / "host-stale-1");
+      // reason codes never contain a path separator
+      check(reason.find('/') == std::string::npos && reason.find('\\') == std::string::npos, "reason_code_no_path");
     }
 
     // 2. Capture path (CPU dispatch through the shared boundary) and honest schema.

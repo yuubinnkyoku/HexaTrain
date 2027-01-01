@@ -29,3 +29,5 @@ host_tests/hmx_acc_residual_rpc/hexagon_ReleaseG_toolv19_v81/
 # Evidence binaries are not tracked: the repository forbids .so files.
 # Each evidence directory records the SHA-256 instead.
 docs/evidence/**/*.so
+# capture-5 gate log is a forbidden tracked *.log; kept locally only (sanitized copy is gate-log.txt)
+docs/evidence/loss1c-capture5/gate.log
