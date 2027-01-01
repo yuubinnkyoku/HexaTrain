@@ -10,6 +10,14 @@ val phoneLmEnableQnn = providers.gradleProperty("phonelm.enableQnn").orElse("fal
 val phoneLmEnableHvxMuon = providers.gradleProperty("phonelm.enableHvxMuon").orElse("false")
 val qairtSdkRoot = providers.gradleProperty("qairt.sdkRoot").orElse("")
 val hexagonSdkRoot = providers.gradleProperty("hexagon.sdkRoot").orElse("")
+// Hexagon QAIC layout.  "WinNT" is the preserved default.  "bin" is an
+// explicit opt-in for SDK 6.6 installations whose qaic.exe lives under
+// ipc/fastrpc/qaic/bin; no fallback between layouts is attempted.
+val hvxQaicLayout = providers.gradleProperty("phonelm.hvxQaicLayout").orElse("WinNT")
+// Optional expected SHA-256 of the selected qaic.exe (lowercase hex).  When
+// empty, the "bin" opt-in pins the verified SDK 6.6 qaic.exe hash below.
+val hvxQaicExpectedSha256 = providers.gradleProperty("phonelm.hvxQaicExpectedSha256").orElse("")
+val pinnedHvxQaicSha256Bin = "8ff2f9bf7c706a9826e951ca59225cb24931c3fa6ea2ec55c1e776f951407f6d"
 val expectedQairtBuildId = providers.gradleProperty("qairt.expectedBuildId")
 val qairtPolicyText = rootProject.file("scripts/qairt_version.ps1").readText()
 fun pinnedQairtValue(name: String): String =
@@ -111,14 +119,43 @@ val generateHvxMuonRpc by tasks.registering {
         rootProject.file("host_tests/hvx_rpc/original_qhl.h"),
         rootProject.file("host_tests/hvx_rpc/fp32_finite.h"),
     )
+    // Toolchain identity is part of the task input snapshot: the explicitly
+    // selected Hexagon SDK root, the QAIC layout opt-in and the tool files.
+    inputs.property("hexagonSdkRoot", hexagonSdkRoot)
+    inputs.property("hvxQaicLayout", hvxQaicLayout)
+    inputs.property("hvxQaicExpectedSha256", hvxQaicExpectedSha256)
+    inputs.files(provider {
+        val sdk = file(hexagonSdkRoot.get())
+        if (!phoneLmEnableHvxMuon.get().toBoolean() || !sdk.isDirectory) emptyList<File>()
+        else listOf(
+            sdk.resolve("ipc/fastrpc/qaic/${hvxQaicLayout.get()}/qaic.exe"),
+            sdk.resolve("tools/HEXAGON_Tools/19.0.07/Tools/bin/hexagon-clang.exe"),
+        )
+    })
     outputs.dir(hvxRpcDir)
     outputs.dir(hvxDspAssetDir)
     doLast {
         val sdk = file(hexagonSdkRoot.get()).canonicalFile
         require(sdk.isDirectory) { "Explicit Hexagon SDK root does not exist: $sdk" }
-        val qaic = sdk.resolve("ipc/fastrpc/qaic/WinNT/qaic.exe")
+        val layout = hvxQaicLayout.get()
+        require(layout == "WinNT" || layout == "bin") {
+            "phonelm.hvxQaicLayout must be WinNT (default) or bin"
+        }
+        val qaic = sdk.resolve("ipc/fastrpc/qaic/$layout/qaic.exe")
         val clang = sdk.resolve("tools/HEXAGON_Tools/19.0.07/Tools/bin/hexagon-clang.exe")
-        require(qaic.isFile && clang.isFile) { "Hexagon SDK 6.6 V81 tools are incomplete" }
+        require(qaic.isFile && clang.isFile) {
+            "Hexagon SDK 6.6 V81 tools are incomplete (qaic layout=$layout; no fallback)"
+        }
+        val qaicSha256 = qaic.sha256()
+        if (layout == "bin") {
+            val expected = hvxQaicExpectedSha256.orNull?.takeIf { it.isNotBlank() } ?: pinnedHvxQaicSha256Bin
+            require(qaicSha256 == expected) {
+                "qaic.exe SHA-256 mismatch: expected=$expected actual=$qaicSha256"
+            }
+        }
+        logger.lifecycle("PhoneLM HVX qaic layout: $layout")
+        logger.lifecycle("PhoneLM HVX qaic sha256: $qaicSha256")
+        logger.lifecycle("PhoneLM HVX clang sha256: ${clang.sha256()}")
         val generated = hvxRpcDir.get().asFile.also { it.mkdirs() }
         val assets = hvxDspAssetDir.get().asFile.also { it.mkdirs() }
         exec {
@@ -143,7 +180,8 @@ val generateHvxMuonRpc by tasks.registering {
         }
         assets.resolve("hvx.properties").writeText(
             "architecture=v81\nworkers=8\nalgorithm=keller_original_64560829_fp32\n" +
-                "skelSha256=${skel.sha256()}\n",
+                "skelSha256=${skel.sha256()}\n" +
+                "qaicLayout=$layout\nqaicSha256=$qaicSha256\nclangSha256=${clang.sha256()}\n",
         )
     }
 }

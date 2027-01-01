@@ -104,6 +104,55 @@ production HVX 8-worker Original Muon + Aux Adam 境界で実行し、layer 9 �
   commit しない。
 - 失敗・非有限・QNN 失敗では manifest を publish しない (bad capture を publish しない)。
 
+## rev3 (HVX 有効 debug build と監査)
+
+- **Hexagon QAIC layout opt-in** (`app/build.gradle.kts`): `phonelm.hvxQaicLayout` を追加。
+  既定は `WinNT` (従来どおり)、`bin` は同じ canonical Hexagon SDK の
+  `ipc/fastrpc/qaic/bin/qaic.exe` を明示選択する opt-in。layout 間の fallback はしない。
+  `bin` 選択時は qaic.exe の SHA-256 を `phonelm.hvxQaicExpectedSha256` (既定:
+  `8ff2f9bf7c706a9826e951ca59225cb24931c3fa6ea2ec55c1e776f951407f6d`) と照合し、一致しなければ失敗。
+  Gradle task の inputs に `hexagonSdkRoot`, `hvxQaicLayout`, `hvxQaicExpectedSha256`,
+  `qaic.exe` と `hexagon-clang.exe` のファイルを追加し、生成 `hvx.properties` に
+  `qaicLayout`, `qaicSha256`, `clangSha256` を記録。SDK は変更していない。
+- **functional IDL 生成確認**: `:app:generateHvxMuonRpc` (enableQnn=true, enableHvxMuon=true,
+  layout=bin) → BUILD SUCCESSFUL。qaic layout=bin, sha256 一致、clang sha256
+  `039c2fc1840b06a3601fa63972d86d1b575d7a1afeae2f3504a1843df147c047`。生成:
+  `hexatrain_hvx_probe_stub.c` (16029 B), `hexatrain_hvx_probe.h` (7558 B),
+  `hexatrain_hvx_probe_skel.c` (19295 B), `libhexatrain_hvx_probe_skel.so` (57000 B, ELF32
+  e_machine 0xa4, DT_NEEDED なし), `hvx.properties`。
+- **HVX 有効ビルド** (1 build set): `:app:assembleDebug :app:assembleDebugAndroidTest` +
+  `-Pphonelm.enableQnn=true -Pqairt.sdkRoot=C:\Qualcomm\AIStack\QAIRT\2.48.40.260702
+  -Pqairt.expectedBuildId=2.48.40.260702151143 -Pphonelm.enableHvxMuon=true
+  -Phexagon.sdkRoot=C:\Qualcomm\Hexagon_SDK\6.6.0.0 -Pphonelm.hvxQaicLayout=bin --no-daemon`
+  → BUILD SUCCESSFUL (10m17s)。
+  - `app-debug.apk` sha256 `63f8b755da439c600dfb3532a8c380429a133646ecef62c7699fe6a7281da7a5`
+    (旧 QNN のみ APK `308b858cb63a9d4276a7c02d2daa5069a47872bf29f5ce1fb93f0ed04a39236b` は
+    rev2 の記録として保持)。
+  - `app-debug-androidTest.apk` sha256 `ba234c888bac6359a251be87e4fffc1ae945f0acc94992e3f0e8cf79a416a65e`。
+  - APK 内容: QNN libs + `assets/qnn/libQnnHtpV81Skel.so` + `assets/qnn/qairt.properties` +
+    `assets/hvx/libhexatrain_hvx_probe_skel.so` + `assets/hvx/hvx.properties` +
+    `lib/arm64-v8a/libphonelm_native.so`。native lib の NEEDED に `libcdsprpc.so`、
+    `hexatrain_hvx_probe_open/run` stub symbol、`nativeRunLoss1cHeadlessCapture` JNI、
+    QNN `QnnInterface_getProviders` を含み、`LOSS1C_HEADLESS_DEBUG_ONLY` ガード文字列は
+    含まない (debug build, `-g`, NDEBUG なし, `.debug_info` あり)。
+- **QNN APK audit**: `audit_qnn_apk.ps1` → `status=SUCCESS` (QNN libs/skel の hash 一致)。
+- **HVX APK audit** (`scripts/audit_hvx_apk.ps1`, 新規): `status=SUCCESS`。
+  `hvx.properties` identity (v81/8/keller_original_64560829_fp32)、`qaicLayout=bin`、
+  `qaicSha256` pin 一致、skel hash 一致、skel ELF (ELF32, e_type=3, e_machine=0xa4,
+  DT_NEEDED なし)、native lib の `libcdsprpc.so` NEEDED + HVX stub link + loss1c JNI +
+  debug route (guard 文字列なし)、host SDK path 不在、test APK に
+  `Loss1cHeadlessCaptureTest` を含むことを確認。
+- **DSP asset 配置の確認**: dedicated test は loss1c JNI の前に `QnnEnvironment.prepare(context)`
+  を呼ぶ (QNN V81 skel と HVX 8-worker skel を app-private `filesDir/qnn-dsp/<buildId>/` に
+  抽出し `ADSP_LIBRARY_PATH` と `PHONELM_QNN_SKEL_DIR` を設定)。通常の HVX 経路
+  (`HeadlessDeviceTestRunner` も同様) と同じ setup。これが無いと HTP runtime が DSP skel を
+  見つけられない。
+- **gradient shape 要件**: generalized graph の gradient registry は parameter registry と
+  同じ順序・dimension (graph builder が検証) で、gated headwise_g1 では
+  `dattention_gate_weight` も APP_READ gradient として含まれる。driver は
+  `boundary::candidateStateValid(state.parameters, outputs.gradients)` で registry identity と
+  finite を検証するため一致する。
+
 ## 検証 (offline)
 
 - `loss1c_capture_host_test=PASS fails=0` (36 checks: path 検証、60 tensor、host-fake provenance、
@@ -135,8 +184,11 @@ production HVX 8-worker Original Muon + Aux Adam 境界で実行し、layer 9 �
   -QairtSdkRoot C:\Qualcomm\AIStack\QAIRT\2.48.40.260702 -ExpectedBuildId 2.48.40.260702151143`
   → `status=SUCCESS`、QNN ライブラリ (System/Cpu/Htp/HtpPrepare/HtpV81Stub/Skel) の sha256 が
   SDK と一致。
-- **Fast**: `verify.ps1 -Profile Fast` PASS (364.8s)。
-- **Host**: `verify.ps1 -Profile Host` PASS (652.9s, PASS=2 FAIL=0)。
+- **Fast**: `verify.ps1 -Profile Fast` PASS (377.3s; 152 PowerShell scripts parsed incl.
+  `audit_hvx_apk.ps1`)。
+- **Host**: `verify.ps1 -Profile Host` PASS (630.4s, PASS=2 FAIL=0)。
+- **host negatives**: `loss1c_capture_host_test=PASS fails=0`, `loss1b_capture_adapter_test=PASS
+  fails=0`。
 - **未実施 / gap**: device 実行、device runner 登録、Phase B PASS、実機 capture の実測値、
   HVX 有効ビルド (Hexagon SDK WinNT qaic.exe 不在)、Android profile の QNN 無効ビルド
   (QNN 有効ビルドと重複するため回避)。

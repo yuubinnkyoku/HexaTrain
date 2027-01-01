@@ -29,6 +29,11 @@ class Loss1cHeadlessCaptureTest {
     @Test
     fun fixedSyntheticQnnHtpBackwardToHvx8WorkerCapture() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // Runtime DSP asset setup (QNN V81 skel + HVX 8-worker skel extracted
+        // to the app-private directory and ADSP_LIBRARY_PATH/PHONELM_QNN_SKEL_DIR
+        // set) must happen before the loss-1c JNI call; without it the HTP
+        // runtime cannot locate the DSP skels.
+        QnnEnvironment.prepare(context)
         val root = File(context.noBackupFilesDir, "loss1c")
         assertTrue("output root must be created fresh", root.mkdirs() || root.isDirectory)
         val name = "run-" + UUID.randomUUID().toString()
