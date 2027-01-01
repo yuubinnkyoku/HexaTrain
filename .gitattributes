@@ -184,3 +184,6 @@ docs/hmx-v81-loss1a-host-capture-pilot.md text eol=lf
 host_tests/loss1a_capture.h text eol=lf
 host_tests/loss1a_host_capture.cpp text eol=lf
 scripts/loss1a_replay.py text eol=lf
+app/src/main/cpp/nicopedia_muon_capture_adapter.h text eol=lf
+host_tests/loss1b_capture_adapter_test.cpp text eol=lf
+docs/hmx-v81-loss1b-capture-adapter.md text eol=lf

@@ -495,7 +495,9 @@ int main(int argc, char** argv) {
       examples.insert(examples.end(), batch.begin(), batch.end());
     }
     require(examples.size() == kBatchSize * kSteps, "LOSS1A_EXAMPLE_COUNT");
-    // Model census: 114 MUON matrices, 622,592 MUON params, 135,936 aux, 760,960 total.
+    // Model census (gated headwise_g1_sigmoid): 114 MUON matrices, 622,592 MUON
+    // params; gated Aux Adam = 135,936 (ungated) + 19*64*2 (attention_gate_weight
+    // per layer) = 138,368; total 760,960.
     {
       const auto parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
       phonelm::tiny_lm::ParameterPartition split;

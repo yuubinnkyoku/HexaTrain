@@ -17,8 +17,9 @@ Original Muon の数式と一致することを確認する。
   (`tiny_lm::initialParameters(config, 1)`)。
 - census: MUON 行列 114、MUON パラメータ 622,592、AUX_ADAM registry 97 エントリ、
   AUX_ADAM パラメータ 138,368、合計 760,960。
-- 入力: 決定的な合成トークン列。x0 = 20270102、`x = (1664525*x + 1013904223) mod 2^32`、
-  token = `x >> 22`。1 example 33 token、inputs = tokens[0..31]、targets = tokens[1..32]。
+- 入力: 決定的な合成トークン列 (固定 token、corpus データではない)。x0 = 20270102、
+  `x = (1664525*x + 1013904223) mod 2^32`、token = `x >> 22`。1 example 33 token、
+  inputs = tokens[0..31]、targets = tokens[1..32]。
   batch 8、2 batch 連続 (batch 間でストリームをリセットしない)。
 - 勾配: 各 example で production の `tiny_lm::forwardBackwardGeneralized(config, oneHot(input),
   oneHot(target), parameters, 0.0f)` を呼び、8 example の平均 (1/8 重み) を batch 勾配とする。
@@ -80,14 +81,28 @@ python scripts\loss1a_replay.py --manifest build\private-data\loss1a\manifest.js
 - 独立 Python replay: `loss1a_replay=PASS fails=0` (60 tensor の digest/shape/fan axes 一致、
   24 個の post-W/post-momentum 再現、最大絶対差 1.86e-8)。
 
-## QNN insertion point (将来)
+### Astra 独立検証 (loss-1a)
 
-QNN 比較では、この host capture と同じ 6 行列 × 5 role を、QNN backward 直後・optimizer
-更新直前に capture する。挿入点は `app/src/main/cpp/qnn/qnn_runtime_transformer_training_generalized.inc`
-の per-layer gradient tensor (`dwq/dwk/dwv/dwo/dfw1/dfw2`) を読み出した後、
-`app/src/main/cpp/qnn/qnn_transformer_training.cpp` の `nicopedia_muon::update(...)` 呼び出し
-(現在の 7507 行付近) の直前/直後。`host_tests/loss1a_capture.h` の LE float32 書出・manifest
-helper を再利用する。QNN 側の capture は別登録・別 Phase で行う (この pilot は QNN 証跡ではない)。
+- 60 個の tensor の SHA-256 を独立に照合 (60/60 一致)。
+- momentum 12 個 (2 step × 6 suffix) の pre/post が bitwise 一致。
+- 独立 FP64 Newton-Schulz replay での post-W 最大絶対差 `6.106e-9`。
+- 入力は固定の合成トークン列 (x0=20270102 の LCG) であり、corpus データではない
+  (private/real data 不使用)。
+- census 注記: gated `headwise_g1_sigmoid` の Aux Adam は
+  `138,368 = 135,936 + 19*64*2` (per-layer `attention_gate_weight` 19 × 64 × 2 を含む)。
+  135,936 は ungated モデルの値。
+
+## QNN insertion point (将来、訂正済み)
+
+QNN 比較では、この host capture と同じ 6 行列 × 5 role を capture する。正しい挿入点は
+`app/src/main/cpp/qnn/qnn_transformer_training.cpp` の `nicopediaMuonHybridTraining` 内、
+**`useHvxMuonBackend` 分岐より前の共通 pre-dispatch 境界** (現在の 7457 行付近、`current` /
+`momentum` / `gradient` / `updateConfig` (step の実効 muonLr・auxLr) / `muonBackendName` /
+`step` / `meanLoss` が揃う位置) と、**検証済みの post-update で publication 前** (現在の
+7516 行付近、`update.error`・HVX `rpcStatus`・`fallback`・`outputFinite`・`health.*` の検証後、
+`current = std::move(update.parameters)` より前)。CPU-only の 7507 行付近だけでは HVX 経路を
+覆えないため不十分。`host_tests/loss1a_capture.h` の LE float32 書出・manifest helper を再利用する。
+QNN 側の capture は別登録・別 Phase で行う (この pilot は QNN 証跡ではない)。
 
 ## 検証の範囲と deferred
 

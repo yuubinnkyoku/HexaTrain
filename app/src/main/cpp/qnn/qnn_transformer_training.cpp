@@ -8,6 +8,7 @@
 #include "../nicopedia_checkpoint_policy.h"
 #include "../nicopedia_muon_checkpoint.h"
 #include "../nicopedia_muon_optimizer.h"
+#include "../nicopedia_muon_capture_adapter.h"
 #include "../nicopedia_htp_muon.h"
 #include "../nicopedia_hvx_muon.h"
 #include "../nicopedia_muon_stage_diagnostic.h"
@@ -7454,6 +7455,24 @@ std::string nicopediaMuonHybridTraining(
     bool optimizerFallback = false;
     bool optimizerOutputFinite = true;
     incident_trace::optimizerBegin(static_cast<int>(step), muonBackendName);
+#if NICOPEDIA_MUON_CAPTURE_HOOK
+    // loss-1b debug-only capture adapter: common pre-dispatch boundary before
+    // the HVX/CPU backend branch.  Compiled out in production (macro default 0).
+    {
+      phonelm::nicopedia_muon_capture::StepInfo captureInfo;
+      captureInfo.step = static_cast<int>(step);
+      captureInfo.loss = float(loss / 8.0);
+      captureInfo.muonLearningRate = muonLr;
+      captureInfo.auxiliaryAdamLearningRate = auxLr;
+      captureInfo.momentum = updateConfig.momentum;
+      captureInfo.nesterov = updateConfig.nesterov;
+      captureInfo.nsSteps = updateConfig.nsSteps;
+      captureInfo.optimizerStep = updateConfig.optimizerStep;
+      captureInfo.backend = muonBackendName;
+      phonelm::nicopedia_muon_capture::Adapter::instance().beforeUpdate(
+          current, momentum, gradient, captureInfo);
+    }
+#endif
     if (useHvxMuonBackend) {
       auto hvxUpdate = nicopedia_hvx_muon::update(
           current, gradient, momentum, adamM, adamV, updateConfig);
@@ -7513,6 +7532,24 @@ std::string nicopediaMuonHybridTraining(
         std::chrono::steady_clock::now() - optimizerUpdateStarted).count();
     if (!update.error.empty())
       return "NICOPEDIA_HTP\nstatus=FAILED\nfailure_classification=MUON_OPTIMIZER_UPDATE\nerror=" + update.error + "\n";
+#if NICOPEDIA_MUON_CAPTURE_HOOK
+    // loss-1b debug-only capture adapter: validated post-update state before
+    // publication.  A failed RPC / nonfinite / fallback update is recorded as
+    // failed and its post-state is not published by the adapter.
+    {
+      phonelm::nicopedia_muon_capture::UpdateStatus captureStatus;
+      captureStatus.rpcStatus = optimizerRpcStatus;
+      captureStatus.fallback = optimizerFallback;
+      captureStatus.outputFinite = optimizerOutputFinite;
+      captureStatus.updateError = false;
+      captureStatus.healthOk = update.health.gradientFinite && update.health.momentumFinite &&
+          update.health.normalizedFinite && update.health.nsOutputFinite &&
+          update.health.updateFinite && update.health.parametersFinite;
+      captureStatus.published = true;
+      phonelm::nicopedia_muon_capture::Adapter::instance().afterUpdate(
+          update.parameters, update.muonMomentum, captureStatus);
+    }
+#endif
     incident_trace::parameterMoveBegin(static_cast<int>(step));
     const auto resultMoveStarted = std::chrono::steady_clock::now();
     current = std::move(update.parameters);
