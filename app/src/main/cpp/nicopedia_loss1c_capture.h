@@ -62,6 +62,7 @@ inline constexpr const char* kReasonStaleDest = "STALE_DEST";
 inline constexpr const char* kReasonDestNotUnderAnchor = "DEST_NOT_UNDER_ANCHOR";
 inline constexpr const char* kReasonTestAliasMismatch = "TEST_ALIAS_MISMATCH";
 inline constexpr const char* kReasonJniNullArg = "JNI_NULL_ARG";
+inline constexpr const char* kReasonFsError = "FS_ERROR";
 
 // QNN HTP status for one training step (prepare once, execute per example).
 struct QnnStatus {
@@ -177,6 +178,82 @@ inline const char* classifyCapturePath(const std::string& anchorOrRoot,
   return kReasonOk;
 }
 
+// Shared below-trusted-anchor device filesystem check (used at init and at
+// publication).  Only the components BELOW the trusted anchor are inspected
+// (no_backup, no_backup/loss1c, the leaf destination and, when publication
+// runs, the staging path); platform aliases above the anchor are allowed.
+// Unexpected filesystem errors are rejected (never treated as absent); ENOENT
+// is allowed only where absence is legitimate: no_backup may be absent before
+// first launch, the root may be absent at init, the destination and staging
+// must be absent.  `reason` receives a sanitized code (never a path).
+inline bool deviceBelowAnchorValid(const std::filesystem::path& anchor,
+                                   const std::filesystem::path& root,
+                                   const std::filesystem::path& dest,
+                                   const std::filesystem::path& staging,
+                                   std::string* reason = nullptr) {
+  auto fail = [&](const char* code) {
+    if (reason) *reason = code;
+    return false;
+  };
+
+  auto linkOrReparse = [](const std::filesystem::path& path, bool* isLink,
+                          bool* isDir, bool* exists, std::error_code* ecOut) {
+    std::error_code ec;
+    const std::filesystem::file_status st = std::filesystem::symlink_status(path, ec);
+    *ecOut = ec;
+    *exists = false;
+    *isLink = false;
+    *isDir = false;
+    if (ec && ec != std::errc::no_such_file_or_directory) return false;
+    if (!ec && st.type() == std::filesystem::file_type::not_found) { *exists = false; return true; }
+    if (ec) { *exists = false; return true; }
+    *exists = true;
+#if defined(_WIN32)
+    const DWORD attrs = ::GetFileAttributesW(path.c_str());
+    if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+      *isLink = true;
+#endif
+    if (std::filesystem::is_symlink(st)) *isLink = true;
+    *isDir = std::filesystem::is_directory(st);
+    return true;
+  };
+  // anchor itself must be a directory
+  {
+    std::error_code ec;
+    const auto st = std::filesystem::symlink_status(anchor, ec);
+    if (ec || st.type() == std::filesystem::file_type::not_found) return fail(kReasonAnchorNotDirectory);
+    if (!std::filesystem::is_directory(st)) return fail(kReasonAnchorNotDirectory);
+  }
+  const std::filesystem::path noBackup = anchor / "no_backup";
+  bool exists = false, isLink = false, isDir = false;
+  std::error_code ec;
+  if (!linkOrReparse(noBackup, &isLink, &isDir, &exists, &ec)) return fail(kReasonFsError);
+  if (exists) {
+    if (isLink) return fail(kReasonSymlinkNoBackup);
+    if (!isDir) return fail(kReasonSymlinkNoBackup);
+  }
+  // root = anchor/no_backup/loss1c
+  if (!linkOrReparse(root, &isLink, &isDir, &exists, &ec)) return fail(kReasonFsError);
+  if (exists) {
+    if (isLink) return fail(kReasonSymlinkRoot);
+    if (!isDir) return fail(kReasonSymlinkRoot);
+  }
+  // leaf destination: must not exist, and must not be a symlink even if dangling
+  if (!linkOrReparse(dest, &isLink, &isDir, &exists, &ec)) return fail(kReasonFsError);
+  if (exists) {
+    if (isLink) return fail(kReasonSymlinkDest);
+    return fail(kReasonStaleDest);
+  }
+  if (!staging.empty()) {
+    if (!linkOrReparse(staging, &isLink, &isDir, &exists, &ec)) return fail(kReasonFsError);
+    if (exists) {
+      if (isLink) return fail(kReasonSymlinkDest);
+      return fail(kReasonStaleDest);
+    }
+  }
+  return true;
+}
+
 class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
  public:
   // Device mode (true): `anchorOrRoot` must be exactly an approved app-private
@@ -193,39 +270,40 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
       if (reason) *reason = code;
       return false;
     };
+    std::string localReason;
     const char* lexical = classifyCapturePath(anchorOrRoot, outputName, marker, deviceMode);
     if (std::string(lexical) != kReasonOk) return fail(lexical);
     std::filesystem::path rootPath;
     if (deviceMode) {
       const std::filesystem::path anchorPath(anchorOrRoot);
-      std::error_code ec;
-      if (!std::filesystem::is_directory(anchorPath, ec) || ec)
-        return fail(kReasonAnchorNotDirectory);
-      // Check the components below the anchor only (platform alias above the
-      // anchor is allowed).
-      const std::filesystem::path noBackup = anchorPath / "no_backup";
-      if (isSymlinkOrReparse(noBackup)) return fail(kReasonSymlinkNoBackup);
       rootPath = anchorPath / kFixedChild;
-      if (isSymlinkOrReparse(rootPath)) return fail(kReasonSymlinkRoot);
-      if (std::filesystem::exists(rootPath, ec) && !std::filesystem::is_directory(rootPath, ec))
-        return fail(kReasonSymlinkRoot);
-    } else {
-      rootPath = std::filesystem::path(anchorOrRoot).lexically_normal();
-      if (hasSymlinkComponent(rootPath)) return fail(kReasonSymlinkRoot);
-    }
-    const std::filesystem::path dest = rootPath / outputName;
-    if (deviceMode) {
+      const std::filesystem::path dest = rootPath / outputName;
       // Defensive: the destination must stay under the canonical fixed root.
       const std::string rootText = rootPath.lexically_normal().generic_string();
       const std::string destText = dest.lexically_normal().generic_string();
       if (destText.rfind(rootText + "/", 0) != 0) return fail(kReasonDestNotUnderAnchor);
+      // Shared below-trusted-anchor device check (init): only no_backup, root
+      // and leaf are inspected; platform aliases above the anchor are allowed.
+      if (!deviceBelowAnchorValid(anchorPath, rootPath, dest, std::filesystem::path(), &localReason))
+        return fail(localReason.empty() ? kReasonFsError : localReason.c_str());
+      anchor_ = anchorPath;
+      deviceMode_ = true;
+      root_ = rootPath;
+      dest_ = dest;
+      outputName_ = outputName;
+    } else {
+      rootPath = std::filesystem::path(anchorOrRoot).lexically_normal();
+      if (hasSymlinkComponent(rootPath)) return fail(kReasonSymlinkRoot);
+      const std::filesystem::path dest = rootPath / outputName;
+      if (isSymlinkOrReparse(dest) || hasSymlinkComponent(dest)) return fail(kReasonSymlinkDest);
+      std::error_code ec;
+      if (std::filesystem::exists(dest, ec)) return fail(kReasonStaleDest);
+      deviceMode_ = false;
+      anchor_.clear();
+      root_ = rootPath;
+      dest_ = dest;
+      outputName_ = outputName;
     }
-    if (isSymlinkOrReparse(dest) || hasSymlinkComponent(dest)) return fail(kReasonSymlinkDest);
-    std::error_code ec;
-    if (std::filesystem::exists(dest, ec)) return fail(kReasonStaleDest);
-    root_ = rootPath;
-    dest_ = dest;
-    outputName_ = outputName;
     ready_ = true;
     steps_.clear();
     pending_.reset();
@@ -371,11 +449,18 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
     }
     if (totalTensors != 60) return false;
     std::error_code ec;
-    if (isSymlinkOrReparse(root_)) return false;
-    if (std::filesystem::exists(dest_, ec) || isSymlinkOrReparse(dest_)) return false;
-    if (hasSymlinkComponent(dest_)) return false;
     const std::filesystem::path staging = dest_.parent_path() / (outputName_ + ".tmp");
-    if (isSymlinkOrReparse(staging) || std::filesystem::exists(staging, ec)) return false;
+    if (deviceMode_) {
+      // Shared below-trusted-anchor device check at publication (commit):
+      // recheck no_backup / root / leaf / staging; unexpected fs errors reject.
+      std::string reason;
+      if (!deviceBelowAnchorValid(anchor_, root_, dest_, staging, &reason)) return false;
+    } else {
+      if (isSymlinkOrReparse(root_)) return false;
+      if (std::filesystem::exists(dest_, ec) || isSymlinkOrReparse(dest_)) return false;
+      if (hasSymlinkComponent(dest_)) return false;
+      if (isSymlinkOrReparse(staging) || std::filesystem::exists(staging, ec)) return false;
+    }
     if (!std::filesystem::create_directory(staging, ec) || ec) return false;
     std::vector<std::filesystem::path> owned;
     bool ok = true;
@@ -547,6 +632,8 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
   }
 
   bool ready_ = false;
+  bool deviceMode_ = false;
+  std::filesystem::path anchor_;
   std::filesystem::path root_;
   std::filesystem::path dest_;
   std::string outputName_;

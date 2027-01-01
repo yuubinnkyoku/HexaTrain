@@ -1,0 +1,18 @@
+symlink_support=yes
+PASS helper_clean_tree_ok
+PASS helper_no_backup_absent_ok
+PASS helper_anchor_not_dir
+PASS helper_stale_dest
+PASS helper_stale_staging
+PASS alias_symlink_created
+PASS helper_alias_above_anchor_accepted
+PASS helper_no_backup_symlink_rejected
+PASS helper_root_symlink_rejected
+PASS helper_dangling_leaf_symlink_rejected
+PASS helper_staging_symlink_rejected
+PASS host_init_for_publication_symlink_ok
+PASS host_publication_staging_symlink_rejected
+PASS host_init_for_dest_symlink_ok
+PASS host_publication_dest_symlink_rejected
+loss1c_capture_fs_regression_test=PASS fails=0
+run_rc=0

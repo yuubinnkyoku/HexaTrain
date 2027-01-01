@@ -39,12 +39,19 @@ class Loss1cHeadlessCaptureTest {
         // no_backup/loss1c child under it.  The original root must be under
         // the context dataDir (canonical alias check) before mkdir.
         val anchor = context.dataDir.canonicalPath
+        val approvedAnchor = anchor == "/data/user/0/com.yuubinnkyoku.phonelm" ||
+            anchor == "/data/data/com.yuubinnkyoku.phonelm"
+        assertTrue("ANCHOR_NOT_APPROVED: dataDir canonical anchor is not an approved package root", approvedAnchor)
         val root = File(context.noBackupFilesDir, "loss1c")
-        val canonicalRoot = root.canonicalPath
-        val expectedRoot = File(anchor, "no_backup/loss1c").canonicalPath
+        // Compare the canonical child to the fixed LEXICAL child path under the
+        // canonical anchor (before mkdir).  Comparing two canonicalized paths
+        // would let a symlink within the app resolve both sides to the same
+        // target and hide the alias.
+        val canonicalChild = root.canonicalPath
+        val expectedLexicalChild = File(anchor, "no_backup/loss1c").absolutePath
         assertTrue(
-            "TEST_ALIAS_MISMATCH: root must be the canonical no_backup/loss1c under dataDir",
-            canonicalRoot == expectedRoot && canonicalRoot.startsWith(anchor + "/"),
+            "TEST_ALIAS_MISMATCH: canonical child must equal the fixed lexical no_backup/loss1c under the anchor",
+            canonicalChild == expectedLexicalChild && canonicalChild.startsWith(anchor + "/"),
         )
         assertTrue("output root must be created fresh", root.mkdirs() || root.isDirectory)
         val name = "run-" + UUID.randomUUID().toString()

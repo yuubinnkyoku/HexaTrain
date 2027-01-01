@@ -1,0 +1,8 @@
+symlink_support=no
+PASS helper_clean_tree_ok
+PASS helper_no_backup_absent_ok
+PASS helper_anchor_not_dir
+PASS helper_stale_dest
+PASS helper_stale_staging
+SKIP symlink_cases (symlink creation not permitted on this host)
+loss1c_capture_fs_regression_test=PASS fails=0
