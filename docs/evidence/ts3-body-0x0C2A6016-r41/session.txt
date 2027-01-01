@@ -1,0 +1,11 @@
+ts3_runner_preflight=PASS
+ts3_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 54
+ts3_runner_preflight_checked_line=426:adb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 54" > "$F" 2>&1
+ts3_runner_preflight_old_mode_arguments=absent
+ts3_runner_hash_preflight=PASS
+TS3_BODY_PHASE_B_COMMITTED_OK
+TS3_BODY_CLAIM_OK
+gate_log=<repo>/docs/evidence/ts3-body-0x0C2A6016-r41/gate-log.txt
+[gate] GATE_MEM_LOW: 端末到達不能のまま60秒経過のため断念 (min-mem=1GB)
+TS3_BODY_GATE_FAILED rc=76
+TS3_BODY_SESSION_COMPLETE STOP_STATUS=76

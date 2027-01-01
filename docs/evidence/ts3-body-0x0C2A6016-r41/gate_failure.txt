@@ -1,0 +1,2 @@
+gate_failure_utc=2027-01-01T15:22:42Z
+gate_failure_rc=76

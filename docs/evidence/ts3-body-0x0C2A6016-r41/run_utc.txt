@@ -1,0 +1,4 @@
+start_utc=2027-01-01T15:22:42Z
+stamp=0x0C2A6016
+gate_failure_rc=76
+stop_status=76
