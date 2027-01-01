@@ -1,0 +1,22 @@
+=== 0. lock ownership via local lock file (read-only) ===
+lock_dir=present
+lock_project_matches=1
+lock_pid_nonempty=1
+TS3_CONNECT_LOCK_OK
+=== 1. adb devices inventory (counts by state only) ===
+adb_devices_rc=0
+inventory_device=1 inventory_offline=0 inventory_unauthorized=0 inventory_other=1
+online_endpoints=1
+=== 2. identity: two serial properties SHA-256 + emulator check ===
+getprop_rc id=0 boot=0 qemu=0
+serial_id_nonempty=1 serial_boot_nonempty=1 qemu_empty=1
+TS3_CONNECT_OWNER_PIN_OK
+=== 3. active training / process exclusion (fail closed) ===
+ps_rc=0
+TS3_CONNECT_ACTIVE_RUN_CLEAR
+=== 4. MemAvailable: command rc and parse status separately ===
+mem_cmd_rc=0
+mem_parse_status=OK
+mem_available_kb=5187224
+mem_ge_1gb=1
+TS3_CONNECT_VERDICT=CONNECTIVITY_OK
