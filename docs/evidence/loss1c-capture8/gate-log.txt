@@ -1,0 +1,84 @@
+[gate] MemAvailable=6GB >= 1GB OK
+=== 0a. committed PASS, claim token and single-use session ===
+LOSS1C_CAPTURE8_PHASE_B_COMMITTED_OK
+LOSS1C_CAPTURE8_CLAIM_TOKEN_OK
+=== 0b. lock ownership pin (local lock file, parent gate PID, no gate status) ===
+LOSS1C_CAPTURE8_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. owner serial dual pin + identity check (single command) ===
+LOSS1C_CAPTURE8_DEVICE_OK online_endpoints=1 serial_pin=owner_sha256_dual_match emulator_rejected=1 abi=arm64-v8a sdk=36
+=== 1b. memory pre-flight (in-gate /proc/meminfo) ===
+mem_available_kb=6819536
+LOSS1C_CAPTURE8_MEM_OK
+=== 2. active run fail-closed BEFORE install (process/service/headless/top) ===
+LOSS1C_CAPTURE8_ACTIVE_RUN_CLEAR
+=== 3. install (standard install -r -t only; idle verified above) ===
+LOSS1C_CAPTURE8_INSTALL_OK
+=== 3b. verify installed APK hashes before instrumentation ===
+installed_app_sha256=7be487a81ad3c528cd297fe3d36f0d93134a3115114790f4cd8b025e2cd9872b expected=7be487a81ad3c528cd297fe3d36f0d93134a3115114790f4cd8b025e2cd9872b
+installed_test_sha256=3be4dfe5d738afed2be5993fae99da974461562ed458e2623133db2e97ec40ae expected=3be4dfe5d738afed2be5993fae99da974461562ed458e2623133db2e97ec40ae
+LOSS1C_CAPTURE8_INSTALLED_HASH_OK
+=== 4. pre-capture listing (private no_backup/loss1c) ===
+pre_capture_missing_root=0 pre_capture_entries=0
+=== 4b. identity recheck before instrumentation ===
+LOSS1C_CAPTURE8_IDENTITY_RECHECK_OK
+=== 5. instrumentation (one exact class#method, retry 0) ===
+LOSS1C_CAPTURE8_FOCUS_BASELINE package=<third-party-package>
+LOSS1C_CAPTURE8_TOP_RESUMED records=6 file=<repo>/docs/evidence/loss1c-capture8/top-resumed.txt
+LOSS1C_CAPTURE8_RUN rc=0 file=<repo>/docs/evidence/loss1c-capture8/instrumentation-stdout.txt
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: class=com.yuubinnkyoku.phonelm.Loss1cHeadlessCaptureTest
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: current=1
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: numtests=1
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: stream=
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: test=fixedSyntheticQnnHtpBackwardToHvx8WorkerCapture
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS_CODE: 1
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: class=com.yuubinnkyoku.phonelm.Loss1cHeadlessCaptureTest
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: current=1
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: numtests=1
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: stream=.
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS: test=fixedSyntheticQnnHtpBackwardToHvx8WorkerCapture
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_STATUS_CODE: 0
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_RESULT: stream=
+LOSS1C_CAPTURE8_INSTR_OK (1 test)
+LOSS1C_CAPTURE8_INSTR_INSTRUMENTATION_CODE: -1
+LOSS1C_CAPTURE8_MONITOR_SAMPLES n=6 focus_takeover_count=0
+=== 6. instrumentation completion (exactly one test, no failures) ===
+LOSS1C_CAPTURE8_INSTRUMENTATION_OK
+=== 7. post-capture listing and exactly-one NEW UUID diff ===
+LOSS1C_CAPTURE8_CAPTURE_UUID=run-8e9a80fe-6e09-4f19-9b65-00b4e2a639fb
+=== 8. binary-safe export of the fixed manifest and 60 files ===
+LOSS1C_CAPTURE8_EXPORT_OK dest=<repo>/build/private-data/loss1c-device-c8/run-8e9a80fe-6e09-4f19-9b65-00b4e2a639fb
+export_manifest_sha256=bb8a0fe600735301a8f950fb56de1a42a00f16725238c69a3d26835bc893f8e1
+=== 9. offline contract validator (contract-only terminal) ===
+terminal=LOSS1C_CAPTURE_CONTRACT_FAILED
+failure=step1_momentum
+failure=step2_momentum
+LOSS1C_CAPTURE8_TERMINAL=LOSS1C_CAPTURE_CONTRACT_FAILED
+evidence_files:
+total 53
+drwxr-xr-x 1 <user> 197609     0  1月  2 07:02 .
+drwxr-xr-x 1 <user> 197609     0  1月  2 06:57 ..
+drwxr-xr-x 1 <user> 197609     0  1月  2 07:00 .gate-claimed
+drwxr-xr-x 1 <user> 197609     0  1月  2 07:00 .session-claimed
+-rw-r--r-- 1 <user> 197609  2862  1月  2 06:57 EVIDENCE_SCHEMA.md
+-rw-r--r-- 1 <user> 197609  3809  1月  2 07:03 gate-log.txt
+-rw-r--r-- 1 <user> 197609    38  1月  2 07:01 install-app.txt
+-rw-r--r-- 1 <user> 197609    38  1月  2 07:01 install-test.txt
+-rw-r--r-- 1 <user> 197609    21  1月  2 07:02 instrumentation_end_utc.txt
+-rw-r--r-- 1 <user> 197609    21  1月  2 07:02 instrumentation_start_utc.txt
+-rw-r--r-- 1 <user> 197609   833  1月  2 07:02 instrumentation-stdout.txt
+-rw-r--r-- 1 <user> 197609   810  1月  2 07:02 instrumentation-stdout-norm.txt
+-rw-r--r-- 1 <user> 197609   216  1月  2 07:03 ownership.txt
+-rw-r--r-- 1 <user> 197609  1101  1月  2 07:00 PHASE_B.md
+-rw-r--r-- 1 <user> 197609    41  1月  2 07:02 post_capture_listing.txt
+-rw-r--r-- 1 <user> 197609     0  1月  2 07:01 pre_capture_listing.txt
+-rw-r--r-- 1 <user> 197609  4483  1月  2 06:57 README.md
+-rw-r--r-- 1 <user> 197609   184  1月  2 07:03 run_utc.txt
+-rw-r--r-- 1 <user> 197609   257  1月  2 07:00 session.txt
+-rw-r--r-- 1 <user> 197609 23048  1月  2 06:58 static-checks.txt
+-rw-r--r-- 1 <user> 197609   612  1月  2 07:02 top-resumed.txt
+gate_log=<repo>/docs/evidence/loss1c-capture8/gate-log.txt
+LOSS1C_CAPTURE8_SESSION_COMPLETE STOP_STATUS=2
