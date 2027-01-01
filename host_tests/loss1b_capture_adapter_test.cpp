@@ -28,6 +28,8 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <type_traits>
+#include <limits>
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -268,6 +270,41 @@ void runAdapter(const Config& config, const std::vector<Example>& examples,
   require(adapter.finalize(), "LOSS1B_FINALIZE_FAILED");
 }
 
+// Digest of the four caller states (parameters, momentum, Adam M, Adam V).
+std::string stateDigest(const boundary::State& state) {
+  std::vector<std::uint8_t> bytes;
+  for (const TinyTransformerParameters* p : {&state.parameters, &state.momentum,
+                                              &state.adamM, &state.adamV}) {
+    for (const auto& info : phonelm::tiny_lm::parameterRegistry(*p)) {
+      bytes.insert(bytes.end(), info.name.begin(), info.name.end());
+      bytes.push_back(0);
+      const auto count = std::uint32_t(info.values->size());
+      for (int shift = 0; shift < 32; shift += 8) bytes.push_back(std::uint8_t((count >> shift) & 0xffu));
+      const auto* raw = reinterpret_cast<const std::uint8_t*>(info.values->data());
+      bytes.insert(bytes.end(), raw, raw + info.values->size() * sizeof(float));
+    }
+  }
+  return capture::sha256Hex(bytes);
+}
+
+// Records what the observer sees; it cannot alter the returned outcome.
+struct RecordingObserver final : public boundary::Observer {
+  int beforeCount = 0;
+  int afterCount = 0;
+  bool lastPublished = false;
+  bool lastOk = false;
+  const TinyTransformerParameters* lastPostW = nullptr;
+  void beforeUpdate(const boundary::StepInput&) override { ++beforeCount; }
+  void afterUpdate(const boundary::StepOutcome& outcome, const TinyTransformerParameters* postW,
+                   const TinyTransformerParameters* postMomentum) override {
+    ++afterCount;
+    lastPublished = outcome.published;
+    lastOk = outcome.ok;
+    lastPostW = postW;
+    (void)postMomentum;
+  }
+};
+
 int fails = 0;
 void check(bool condition, const std::string& name) {
   std::cout << (condition ? "PASS " : "FAIL ") << name << "\n";
@@ -473,9 +510,11 @@ int main() {
         if (k == "early") { r.earlyFailure = true; r.error = "HVX_NOT_BUILT"; r.update = phonelm::nicopedia_muon::Result{}; }
         return r;
       };
+      const std::string before = stateDigest(state);
       auto outcome = boundary::runStep(state, gradient, updateConfig, 1, loss, "HVX_W8", {},
                                        dispatch, &a);
       check(!outcome.ok && !outcome.published, std::string("inject_") + kind + "_failed_unpublished");
+      check(stateDigest(state) == before, std::string("inject_") + kind + "_state_unchanged");
       require(a.finalize(), "INJECT_FINALIZE");
       const auto tensors = readTensors(std::filesystem::path(kRoot) / name);
       bool hasPost = false;
@@ -600,6 +639,157 @@ int main() {
       check(a.steps().empty(), "no_pending_without_before");
     }
 
+    // 11. Candidate validation BEFORE publication: a backend that reports
+    //     success but returns an invalid candidate must yield !ok !published
+    //     and leave all four caller state digests unchanged, with and without
+    //     an observer.  The observer must see published=false and never change
+    //     the returned status.
+    for (int obsMode = 0; obsMode < 2; ++obsMode) {
+      for (const char* kind : {"nan_last_matrix", "malformed_shape", "missing_momentum"}) {
+        const std::string suffix = std::string(kind) + (obsMode ? "_with_observer" : "_no_observer");
+        boundary::State state;
+        state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+        state.momentum = zerosLike(state.parameters);
+        state.adamM = zerosLike(state.parameters);
+        state.adamV = zerosLike(state.parameters);
+        float loss = 0.0f;
+        TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+        phonelm::nicopedia_muon::Config updateConfig;
+        updateConfig.muonLearningRate = kMuonLr;
+        updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+        updateConfig.momentum = kMomentum;
+        updateConfig.nesterov = kNesterov;
+        updateConfig.nsSteps = kNsSteps;
+        updateConfig.optimizerStep = 1;
+        const std::string before = stateDigest(state);
+        const std::string k = kind;
+        auto dispatch = [&](const boundary::State& s, const TinyTransformerParameters& g,
+                            const phonelm::nicopedia_muon::Config& c) {
+          auto r = boundary::dispatchCpu(s, g, c);
+          // Backend lies: success flags stay true.
+          if (k == "nan_last_matrix") {
+            // last of the six layer-9 matrices (ffn_w2) gets a NaN
+            auto& v = r.update.parameters.layers[8].w2;
+            v[v.size() - 1] = std::numeric_limits<float>::quiet_NaN();
+          } else if (k == "malformed_shape") {
+            r.update.parameters.layers[8].wq.resize(r.update.parameters.layers[8].wq.size() - 1);
+          } else if (k == "missing_momentum") {
+            r.update.muonMomentum = TinyTransformerParameters{};
+          }
+          return r;
+        };
+        RecordingObserver recorder;
+        boundary::Observer* observer = obsMode ? &recorder : nullptr;
+        auto outcome = boundary::runStep(state, gradient, updateConfig, 1, loss, "CPU", {},
+                                         dispatch, observer);
+        check(!outcome.ok && !outcome.published, "candidate_invalid_" + suffix + "_not_published");
+        check(stateDigest(state) == before, "candidate_invalid_" + suffix + "_state_unchanged");
+        if (obsMode) {
+          check(recorder.beforeCount == 1 && recorder.afterCount == 1 &&
+                !recorder.lastPublished && !recorder.lastOk && recorder.lastPostW == nullptr,
+                "candidate_invalid_" + suffix + "_observer_truthful");
+        }
+      }
+    }
+
+    // 12. Valid candidate publishes: all four state digests change, observer
+    //     sees published=true and a non-null post state; the dispatch receives
+    //     a const state (cannot mutate the caller state through the view).
+    {
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      const std::string before = stateDigest(state);
+      RecordingObserver recorder;
+      bool dispatchConst = false;
+      auto dispatch = [&](const boundary::State& s, const TinyTransformerParameters& g,
+                          const phonelm::nicopedia_muon::Config& c) {
+        dispatchConst = std::is_const<std::remove_reference_t<decltype(s)>>::value;
+        return boundary::dispatchCpu(s, g, c);
+      };
+      auto outcome = boundary::runStep(state, gradient, updateConfig, 1, loss, "CPU", {},
+                                       dispatch, &recorder);
+      check(outcome.ok && outcome.published, "candidate_valid_published");
+      check(stateDigest(state) != before, "candidate_valid_state_changed");
+      check(recorder.lastPublished && recorder.lastOk && recorder.lastPostW == &state.parameters,
+            "candidate_valid_observer_truthful");
+      check(dispatchConst, "dispatch_receives_const_state");
+    }
+
+    // 13. Staging safety: a pre-existing .tmp sentinel (file) must be refused
+    //     and survive; a pre-existing .tmp directory with unrelated content
+    //     must be refused and its content preserved (no recursive deletion).
+    {
+      const std::string name = freshName("staging-sentinel", ++counter);
+      const std::filesystem::path staging = std::filesystem::path(kRoot) / (name + ".tmp");
+      { std::ofstream sentinel(staging); sentinel << "SENTINEL"; }
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      boundary::runStep(
+          state, gradient, updateConfig, 1, loss, "CPU", {},
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) { return boundary::dispatchCpu(s, g, c); },
+          &a);
+      check(!a.finalize(), "staging_sentinel_refused");
+      check(readText(staging) == "SENTINEL", "staging_sentinel_survives");
+      check(!std::filesystem::exists(std::filesystem::path(kRoot) / name), "staging_sentinel_no_dest");
+    }
+    {
+      const std::string name = freshName("staging-dir", ++counter);
+      const std::filesystem::path staging = std::filesystem::path(kRoot) / (name + ".tmp");
+      std::filesystem::create_directories(staging);
+      { std::ofstream unrelated(staging / "unrelated.txt"); unrelated << "KEEP"; }
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      boundary::runStep(
+          state, gradient, updateConfig, 1, loss, "CPU", {},
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) { return boundary::dispatchCpu(s, g, c); },
+          &a);
+      check(!a.finalize(), "staging_dir_refused");
+      check(std::filesystem::exists(staging / "unrelated.txt") &&
+            readText(staging / "unrelated.txt") == "KEEP", "staging_dir_unrelated_survives");
+      check(!std::filesystem::exists(std::filesystem::path(kRoot) / name), "staging_dir_no_dest");
+    }
     // 10. Adapter determinism: re-run gives identical tensors.
     {
       const std::string name = freshName("determinism", ++counter);

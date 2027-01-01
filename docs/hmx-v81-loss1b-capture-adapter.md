@@ -44,9 +44,32 @@ Astra の review 指摘 (fe160a7):
 6. **failed step 後に pending を残さない**: `afterUpdate` は成功・失敗にかかわらず
    `pending_` を必ずクリアする。`beforeUpdate` なしの `afterUpdate` は無視。
 
+## 0167046 の review 対応 (publication 検証と staging 安全性)
+
+- **publication 前の candidate 検証**: `runStep` は backend の成功 flag を信用せず、
+  move の前に candidate の 4 状態 (`parameters`, `muonMomentum`, `auxiliaryAdamM`,
+  `auxiliaryAdamV`) を入力 state の registry と独立に照合する (`candidateValid`)。
+  registry の名前・role・shape・要素数が入力と一致し (両側が空の正当な optimizer slot は
+  許容)、全値が finite であることを要求する。NaN の最終行列・malformed shape・欠落 state
+  (momentum 等) に成功 flag を付けて返す backend でも `ok=false`・`published=false` と
+  なり、caller の 4 状態 digest は不変 (observer あり/なし両方)。
+- **dispatch は const state**: dispatch には `const State&` が渡され、caller state を
+  変更できない。
+- **observer は publication を falsify できない**: `published=true` は実際に move が
+  完了した後だけに立ち、observer の `afterUpdate` は最終的な outcome (成功時は post
+  pointer 非 null、失敗時は null) を観測するだけで、`runStep` の戻り値を変更しない。
+- **staging の安全性**: `finalize` は既存の staging path (ファイル・ディレクトリ・
+  symlink) を拒否し、`create_directory` の排他予約で staging を確保する。失敗時は
+  この呼び出しが作成したファイルだけを削除し、staging ディレクトリを非再帰的に削除する
+  (無関係なファイルの再帰削除はしない)。予め置かれた `.tmp` sentinel / ディレクトリ内の
+  無関係ファイルは残る。
+- **stream close/error**: `writeFloat32Le` と `writeManifest` は flush・close 後に
+  stream エラーを検査する。
+- production training (`qnn_transformer_training.cpp`) は引き続き未変更・capture 非参照。
+
 ## テスト (`host_tests/loss1b_capture_adapter_test.cpp`)
 
-`loss1b_capture_adapter_test=PASS fails=0` (52 checks、symlink 事前作成時 53):
+`loss1b_capture_adapter_test=PASS fails=0` (84 PASS + 1 SKIP、symlink 事前作成時 85 PASS):
 - 通常 path (observer なし) は `ok`/`published=true` で動作し、出力なし (unarmed)。
 - 合成 fixture で **60 tensor が loss-1a の direct capture と bitwise 一致**
   (loss-1a manifest の 60 digest とも 60/60 一致)。
@@ -62,6 +85,14 @@ Astra の review 指摘 (fe160a7):
 - output error (finalize 前に destination をファイルで塞ぐ): finalize 失敗、staging なし。
 - symlink destination: 事前作成 symlink があれば拒否 (なければ SKIP、環境依存)。
 - pending なし (beforeUpdate なしの afterUpdate は無視)。
+- **candidate 検証**: NaN 最終行列 (ffn_w2)・malformed shape (wq を 1 短く)・欠落
+  momentum に成功 flag を付けた backend で `!ok && !published`、caller 4 状態 digest 不変、
+  observer ありで `published=false`/`lastPostW=null` を直接アサート (observer なし/ありの
+  両方)。正常 candidate では 4 状態 digest が変わり observer が `published=true`・
+  post pointer 非 null を観測し、dispatch が `const State&` を受けることを確認。
+- **failure injection 6 種**の各ケースで caller state digest 不変を直接アサート。
+- **staging sentinel**: 事前の `.tmp` ファイル sentinel は拒否され内容が残る。
+  事前の `.tmp` ディレクトリと無関係ファイルも拒否され内容が残る (再帰削除なし)。
 - adapter 経路の determinism。
 - `scripts/loss1a_replay.py` を adapter manifest に対して実行しても PASS。
 

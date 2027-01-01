@@ -121,7 +121,10 @@ inline std::string writeFloat32Le(const std::filesystem::path& path,
   if (!bytes.empty())
     out.write(reinterpret_cast<const char*>(bytes.data()),
               static_cast<std::streamsize>(bytes.size()));
-  if (!out) throw std::runtime_error("LOSS1B_WRITE_FAILED");
+  out.flush();
+  const bool wrote = out.good();
+  out.close();
+  if (!wrote || out.fail()) throw std::runtime_error("LOSS1B_WRITE_FAILED");
   return sha256Hex(bytes);
 }
 
@@ -334,17 +337,24 @@ class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::O
 
   // Write the captured tensors + manifest to the fresh destination.  Returns
   // false (and leaves no output) if the destination already exists, is a
-  // symlink, or any write fails.  All-or-nothing: a temporary directory is
-  // populated and renamed into place only when complete.
+  // symlink, or any write fails.  All-or-nothing: a fresh staging directory is
+  // reserved with an exclusive create_directory (a pre-existing staging path,
+  // including a symlink, is refused and never removed); only the files this
+  // call created are cleaned on failure, then the empty staging directory is
+  // removed and the completed directory renamed into place.
   bool finalize() {
     if (!ready_ || steps_.empty()) return false;
     std::error_code ec;
-    if (std::filesystem::exists(dest_, ec)) return false;
+    if (std::filesystem::exists(dest_, ec) || isSymlinkOrReparse(dest_)) return false;
     if (hasSymlinkComponent(dest_)) return false;
     const std::filesystem::path staging = dest_.parent_path() / (outputName_ + ".tmp");
-    std::filesystem::remove_all(staging, ec);
-    std::filesystem::create_directories(staging, ec);
-    if (ec) return false;
+    // Refuse a pre-existing staging path (file, directory or symlink); never
+    // delete or reuse it.
+    if (isSymlinkOrReparse(staging) || std::filesystem::exists(staging, ec)) return false;
+    // Exclusive reservation: create_directory fails if the path appeared
+    // between the check above and this call.
+    if (!std::filesystem::create_directory(staging, ec) || ec) return false;
+    std::vector<std::filesystem::path> owned;
     bool ok = true;
     try {
       for (auto& s : steps_) {
@@ -359,6 +369,8 @@ class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::O
             if ((role == "post_w" || role == "post_momentum") && !m.hasPost) continue;
             const std::string base = "step" + std::to_string(s.step) + "." + role + "." + m.suffix;
             const std::string file = base + ".f32";
+            const std::filesystem::path target = staging / file;
+            if (std::filesystem::exists(target, ec) || isSymlinkOrReparse(target)) { ok = false; break; }
             TensorRecord rec;
             rec.name = base;
             rec.file = file;
@@ -370,28 +382,38 @@ class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::O
             rec.fanIn = m.fanIn;
             rec.offset = 0;
             rec.bytes = roles[r].second->size() * sizeof(float);
-            rec.sha256 = writeFloat32Le(staging / file, *roles[r].second);
+            rec.sha256 = writeFloat32Le(target, *roles[r].second);
+            owned.push_back(target);
             s.records.push_back(std::move(rec));
           }
+          if (!ok) break;
+        }
+        if (!ok) break;
+      }
+      if (ok) {
+        const std::filesystem::path manifest = staging / "manifest.json";
+        if (std::filesystem::exists(manifest, ec) || isSymlinkOrReparse(manifest)) {
+          ok = false;
+        } else {
+          writeManifest(staging);
+          owned.push_back(manifest);
         }
       }
-      writeManifest(staging);
     } catch (...) {
       ok = false;
     }
     if (!ok) {
-      std::filesystem::remove_all(staging, ec);
+      cleanOwned(staging, owned);
       return false;
     }
     std::filesystem::rename(staging, dest_, ec);
     if (ec) {
-      std::filesystem::remove_all(staging, ec);
+      cleanOwned(staging, owned);
       return false;
     }
     ready_ = false;
     return true;
   }
-
  private:
   static bool isSymlinkOrReparse(const std::filesystem::path& path) {
 #if defined(_WIN32)
@@ -410,6 +432,18 @@ class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::O
       if (isSymlinkOrReparse(current)) return true;
     }
     return false;
+  }
+
+  // Remove only the files this finalize call created, then remove the now
+  // empty staging directory.  Never recursively delete unrelated content.
+  static void cleanOwned(const std::filesystem::path& staging,
+                         const std::vector<std::filesystem::path>& owned) {
+    std::error_code ec;
+    for (const auto& path : owned) {
+      if (isSymlinkOrReparse(path)) continue;
+      std::filesystem::remove(path, ec);
+    }
+    std::filesystem::remove(staging, ec);  // non-recursive: only if empty
   }
 
   void writeManifest(const std::filesystem::path& dir) const {
@@ -454,7 +488,10 @@ class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::O
       out << "\n    ]}" << (si + 1 < steps_.size() ? "," : "") << "\n";
     }
     out << "  ]\n}\n";
-    if (!out) throw std::runtime_error("LOSS1B_MANIFEST_WRITE");
+    out.flush();
+    const bool wrote = out.good();
+    out.close();
+    if (!wrote || out.fail()) throw std::runtime_error("LOSS1B_MANIFEST_WRITE");
   }
 
   bool ready_ = false;
