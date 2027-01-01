@@ -230,7 +230,7 @@ def test_audit():
         print("SKIP real_audit (reports absent)")
     # Windows drive path must not be truncated at the drive colon: the runner
     # uses explicit check_hash arguments; simulate the path form here.
-    win = "D:/ghq/repo/build/reports/qnn-apk-audit-2.48.txt"
+    win = "D:/work/proj/build/reports/qnn-apk-audit-2.48.txt"
     sha = "a" * 64
     pair = win + ":" + sha
     check("windows_path_keeps_drive", pair.split(":", 1)[0] == "D" and pair.rsplit(":", 1)[0] == win and pair.rsplit(":", 1)[1] == sha)
