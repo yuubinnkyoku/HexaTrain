@@ -1,0 +1,9 @@
+parent_pid_nonempty=1
+lock_dir_present=1
+lock_project_matches=1
+lock_pid_matches_parent=1
+lock_ownerid_matches_pinned=1
+lock_ownerid_matches_parent_pid=1
+ownership_ok=1
+finish_lock_pin_ok=1
+finish_lock_lost_marker=0

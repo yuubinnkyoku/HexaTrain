@@ -1,0 +1,74 @@
+[gate] MemAvailable=6GB >= 1GB OK
+=== 0a. committed PASS, claim token and single-use session ===
+LOSS1C_CAPTURE9_PHASE_B_COMMITTED_OK
+LOSS1C_CAPTURE9_CLAIM_TOKEN_OK
+=== 0b. lock ownership pin (local lock file, parent gate PID, no gate status) ===
+LOSS1C_CAPTURE9_LOCK_OK
+=== 0. adb server (inside the gate) ===
+adb_server=OK attempt=1
+=== 1. owner serial dual pin + identity check (single command) ===
+LOSS1C_CAPTURE9_DEVICE_OK online_endpoints=1 serial_pin=owner_sha256_dual_match emulator_rejected=1 abi=arm64-v8a sdk=36
+=== 1b. memory pre-flight (in-gate /proc/meminfo) ===
+mem_available_kb=6625804
+LOSS1C_CAPTURE9_MEM_OK
+=== 2. active run fail-closed BEFORE install (process/service/headless/top) ===
+LOSS1C_CAPTURE9_ACTIVE_RUN_CLEAR
+=== 3. install (standard install -r -t only; idle verified above) ===
+LOSS1C_CAPTURE9_INSTALL_OK
+=== 3b. verify installed APK hashes before instrumentation ===
+installed_app_sha256=7be487a81ad3c528cd297fe3d36f0d93134a3115114790f4cd8b025e2cd9872b expected=7be487a81ad3c528cd297fe3d36f0d93134a3115114790f4cd8b025e2cd9872b
+installed_test_sha256=3be4dfe5d738afed2be5993fae99da974461562ed458e2623133db2e97ec40ae expected=3be4dfe5d738afed2be5993fae99da974461562ed458e2623133db2e97ec40ae
+LOSS1C_CAPTURE9_INSTALLED_HASH_OK
+=== 4. pre-capture listing (private no_backup/loss1c) ===
+pre_capture_missing_root=0 pre_capture_entries=1
+=== 4b. identity recheck before instrumentation ===
+LOSS1C_CAPTURE9_IDENTITY_RECHECK_OK
+=== 5. instrumentation (one exact class#method, retry 0) ===
+LOSS1C_CAPTURE9_FOCUS_BASELINE package=<third-party-package>
+LOSS1C_CAPTURE9_TOP_RESUMED records=6 file=<repo>/docs/evidence/loss1c-capture9/top-resumed.txt
+LOSS1C_CAPTURE9_RUN rc=0 file=<repo>/docs/evidence/loss1c-capture9/instrumentation-stdout.txt
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: class=com.yuubinnkyoku.phonelm.Loss1cHeadlessCaptureTest
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: current=1
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: numtests=1
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: stream=
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: test=fixedSyntheticQnnHtpBackwardToHvx8WorkerCapture
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS_CODE: 1
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: class=com.yuubinnkyoku.phonelm.Loss1cHeadlessCaptureTest
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: current=1
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: numtests=1
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: stream=.
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS: test=fixedSyntheticQnnHtpBackwardToHvx8WorkerCapture
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_STATUS_CODE: 0
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_RESULT: stream=
+LOSS1C_CAPTURE9_INSTR_OK (1 test)
+LOSS1C_CAPTURE9_INSTR_INSTRUMENTATION_CODE: -1
+LOSS1C_CAPTURE9_MONITOR_SAMPLES n=6 focus_takeover_count=0
+LOSS1C_CAPTURE9_STOP top-resumed content/adb/parse/takeover or 2s coverage broken
+evidence_files:
+total 35
+drwxr-xr-x 1 <user> 197609    0  1月  2 07:15 .
+drwxr-xr-x 1 <user> 197609    0  1月  2 07:09 ..
+drwxr-xr-x 1 <user> 197609    0  1月  2 07:13 .gate-claimed
+drwxr-xr-x 1 <user> 197609    0  1月  2 07:13 .session-claimed
+-rw-r--r-- 1 <user> 197609 3163  1月  2 07:09 EVIDENCE_SCHEMA.md
+-rw-r--r-- 1 <user> 197609 3131  1月  2 07:15 gate-log.txt
+-rw-r--r-- 1 <user> 197609   38  1月  2 07:14 install-app.txt
+-rw-r--r-- 1 <user> 197609   38  1月  2 07:14 install-test.txt
+-rw-r--r-- 1 <user> 197609   21  1月  2 07:15 instrumentation_end_utc.txt
+-rw-r--r-- 1 <user> 197609   21  1月  2 07:15 instrumentation_start_utc.txt
+-rw-r--r-- 1 <user> 197609  833  1月  2 07:15 instrumentation-stdout.txt
+-rw-r--r-- 1 <user> 197609  810  1月  2 07:15 instrumentation-stdout-norm.txt
+-rw-r--r-- 1 <user> 197609  216  1月  2 07:15 ownership.txt
+-rw-r--r-- 1 <user> 197609 1178  1月  2 07:13 PHASE_B.md
+-rw-r--r-- 1 <user> 197609   41  1月  2 07:14 pre_capture_listing.txt
+-rw-r--r-- 1 <user> 197609 5262  1月  2 07:09 README.md
+-rw-r--r-- 1 <user> 197609  184  1月  2 07:15 run_utc.txt
+-rw-r--r-- 1 <user> 197609  257  1月  2 07:13 session.txt
+-rw-r--r-- 1 <user> 197609 1662  1月  2 07:10 static-checks.txt
+-rw-r--r-- 1 <user> 197609  612  1月  2 07:15 top-resumed.txt
+-rw-r--r-- 1 <user> 197609 1334  1月  2 07:11 validator-v1-fixtures.txt
+-rw-r--r-- 1 <user> 197609 1777  1月  2 07:11 validator-v2-fixtures.txt
+gate_log=<repo>/docs/evidence/loss1c-capture9/gate-log.txt
+LOSS1C_CAPTURE9_SESSION_COMPLETE STOP_STATUS=6
