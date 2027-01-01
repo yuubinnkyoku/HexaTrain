@@ -19,7 +19,7 @@
 
 Git Bash から起動した runner 内の `helper()` が Windows の `python` を呼び出すとき、Git Bash 形式の
 パス (`/d/.../scripts/loss1c_capture_helpers_v2.py`) が MSYS のパス変換を受けずに
-`D:\d\...\scripts\loss1c_capture_helpers_v2.py` として渡され、helper ファイルを開けなかった。
+ローカルドライブ配下の誤ったパス (d が重複した形式) として渡され、helper ファイルを開けなかった。
 そのため audit binding の helper 呼び出しが失敗し、hash preflight (exit 92) で gate 前に停止した。
 (Windows パス変換の設定 `MSYS_NO_PATHCONV=1` は runner 内で設定されているが、Windows `python`
 への引数変換は起動側環境に依存する。)
