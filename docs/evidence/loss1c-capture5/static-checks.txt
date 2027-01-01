@@ -1,0 +1,270 @@
+PASS wt_pwd_w
+PASS wt_no_fallback
+PASS wt_drive_form_verified
+PASS cd_repo_root
+PASS msys_no_pathconv
+PASS helpers_win_path
+PASS validator_win_path
+PASS parser_shell_path
+PASS script_dir_posix
+PASS check_file_posix
+PASS helper_python_call
+PASS validator_python_call
+PASS fresh_evid
+PASS fresh_project
+PASS fresh_private
+PASS fresh_export
+PASS record_capture5
+DBG changed=212 allowed=212
+PASS diff_only_path_and_names
+PASS diff_changed_lines_reported
+DIFF -# Registration: docs/evidence/loss1c-capture4/README.md (Phase A, offline only).
+DIFF +# Registration: docs/evidence/loss1c-capture5/README.md (Phase A, offline only).
+DIFF -#     build/private-data/loss1c-device-c4/<uuid>; unsafe paths, stale and
+DIFF +#     build/private-data/loss1c-device-c5/<uuid>; unsafe paths, stale and
+DIFF -#   bash scripts/run_loss1c_capture4.sh > docs/evidence/loss1c-capture4/session.txt 2>&1
+DIFF +#   bash scripts/run_loss1c_capture5.sh > docs/evidence/loss1c-capture5/session.txt 2>&1
+DIFF -WT="$(cd "$SCRIPT_DIR/.." && pwd -W 2>/dev/null || pwd)"
+DIFF +# WT is the repo root in Windows drive form (pwd -W at the repo root), used for
+DIFF +# the Windows `python` invocations (helper/validator) so the paths are accepted
+DIFF +# by the Windows Python executable.  No fallback: a non-drive form stops.
+DIFF +cd "$SCRIPT_DIR/.." || { echo "LOSS1C_CAPTURE5_STOP cannot enter repo root"; exit 92; }
+DIFF +WT="$(pwd -W 2>/dev/null)" || WT=""
+DIFF +if ! printf '%s' "$WT" | grep -Eq '^[A-Za-z]:/'; then
+DIFF +    echo "LOSS1C_CAPTURE5_STOP WT is not a Windows drive form"
+DIFF +    exit 92
+DIFF +fi
+DIFF -RECORD="docs/evidence/loss1c-capture4/PHASE_B.md"
+DIFF -EVID="$WT/docs/evidence/loss1c-capture4"
+DIFF +RECORD="docs/evidence/loss1c-capture5/PHASE_B.md"
+DIFF +EVID="$WT/docs/evidence/loss1c-capture5"
+DIFF -VALIDATOR="$SCRIPT_DIR/validate_loss1c_capture.py"
+DIFF +VALIDATOR="$WT/scripts/validate_loss1c_capture.py"
+DIFF -HELPERS="$SCRIPT_DIR/loss1c_capture_helpers_v2.py"
+DIFF +HELPERS="$WT/scripts/loss1c_capture_helpers_v2.py"
+DIFF -EXPORT_ROOT="$WT/build/private-data/loss1c-device-c4"
+DIFF -PROJECT="hexatrain-loss1c-capture4"
+DIFF +EXPORT_ROOT="$WT/build/private-data/loss1c-device-c5"
+DIFF +PROJECT="hexatrain-loss1c-capture5"
+DIFF -PRIVATE_DIR="$WT/build/loss1c-capture4-private"
+DIFF +PRIVATE_DIR="$WT/build/loss1c-capture5-private"
+DIFF -INSIDE_GATE="${LOSS1C_CAPTURE4_INSIDE_GATE:-0}"
+DIFF +INSIDE_GATE="${LOSS1C_CAPTURE5_INSIDE_GATE:-0}"
+DIFF -    echo "LOSS1C_CAPTURE4_SESSION_COMPLETE STOP_STATUS=$rc"
+DIFF +    echo "LOSS1C_CAPTURE5_SESSION_COMPLETE STOP_STATUS=$rc"
+DIFF -        echo "LOSS1C_CAPTURE4_STOP lock ownership not pinned before adb" >&2
+DIFF +        echo "LOSS1C_CAPTURE5_STOP lock ownership not pinned before adb" >&2
+DIFF -        echo "LOSS1C_CAPTURE4_STOP lock ownership lost before adb" >&2
+DIFF +        echo "LOSS1C_CAPTURE5_STOP lock ownership lost before adb" >&2
+DIFF -        git -C "$WT" diff --quiet HEAD -- scripts/run_loss1c_capture4.sh "$RECORD" || {
+DIFF -        echo "LOSS1C_CAPTURE4_STOP missing committed Phase B PASS"
+DIFF +        git -C "$WT" diff --quiet HEAD -- scripts/run_loss1c_capture5.sh "$RECORD" || {
+DIFF +        echo "LOSS1C_CAPTURE5_STOP missing committed Phase B PASS"
+DIFF -        echo "LOSS1C_CAPTURE4_STOP unsafe capture uuid"
+DIFF +        echo "LOSS1C_CAPTURE5_STOP unsafe capture uuid"
+DIFF -        echo "LOSS1C_CAPTURE4_STOP capture destination already exists (duplicate/stale)"
+DIFF +        echo "LOSS1C_CAPTURE5_STOP capture destination already exists (duplicate/stale)"
+DIFF -    printf '%s\n' "$listing" > "$PRIVATE_DIR/capture-listing.txt" || { echo "LOSS1C_CAPTURE4_STOP capture listing input write failed"; return 1; }
+DIFF +    printf '%s\n' "$listing" > "$PRIVATE_DIR/capture-listing.txt" || { echo "LOSS1C_CAPTURE5_STOP capture listing input write failed"; return 1; }
+DIFF -        *) echo "LOSS1C_CAPTURE4_STOP capture listing invalid ($cap_status)"; return 1 ;;
+DIFF +        *) echo "LOSS1C_CAPTURE5_STOP capture listing invalid ($cap_status)"; return 1 ;;
+DIFF -                    *) echo "LOSS1C_CAPTURE4_STOP unexpected capture file: $name"; return 1 ;;
+DIFF +                    *) echo "LOSS1C_CAPTURE5_STOP unexpected capture file: $name"; return 1 ;;
+DIFF -        echo "LOSS1C_CAPTURE4_STOP capture listing incomplete (files=$count)"
+DIFF +        echo "LOSS1C_CAPTURE5_STOP capture listing incomplete (files=$count)"
+DIFF -    CHECK_FILE="$SCRIPT_DIR/run_loss1c_capture4.sh"
+DIFF +    CHECK_FILE="$SCRIPT_DIR/run_loss1c_capture5.sh"
+DIFF -        if [ "${LOSS1C_CAPTURE4_PREFLIGHT_ONLY:-0}" = "1" ]; then
+DIFF +        if [ "${LOSS1C_CAPTURE5_PREFLIGHT_ONLY:-0}" = "1" ]; then
+DIFF -                echo "LOSS1C_CAPTURE4_STOP expected digests must be fixed before gate acquisition"
+DIFF +                echo "LOSS1C_CAPTURE5_STOP expected digests must be fixed before gate acquisition"
+DIFF -        echo "LOSS1C_CAPTURE4_PHASE_B_COMMITTED_OK"
+DIFF +        echo "LOSS1C_CAPTURE5_PHASE_B_COMMITTED_OK"
+DIFF -            echo "LOSS1C_CAPTURE4_STOP prior session or claim exists"
+DIFF +            echo "LOSS1C_CAPTURE5_STOP prior session or claim exists"
+DIFF -        echo "LOSS1C_CAPTURE4_CLAIM_OK"
+DIFF -        export LOSS1C_CAPTURE4_INSIDE_GATE=1
+DIFF -        export LOSS1C_CAPTURE4_CLAIM_TOKEN="$TOKEN"
+DIFF +        echo "LOSS1C_CAPTURE5_CLAIM_OK"
+DIFF +        export LOSS1C_CAPTURE5_INSIDE_GATE=1
+DIFF +        export LOSS1C_CAPTURE5_CLAIM_TOKEN="$TOKEN"
+DIFF -        echo "LOSS1C_CAPTURE4_GATE_FAILED rc=$GATE_RC"
+DIFF -        echo "LOSS1C_CAPTURE4_SESSION_COMPLETE STOP_STATUS=$GATE_RC"
+DIFF +        echo "LOSS1C_CAPTURE5_GATE_FAILED rc=$GATE_RC"
+DIFF +        echo "LOSS1C_CAPTURE5_SESSION_COMPLETE STOP_STATUS=$GATE_RC"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP argument preflight failed; gate was not acquired"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP argument preflight failed; gate was not acquired"
+DIFF -echo "LOSS1C_CAPTURE4_PHASE_B_COMMITTED_OK"
+DIFF +echo "LOSS1C_CAPTURE5_PHASE_B_COMMITTED_OK"
+DIFF -[ -n "${LOSS1C_CAPTURE4_CLAIM_TOKEN:-}" ] || finish 93
+DIFF -if [ "$(cat "$EVID/.gate-claimed/token")" != "$LOSS1C_CAPTURE4_CLAIM_TOKEN" ]; then
+DIFF -    echo "LOSS1C_CAPTURE4_STOP claim token mismatch"
+DIFF +[ -n "${LOSS1C_CAPTURE5_CLAIM_TOKEN:-}" ] || finish 93
+DIFF +if [ "$(cat "$EVID/.gate-claimed/token")" != "$LOSS1C_CAPTURE5_CLAIM_TOKEN" ]; then
+DIFF +    echo "LOSS1C_CAPTURE5_STOP claim token mismatch"
+DIFF -echo "LOSS1C_CAPTURE4_CLAIM_TOKEN_OK"
+DIFF -mkdir "$EVID/.session-claimed" || { echo "LOSS1C_CAPTURE4_STOP session already used"; finish 93; }
+DIFF +echo "LOSS1C_CAPTURE5_CLAIM_TOKEN_OK"
+DIFF +mkdir "$EVID/.session-claimed" || { echo "LOSS1C_CAPTURE5_STOP session already used"; finish 93; }
+DIFF -    echo "LOSS1C_CAPTURE4_STOP lock ownership pin mismatch via local lock file"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP lock ownership pin mismatch via local lock file"
+DIFF -echo "LOSS1C_CAPTURE4_LOCK_OK"
+DIFF +echo "LOSS1C_CAPTURE5_LOCK_OK"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP adb server unavailable"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP adb server unavailable"
+DIFF -[ "${#ONLINE[@]}" -eq 1 ] || { echo "LOSS1C_CAPTURE4_STOP expected exactly one pinned owner endpoint"; finish 10; }
+DIFF +[ "${#ONLINE[@]}" -eq 1 ] || { echo "LOSS1C_CAPTURE5_STOP expected exactly one pinned owner endpoint"; finish 10; }
+DIFF -    echo "LOSS1C_CAPTURE4_STOP identity check failed"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP identity check failed"
+DIFF -echo "LOSS1C_CAPTURE4_DEVICE_OK online_endpoints=${#ONLINE[@]} serial_pin=owner_sha256_dual_match emulator_rejected=1 abi=$ID_ABI sdk=$ID_SDK"
+DIFF +echo "LOSS1C_CAPTURE5_DEVICE_OK online_endpoints=${#ONLINE[@]} serial_pin=owner_sha256_dual_match emulator_rejected=1 abi=$ID_ABI sdk=$ID_SDK"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP memory pressure, MemAvailable=${MEMAVAIL_KB}kB < 1 GB"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP memory pressure, MemAvailable=${MEMAVAIL_KB}kB < 1 GB"
+DIFF -echo "LOSS1C_CAPTURE4_MEM_OK"
+DIFF +echo "LOSS1C_CAPTURE5_MEM_OK"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP active process or unreadable process list"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP active process or unreadable process list"
+DIFF -    PIDOUT=$(gadb -s "$EP" shell "pidof $P; echo PIDOF_RC=\$?" | tr -d '\r') || { echo "LOSS1C_CAPTURE4_STOP pidof transport error for $P"; finish 14; }
+DIFF -    printf '%s\n' "$PIDOUT" > "$PRIVATE_DIR/pidof.txt" || { echo "LOSS1C_CAPTURE4_STOP pidof input write failed"; finish 14; }
+DIFF +    PIDOUT=$(gadb -s "$EP" shell "pidof $P; echo PIDOF_RC=\$?" | tr -d '\r') || { echo "LOSS1C_CAPTURE5_STOP pidof transport error for $P"; finish 14; }
+DIFF +    printf '%s\n' "$PIDOUT" > "$PRIVATE_DIR/pidof.txt" || { echo "LOSS1C_CAPTURE5_STOP pidof input write failed"; finish 14; }
+DIFF -        ACTIVE) echo "LOSS1C_CAPTURE4_STOP active process present for $P"; finish 14 ;;
+DIFF -        *) echo "LOSS1C_CAPTURE4_STOP pidof unknown result for $P"; finish 14 ;;
+DIFF +        ACTIVE) echo "LOSS1C_CAPTURE5_STOP active process present for $P"; finish 14 ;;
+DIFF +        *) echo "LOSS1C_CAPTURE5_STOP pidof unknown result for $P"; finish 14 ;;
+DIFF -SERVICES=$(gadb -s "$EP" shell "dumpsys activity services $PACKAGE" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE4_STOP services unreadable"; finish 14; }
+DIFF -printf '%s\n' "$SERVICES" > "$PRIVATE_DIR/services.txt" || { echo "LOSS1C_CAPTURE4_STOP services input write failed"; finish 14; }
+DIFF +SERVICES=$(gadb -s "$EP" shell "dumpsys activity services $PACKAGE" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE5_STOP services unreadable"; finish 14; }
+DIFF +printf '%s\n' "$SERVICES" > "$PRIVATE_DIR/services.txt" || { echo "LOSS1C_CAPTURE5_STOP services input write failed"; finish 14; }
+DIFF -    ACTIVE) echo "LOSS1C_CAPTURE4_STOP active app service present"; finish 14 ;;
+DIFF -    *) echo "LOSS1C_CAPTURE4_STOP services output unrecognized or error (unknown)"; finish 14 ;;
+DIFF +    ACTIVE) echo "LOSS1C_CAPTURE5_STOP active app service present"; finish 14 ;;
+DIFF +    *) echo "LOSS1C_CAPTURE5_STOP services output unrecognized or error (unknown)"; finish 14 ;;
+DIFF -TOP=$(gadb -s "$EP" shell "dumpsys activity activities" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE4_STOP top activity unreadable"; finish 14; }
+DIFF +TOP=$(gadb -s "$EP" shell "dumpsys activity activities" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE5_STOP top activity unreadable"; finish 14; }
+DIFF -    echo "LOSS1C_CAPTURE4_STOP top activity not validated (unknown)"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP top activity not validated (unknown)"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP app is the top activity"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP app is the top activity"
+DIFF -PKGOUT=$(gadb -s "$EP" shell "pm list packages" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE4_STOP pm list packages transport error"; finish 14; }
+DIFF -printf '%s\n' "$PKGOUT" > "$PRIVATE_DIR/packages.txt" || { echo "LOSS1C_CAPTURE4_STOP packages input write failed"; finish 14; }
+DIFF +PKGOUT=$(gadb -s "$EP" shell "pm list packages" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE5_STOP pm list packages transport error"; finish 14; }
+DIFF +printf '%s\n' "$PKGOUT" > "$PRIVATE_DIR/packages.txt" || { echo "LOSS1C_CAPTURE5_STOP packages input write failed"; finish 14; }
+DIFF -        STATUS_OUT=$(gadb -s "$EP" shell "run-as $PACKAGE sh -c 'if [ ! -d . ] || [ ! -x . ] || [ ! -r . ]; then echo CWD_INACCESSIBLE; elif [ -L files ]; then echo PARENT_INACCESSIBLE; elif [ ! -e files ]; then echo PARENT_MISSING; elif [ ! -d files ] || [ ! -x files ] || [ ! -r files ]; then echo PARENT_INACCESSIBLE; elif [ -L files/headless ]; then echo PARENT_INACCESSIBLE; elif [ ! -e files/headless ]; then echo PARENT_MISSING; elif [ ! -d files/headless ] || [ ! -x files/headless ] || [ ! -r files/headless ]; then echo PARENT_INACCESSIBLE; elif [ -L files/headless/status.json ]; then echo STATUS_SYMLINK; elif [ ! -e files/headless/status.json ]; then echo STATUS_MISSING; elif [ ! -f files/headless/status.json ]; then echo STATUS_NOT_REGULAR; else cat files/headless/status.json; rc=\$?; printf \"\\nSTATUS_PRESENT\\nCAT_RC=%s\\n\" \"\$rc\"; fi' 2>&1; echo RUNAS_RC=\$?" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE4_STOP status transport error"; finish 14; }
+DIFF -        printf '%s\n' "$STATUS_OUT" > "$PRIVATE_DIR/headless-status.txt" || { echo "LOSS1C_CAPTURE4_STOP status input write failed"; finish 14; }
+DIFF +        STATUS_OUT=$(gadb -s "$EP" shell "run-as $PACKAGE sh -c 'if [ ! -d . ] || [ ! -x . ] || [ ! -r . ]; then echo CWD_INACCESSIBLE; elif [ -L files ]; then echo PARENT_INACCESSIBLE; elif [ ! -e files ]; then echo PARENT_MISSING; elif [ ! -d files ] || [ ! -x files ] || [ ! -r files ]; then echo PARENT_INACCESSIBLE; elif [ -L files/headless ]; then echo PARENT_INACCESSIBLE; elif [ ! -e files/headless ]; then echo PARENT_MISSING; elif [ ! -d files/headless ] || [ ! -x files/headless ] || [ ! -r files/headless ]; then echo PARENT_INACCESSIBLE; elif [ -L files/headless/status.json ]; then echo STATUS_SYMLINK; elif [ ! -e files/headless/status.json ]; then echo STATUS_MISSING; elif [ ! -f files/headless/status.json ]; then echo STATUS_NOT_REGULAR; else cat files/headless/status.json; rc=\$?; printf \"\\nSTATUS_PRESENT\\nCAT_RC=%s\\n\" \"\$rc\"; fi' 2>&1; echo RUNAS_RC=\$?" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE5_STOP status transport error"; finish 14; }
+DIFF +        printf '%s\n' "$STATUS_OUT" > "$PRIVATE_DIR/headless-status.txt" || { echo "LOSS1C_CAPTURE5_STOP status input write failed"; finish 14; }
+DIFF -            ACTIVE) echo "LOSS1C_CAPTURE4_STOP active headless status"; finish 14 ;;
+DIFF -            *) echo "LOSS1C_CAPTURE4_STOP headless status unknown/invalid/run-as error"; finish 14 ;;
+DIFF +            ACTIVE) echo "LOSS1C_CAPTURE5_STOP active headless status"; finish 14 ;;
+DIFF +            *) echo "LOSS1C_CAPTURE5_STOP headless status unknown/invalid/run-as error"; finish 14 ;;
+DIFF -    *) echo "LOSS1C_CAPTURE4_STOP pm list packages output unrecognized (unknown)"; finish 14 ;;
+DIFF +    *) echo "LOSS1C_CAPTURE5_STOP pm list packages output unrecognized (unknown)"; finish 14 ;;
+DIFF -echo "LOSS1C_CAPTURE4_ACTIVE_RUN_CLEAR"
+DIFF +echo "LOSS1C_CAPTURE5_ACTIVE_RUN_CLEAR"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP app install failed rc=$IARC (test APK not installed)"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP app install failed rc=$IARC (test APK not installed)"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP test install failed rc=$ITRC"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP test install failed rc=$ITRC"
+DIFF -echo "LOSS1C_CAPTURE4_INSTALL_OK"
+DIFF +echo "LOSS1C_CAPTURE5_INSTALL_OK"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP installed APK path unavailable"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP installed APK path unavailable"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP installed APK hash mismatch"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP installed APK hash mismatch"
+DIFF -echo "LOSS1C_CAPTURE4_INSTALLED_HASH_OK"
+DIFF +echo "LOSS1C_CAPTURE5_INSTALLED_HASH_OK"
+DIFF -PRE_OUT=$(gadb -s "$EP" shell "run-as $PACKAGE sh -c 'if [ ! -d . ] || [ ! -x . ] || [ ! -r . ]; then echo CWD_INACCESSIBLE; elif [ -L no_backup ]; then echo PARENT_INACCESSIBLE; elif [ ! -e no_backup ]; then echo PARENT_MISSING; elif [ ! -d no_backup ] || [ ! -x no_backup ] || [ ! -r no_backup ]; then echo PARENT_INACCESSIBLE; elif [ -L no_backup/loss1c ]; then echo ROOT_SYMLINK; elif [ ! -e no_backup/loss1c ]; then echo ROOT_MISSING; elif [ ! -d no_backup/loss1c ] || [ ! -x no_backup/loss1c ] || [ ! -r no_backup/loss1c ]; then echo ROOT_NOT_DIR; else ls -1 no_backup/loss1c; printf \"LIST_RC=%s\\n\" \"\$?\"; fi' 2>&1; echo RUNAS_RC=\$?" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE4_STOP pre listing transport error"; finish 8; }
+DIFF -printf '%s\n' "$PRE_OUT" > "$PRIVATE_DIR/pre-listing.txt" || { echo "LOSS1C_CAPTURE4_STOP pre listing input write failed"; finish 8; }
+DIFF +PRE_OUT=$(gadb -s "$EP" shell "run-as $PACKAGE sh -c 'if [ ! -d . ] || [ ! -x . ] || [ ! -r . ]; then echo CWD_INACCESSIBLE; elif [ -L no_backup ]; then echo PARENT_INACCESSIBLE; elif [ ! -e no_backup ]; then echo PARENT_MISSING; elif [ ! -d no_backup ] || [ ! -x no_backup ] || [ ! -r no_backup ]; then echo PARENT_INACCESSIBLE; elif [ -L no_backup/loss1c ]; then echo ROOT_SYMLINK; elif [ ! -e no_backup/loss1c ]; then echo ROOT_MISSING; elif [ ! -d no_backup/loss1c ] || [ ! -x no_backup/loss1c ] || [ ! -r no_backup/loss1c ]; then echo ROOT_NOT_DIR; else ls -1 no_backup/loss1c; printf \"LIST_RC=%s\\n\" \"\$?\"; fi' 2>&1; echo RUNAS_RC=\$?" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE5_STOP pre listing transport error"; finish 8; }
+DIFF +printf '%s\n' "$PRE_OUT" > "$PRIVATE_DIR/pre-listing.txt" || { echo "LOSS1C_CAPTURE5_STOP pre listing input write failed"; finish 8; }
+DIFF -        echo "LOSS1C_CAPTURE4_STOP pre listing invalid ($PRE_STATUS)"
+DIFF +        echo "LOSS1C_CAPTURE5_STOP pre listing invalid ($PRE_STATUS)"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP identity recheck before instrumentation failed"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP identity recheck before instrumentation failed"
+DIFF -echo "LOSS1C_CAPTURE4_IDENTITY_RECHECK_OK"
+DIFF +echo "LOSS1C_CAPTURE5_IDENTITY_RECHECK_OK"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP first top-resumed sample invalid before instrumentation"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP first top-resumed sample invalid before instrumentation"
+DIFF -echo "LOSS1C_CAPTURE4_FOCUS_BASELINE package=$FIRST_PKG"
+DIFF +echo "LOSS1C_CAPTURE5_FOCUS_BASELINE package=$FIRST_PKG"
+DIFF -if [ -e "$LOCK_LOST_FILE" ]; then echo "LOSS1C_CAPTURE4_STOP lock ownership lost during instrumentation"; finish 15; fi
+DIFF +if [ -e "$LOCK_LOST_FILE" ]; then echo "LOSS1C_CAPTURE5_STOP lock ownership lost during instrumentation"; finish 15; fi
+DIFF -if [ -e "$LOCK_LOST_FILE" ]; then echo "LOSS1C_CAPTURE4_STOP lock ownership lost before final sample"; finish 15; fi
+DIFF +if [ -e "$LOCK_LOST_FILE" ]; then echo "LOSS1C_CAPTURE5_STOP lock ownership lost before final sample"; finish 15; fi
+DIFF -tr -d '\r' < "$F" > "$FN" 2>/dev/null || { echo "LOSS1C_CAPTURE4_STOP cannot normalize instrumentation output"; finish 1; }
+DIFF -echo "LOSS1C_CAPTURE4_TOP_RESUMED records=$(wc -l < "$TR") file=$TR"
+DIFF -echo "LOSS1C_CAPTURE4_RUN rc=$RC file=$F"
+DIFF -grep -E '^(INSTRUMENTATION_|OK \(|FAILURES|Tests run|test=|tests=|failures=)' "$FN" | sed 's/^/LOSS1C_CAPTURE4_INSTR_/' || true
+DIFF +tr -d '\r' < "$F" > "$FN" 2>/dev/null || { echo "LOSS1C_CAPTURE5_STOP cannot normalize instrumentation output"; finish 1; }
+DIFF +echo "LOSS1C_CAPTURE5_TOP_RESUMED records=$(wc -l < "$TR") file=$TR"
+DIFF +echo "LOSS1C_CAPTURE5_RUN rc=$RC file=$F"
+DIFF +grep -E '^(INSTRUMENTATION_|OK \(|FAILURES|Tests run|test=|tests=|failures=)' "$FN" | sed 's/^/LOSS1C_CAPTURE5_INSTR_/' || true
+DIFF -echo "LOSS1C_CAPTURE4_MONITOR_SAMPLES n=$TR_N focus_takeover_count=$TR_TAKEOVER"
+DIFF +echo "LOSS1C_CAPTURE5_MONITOR_SAMPLES n=$TR_N focus_takeover_count=$TR_TAKEOVER"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP top-resumed content/adb/parse/takeover or 2s coverage broken"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP top-resumed content/adb/parse/takeover or 2s coverage broken"
+DIFF -POST_OUT=$(gadb -s "$EP" shell "run-as $PACKAGE sh -c 'if [ ! -d . ] || [ ! -x . ] || [ ! -r . ]; then echo CWD_INACCESSIBLE; elif [ -L no_backup ]; then echo PARENT_INACCESSIBLE; elif [ ! -e no_backup ]; then echo PARENT_MISSING; elif [ ! -d no_backup ] || [ ! -x no_backup ] || [ ! -r no_backup ]; then echo PARENT_INACCESSIBLE; elif [ -L no_backup/loss1c ]; then echo ROOT_SYMLINK; elif [ ! -e no_backup/loss1c ]; then echo ROOT_MISSING; elif [ ! -d no_backup/loss1c ] || [ ! -x no_backup/loss1c ] || [ ! -r no_backup/loss1c ]; then echo ROOT_NOT_DIR; else ls -1 no_backup/loss1c; printf \"LIST_RC=%s\\n\" \"\$?\"; fi' 2>&1; echo RUNAS_RC=\$?" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE4_STOP post listing transport error"; finish 7; }
+DIFF -printf '%s\n' "$POST_OUT" > "$PRIVATE_DIR/post-listing.txt" || { echo "LOSS1C_CAPTURE4_STOP post listing input write failed"; finish 7; }
+DIFF +POST_OUT=$(gadb -s "$EP" shell "run-as $PACKAGE sh -c 'if [ ! -d . ] || [ ! -x . ] || [ ! -r . ]; then echo CWD_INACCESSIBLE; elif [ -L no_backup ]; then echo PARENT_INACCESSIBLE; elif [ ! -e no_backup ]; then echo PARENT_MISSING; elif [ ! -d no_backup ] || [ ! -x no_backup ] || [ ! -r no_backup ]; then echo PARENT_INACCESSIBLE; elif [ -L no_backup/loss1c ]; then echo ROOT_SYMLINK; elif [ ! -e no_backup/loss1c ]; then echo ROOT_MISSING; elif [ ! -d no_backup/loss1c ] || [ ! -x no_backup/loss1c ] || [ ! -r no_backup/loss1c ]; then echo ROOT_NOT_DIR; else ls -1 no_backup/loss1c; printf \"LIST_RC=%s\\n\" \"\$?\"; fi' 2>&1; echo RUNAS_RC=\$?" 2>&1 | tr -d '\r') || { echo "LOSS1C_CAPTURE5_STOP post listing transport error"; finish 7; }
+DIFF +printf '%s\n' "$POST_OUT" > "$PRIVATE_DIR/post-listing.txt" || { echo "LOSS1C_CAPTURE5_STOP post listing input write failed"; finish 7; }
+DIFF -    echo "LOSS1C_CAPTURE4_STOP capture diff invalid ($DIFF_STATUS)"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP capture diff invalid ($DIFF_STATUS)"
+DIFF -echo "LOSS1C_CAPTURE4_CAPTURE_UUID=$NEW_UUID"
+DIFF +echo "LOSS1C_CAPTURE5_CAPTURE_UUID=$NEW_UUID"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP instrumentation did not complete exactly one test cleanly (rc=$RC $INSTR_COUNTS)"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP instrumentation did not complete exactly one test cleanly (rc=$RC $INSTR_COUNTS)"
+DIFF -echo "LOSS1C_CAPTURE4_INSTRUMENTATION_OK"
+DIFF +echo "LOSS1C_CAPTURE5_INSTRUMENTATION_OK"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP export destination already exists (stale/duplicate)"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP export destination already exists (stale/duplicate)"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP capture export failed"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP capture export failed"
+DIFF -echo "LOSS1C_CAPTURE4_EXPORT_OK dest=$EXPORT_DIR"
+DIFF +echo "LOSS1C_CAPTURE5_EXPORT_OK dest=$EXPORT_DIR"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP loss-1a reference manifest missing or hash mismatch"
+DIFF -    echo "LOSS1C_CAPTURE4_TERMINAL=BLOCKED"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP loss-1a reference manifest missing or hash mismatch"
+DIFF +    echo "LOSS1C_CAPTURE5_TERMINAL=BLOCKED"
+DIFF -echo "LOSS1C_CAPTURE4_TERMINAL=$TERMINAL"
+DIFF +echo "LOSS1C_CAPTURE5_TERMINAL=$TERMINAL"
+DIFF -    echo "LOSS1C_CAPTURE4_STOP lock ownership lost; session invalid"
+DIFF +    echo "LOSS1C_CAPTURE5_STOP lock ownership lost; session invalid"
+PASS finish_no_gadb
+PASS literal_gate
+PASS gate_as_child_once
+PASS gate_min_mem_1
+PASS no_gate_status_mem
+PASS no_direct_adb
+PASS gadb_wrapper_once
+PASS no_kill_mon
+PASS pin_ppid
+PASS claim_and_session
+PASS committed_pass
+PASS identity_qemu
+PASS identity_recheck_before_instr
+PASS sequential_install
+PASS monitor_failure_first
+PASS monitor_2s_anchor
+PASS monitor_stop_flag
+PASS monitor_gap_3s
+PASS monitor_takeover_0
+PASS validator_crlf_norm
+PASS terminal_labels
+PASS loss1a_hash_pin
+PASS helpers_hash_pin
+PASS validator_hash_pin
+PASS one_instrumentation_line
+PASS instrumentation_exact_class
+PASS capture_expected_60
+PASS bash_n_runner
+PASS apk_hash
+PASS test_apk_hash
+PASS parser_hash
+PASS validator_hash
+PASS helpers_v2_hash
+PASS qnn_audit_hash
+PASS hvx_audit_hash
+PASS loss1a_hash
+PASS capture4_preserved
+static_checks=PASS fails=0
