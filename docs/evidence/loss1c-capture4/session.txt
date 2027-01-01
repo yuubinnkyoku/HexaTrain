@@ -1,0 +1,4 @@
+loss1c_runner_preflight=PASS
+loss1c_runner_preflight_expected=com.yuubinnkyoku.phonelm.Loss1cHeadlessCaptureTest#fixedSyntheticQnnHtpBackwardToHvx8WorkerCapture
+python.exe: can't open file '<repo>/scripts/loss1c_capture_helpers_v2.py': [Errno 2] No such file or directory
+loss1c_runner_hash_preflight=FAIL qnn audit binding
