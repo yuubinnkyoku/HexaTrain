@@ -207,6 +207,10 @@ struct StepRecord {
   bool healthOk = true;
   bool published = false;
   bool failed = false;
+  // Set when the step itself was published/ok but the capture-side post
+  // validation failed (e.g. a bad final matrix).  Kept separate from the
+  // truthful publication status (`published`).
+  bool captureFailed = false;
   struct Matrix {
     std::string suffix;
     std::vector<std::uint32_t> shape;
@@ -328,8 +332,9 @@ class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::O
           s.matrices[i].hasPost = true;
         }
       } else {
-        s.failed = true;
-        s.published = false;
+        // Capture-side validation failure: record it separately and never
+        // overwrite the actual publication status.
+        s.captureFailed = true;
       }
     }
     steps_.push_back(std::move(s));
@@ -472,7 +477,7 @@ class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::O
           << ", \"health_ok\": " << (s.healthOk ? "true" : "false")
           << ", \"published\": " << (s.published ? "true" : "false")
           << ", \"failed\": " << (s.failed ? "true" : "false")
-          << ", \"post_state_recorded\": " << (s.failed ? "false" : "true") << "}"
+          << ", \"capture_failed\": " << (s.captureFailed ? "true" : "false") << ", \"post_state_recorded\": " << ((s.failed || s.captureFailed) ? "false" : "true") << "}"
           << ", \"tensors\": [\n";
       for (std::size_t ti = 0; ti < s.records.size(); ++ti) {
         const auto& r = s.records[ti];

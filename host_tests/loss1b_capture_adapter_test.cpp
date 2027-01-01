@@ -566,7 +566,65 @@ int main() {
           hasPost = true;
       check(!hasPost, "invalid_post_no_post_any_matrix");
       const std::string manifest = readText(std::filesystem::path(kRoot) / name / "manifest.json");
-      check(manifest.find("\"failed\": true") != std::string::npos, "invalid_post_manifest_failed");
+      // Candidate validation rejects before publication: the step is failed
+      // (not published), never a capture-only failure.
+      check(manifest.find("\"failed\": true") != std::string::npos &&
+            manifest.find("\"published\": false") != std::string::npos,
+            "invalid_post_manifest_failed");
+    }
+
+    // 6b. Capture-side validation failure (observer-only) must not overwrite
+    //     the true publication status: the step was published (ok=true,
+    //     published=true) but the post state seen by the adapter is invalid,
+    //     so capture_failed=true, published stays true and no post data is
+    //     recorded.
+    {
+      const std::string name = freshName("capture-failed", ++counter);
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      boundary::StepInput input;
+      input.preW = &state.parameters;
+      input.preMomentum = &state.momentum;
+      input.gradient = &gradient;
+      input.config = updateConfig;
+      input.step = 1;
+      input.loss = loss;
+      input.backend = "CPU";
+      a.beforeUpdate(input);
+      // Published outcome, but the post state handed to the observer has a NaN
+      // in one of the six layer-9 matrices.
+      boundary::StepOutcome outcome;
+      outcome.ok = true;
+      outcome.published = true;
+      TinyTransformerParameters badPost = state.parameters;
+      badPost.layers[8].w2[badPost.layers[8].w2.size() - 1] = std::numeric_limits<float>::quiet_NaN();
+      a.afterUpdate(outcome, &badPost, &state.momentum);
+      require(a.finalize(), "CAPTURE_FAILED_FINALIZE");
+      const std::string manifest = readText(std::filesystem::path(kRoot) / name / "manifest.json");
+      check(manifest.find("\"capture_failed\": true") != std::string::npos, "capture_failed_recorded");
+      check(manifest.find("\"published\": true") != std::string::npos, "capture_failed_keeps_published_true");
+      check(manifest.find("\"failed\": false") != std::string::npos, "capture_failed_not_step_failed");
+      check(manifest.find("\"post_state_recorded\": false") != std::string::npos, "capture_failed_no_post_state");
+      const auto tensors = readTensors(std::filesystem::path(kRoot) / name);
+      bool hasPost = false;
+      for (const auto& kv : tensors)
+        if (kv.first.find("post_w") != std::string::npos || kv.first.find("post_momentum") != std::string::npos)
+          hasPost = true;
+      check(!hasPost, "capture_failed_no_post_tensors");
     }
 
     // 7. Output errors: destination file created after initialize -> finalize

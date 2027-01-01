@@ -67,6 +67,12 @@ struct Result {
   int rpcStatus = 0;
   bool outputFinite = false;
   bool fallback = false;
+  // Kernel metadata observed from the last RPC (worker identity / kernel
+  // status), for capture provenance.  Zero when the RPC was not reached.
+  int kernelStatus = 0;
+  int workerCount = 0;
+  int workerCountDim = 0;
+  int nsSteps = 0;
 };
 
 Result update(const qnn::TinyTransformerParameters& parameters,

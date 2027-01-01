@@ -170,6 +170,7 @@ add_library(phonelm_native SHARED
     qnn/qnn_mlp_training.cpp
     qnn/qnn_transformer.cpp
     qnn/qnn_transformer_training.cpp
+    qnn/nicopedia_loss1c_headless.cpp
     qnn/qnn_prepared_generation.cpp
     qnn/qnn_first_nonfinite_diagnostics.cpp
     qnn/qnn_reproducibility.cpp

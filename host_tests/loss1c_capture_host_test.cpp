@@ -1,0 +1,337 @@
+// SPDX-License-Identifier: Apache-2.0
+// loss-1c offline host test for the dedicated headless capture adapter
+// (Loss1cCapture) and its honest manifest schema.  The QNN/HVX execution
+// itself only runs on device (see the instrumentation test); this host test
+// drives the same boundary with a CPU dispatch to check the capture logic,
+// the 60-tensor equivalence with loss-1a, the honest schema/provenance fields
+// and the path / staging safety rules.
+#include "nicopedia_loss1c_capture.h"
+#include "nicopedia_muon_boundary.h"
+#include "nicopedia_muon_optimizer.h"
+#include "tiny_language_model_cpu.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+
+using phonelm::tiny_lm::AttentionGate;
+using phonelm::tiny_lm::Config;
+using phonelm::qnn::TinyTransformerParameters;
+namespace boundary = phonelm::nicopedia_muon_boundary;
+namespace capture = phonelm::nicopedia_muon_capture;
+namespace loss1c = phonelm::loss1c;
+
+constexpr std::uint32_t kSeed = 1;
+constexpr std::uint32_t kStreamX0 = 20270102u;
+constexpr std::uint32_t kLcgMultiplier = 1664525u;
+constexpr std::uint32_t kLcgIncrement = 1013904223u;
+constexpr std::uint32_t kTokensPerExample = 33;
+constexpr std::uint32_t kInputTokens = 32;
+constexpr std::uint32_t kTargetTokens = 32;
+constexpr std::uint32_t kBatchSize = 8;
+constexpr std::uint32_t kSteps = 2;
+constexpr float kMuonLr = 0.005f;
+constexpr float kAuxAdamLr = 0.0022f;
+constexpr float kMomentum = 0.95f;
+constexpr bool kNesterov = true;
+constexpr std::uint32_t kNsSteps = 5;
+const std::string kHostRoot = "build/private-data/loss1c";
+
+void require(bool condition, const std::string& message) {
+  if (!condition) throw std::runtime_error(message);
+}
+
+Config productionConfig() {
+  Config config;
+  config.vocabularySize = 1024;
+  config.tokens = kInputTokens;
+  config.dimension = 64;
+  config.feedForwardDimension = 128;
+  config.epsilon = 1e-5f;
+  config.numLayers = 19;
+  config.numHeads = 2;
+  config.attentionGate = AttentionGate::HEADWISE_G1_SIGMOID;
+  return config;
+}
+
+struct Stream {
+  std::uint32_t x = kStreamX0;
+  std::uint32_t next() {
+    x = kLcgMultiplier * x + kLcgIncrement;
+    return x >> 22;
+  }
+};
+
+struct Example {
+  std::vector<std::uint32_t> input;
+  std::vector<std::uint32_t> target;
+};
+
+std::vector<Example> makeBatch(Stream& stream, std::uint32_t exampleCount) {
+  std::vector<Example> examples;
+  for (std::uint32_t e = 0; e < exampleCount; ++e) {
+    std::vector<std::uint32_t> tokens(kTokensPerExample);
+    for (std::uint32_t i = 0; i < kTokensPerExample; ++i) tokens[i] = stream.next();
+    Example example;
+    example.input.assign(tokens.begin(), tokens.begin() + kInputTokens);
+    example.target.assign(tokens.begin() + 1, tokens.begin() + 1 + kTargetTokens);
+    examples.push_back(std::move(example));
+  }
+  return examples;
+}
+
+TinyTransformerParameters zerosLike(const TinyTransformerParameters& source) {
+  TinyTransformerParameters out = source;
+  for (const auto& info : phonelm::tiny_lm::parameterRegistry(out))
+    std::fill(const_cast<std::vector<float>*>(info.values)->begin(),
+              const_cast<std::vector<float>*>(info.values)->end(), 0.0f);
+  return out;
+}
+
+void addScaled(TinyTransformerParameters& destination,
+               const TinyTransformerParameters& source, float scale) {
+  const auto d = phonelm::tiny_lm::parameterRegistry(destination);
+  const auto s = phonelm::tiny_lm::parameterRegistry(source);
+  for (std::size_t i = 0; i < d.size(); ++i) {
+    auto& dest = *const_cast<std::vector<float>*>(d[i].values);
+    const auto& src = *s[i].values;
+    for (std::size_t j = 0; j < dest.size(); ++j) dest[j] += src[j] * scale;
+  }
+}
+
+TinyTransformerParameters batchGradient(const Config& config,
+                                        const std::vector<Example>& examples,
+                                        std::uint32_t step,
+                                        const TinyTransformerParameters& parameters,
+                                        float* lossOut) {
+  TinyTransformerParameters gradient = zerosLike(parameters);
+  double lossSum = 0.0;
+  for (std::uint32_t b = 0; b < kBatchSize; ++b) {
+    const Example& example = examples[std::size_t(step - 1) * kBatchSize + b];
+    const auto result = phonelm::tiny_lm::forwardBackwardGeneralized(
+        config, phonelm::tiny_lm::oneHot(example.input, config.vocabularySize),
+        phonelm::tiny_lm::oneHot(example.target, config.vocabularySize), parameters, 0.0f);
+    lossSum += result.loss;
+    addScaled(gradient, result.gradients, 1.0f / float(kBatchSize));
+  }
+  if (lossOut) *lossOut = float(lossSum / double(kBatchSize));
+  return gradient;
+}
+
+std::map<std::string, std::vector<float>> readTensors(const std::filesystem::path& dir) {
+  std::map<std::string, std::vector<float>> out;
+  if (!std::filesystem::exists(dir)) return out;
+  for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+    if (!entry.is_regular_file()) continue;
+    const std::string name = entry.path().filename().string();
+    if (name == "manifest.json" || entry.path().extension() != ".f32") continue;
+    std::ifstream in(entry.path(), std::ios::binary);
+    std::vector<char> raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    require(raw.size() % 4 == 0, "LOSS1C_TENSOR_SIZE");
+    std::vector<float> values(raw.size() / 4);
+    std::memcpy(values.data(), raw.data(), raw.size());
+    out[name] = std::move(values);
+  }
+  return out;
+}
+
+std::string readText(const std::filesystem::path& path) {
+  std::ifstream in(path);
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  return buffer.str();
+}
+
+int fails = 0;
+void check(bool condition, const std::string& name) {
+  std::cout << (condition ? "PASS " : "FAIL ") << name << "\n";
+  if (!condition) ++fails;
+}
+
+}  // namespace
+
+int main() {
+  try {
+    const Config config = productionConfig();
+    std::string error;
+    require(phonelm::tiny_lm::validateConfig(config, &error), "LOSS1C_CONFIG:" + error);
+    Stream stream;
+    std::vector<Example> examples;
+    for (std::uint32_t s = 0; s < kSteps; ++s) {
+      auto batch = makeBatch(stream, kBatchSize);
+      examples.insert(examples.end(), batch.begin(), batch.end());
+    }
+    std::filesystem::create_directories(kHostRoot);
+    {
+      std::error_code ec;
+      for (const auto& entry : std::filesystem::directory_iterator(kHostRoot, ec))
+        if (entry.path().filename().string().rfind("host-", 0) == 0) std::filesystem::remove_all(entry.path(), ec);
+    }
+
+    // 1. Path validation.
+    {
+      loss1c::Loss1cCapture c;
+      check(!c.initialize(kHostRoot, "host-x", "wrong-marker", false), "wrong_marker_rejected");
+      check(!c.initialize("build/private-data/other", "host-x", loss1c::kMarker, false), "wrong_host_root_rejected");
+      check(!c.initialize(kHostRoot, "../escape", loss1c::kMarker, false), "traversal_rejected");
+      check(!c.initialize(kHostRoot, "a/b", loss1c::kMarker, false), "slash_rejected");
+      // Android sandbox root must be absolute and end in loss1c / loss1c-capture.
+      check(!c.initialize("build/private-data/loss1c", "host-x", loss1c::kMarker, true), "android_relative_rejected");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/files/other", "host-x", loss1c::kMarker, true),
+            "android_other_dir_rejected");
+      check(!c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/files/loss1c/../loss1c", "host-x", loss1c::kMarker, true),
+            "android_traversal_rejected");
+      check(c.initialize("/data/user/0/com.yuubinnkyoku.phonelm/files/loss1c", "run-x", loss1c::kMarker, true),
+            "android_sandbox_root_accepted");
+    }
+
+    // 2. Capture path (CPU dispatch through the shared boundary) and honest schema.
+    const std::string name = "host-ok-1";
+    loss1c::Loss1cCapture capture;
+    require(capture.initialize(kHostRoot, name, loss1c::kMarker, false), "LOSS1C_INIT");
+    boundary::State state;
+    state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+    state.momentum = zerosLike(state.parameters);
+    state.adamM = zerosLike(state.parameters);
+    state.adamV = zerosLike(state.parameters);
+    std::vector<std::vector<float>> directPostW;
+    for (std::uint32_t step = 1; step <= kSteps; ++step) {
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, step, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = step;
+      std::vector<std::uint32_t> batchIds;
+      for (std::uint32_t b = 0; b < kBatchSize; ++b) batchIds.push_back((step - 1) * kBatchSize + b);
+      const auto outcome = boundary::runStep(
+          state, gradient, updateConfig, int(step), loss, "QNN_HTP+HVX_W8", batchIds,
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) { return boundary::dispatchCpu(s, g, c); },
+          &capture);
+      require(outcome.ok && outcome.published, "LOSS1C_RUNSTEP");
+      loss1c::QnnStatus qs;
+      qs.prepared = true;
+      qs.executed = true;
+      qs.appReadValidated = true;
+      qs.exampleCount = int(kBatchSize);
+      qs.exampleLossFinite.assign(kBatchSize, true);
+      qs.exampleGradientFinite.assign(kBatchSize, true);
+      qs.exampleOutputFinite.assign(kBatchSize, true);
+      qs.batchLossFinite = true;
+      qs.batchGradientFinite = true;
+      qs.updatedStateFinite = true;
+      qs.backend = "QNN_HTP+HVX_W8";
+      loss1c::HvxStatus hs;
+      hs.rpcStatus = 0;
+      hs.fallback = false;
+      hs.outputFinite = true;
+      hs.kernelStatus = 0;
+      hs.workerCount = 8;
+      hs.workerCountDim = 8;
+      hs.nsSteps = 5;
+      hs.workerIdentityOk = true;
+      hs.ok = true;
+      capture.setStepStatus(capture.steps().size() - 1, qs, hs);
+    }
+    require(capture.finalize("host-test"), "LOSS1C_FINALIZE");
+    const auto tensors = readTensors(std::filesystem::path(kHostRoot) / name);
+    check(tensors.size() == 60, "loss1c_tensor_count_60");
+    const std::string manifest = readText(std::filesystem::path(kHostRoot) / name / "manifest.json");
+    check(manifest.find("\"schema\": \"loss1c.headless_capture.v1\"") != std::string::npos, "schema_loss1c");
+    check(manifest.find("\"host_only\": false") != std::string::npos, "flag_host_only_false");
+    check(manifest.find("\"qnn_evidence\": true") != std::string::npos, "flag_qnn_evidence_true");
+    check(manifest.find("\"synthetic_only\": true") != std::string::npos, "flag_synthetic_only_true");
+    check(manifest.find("\"qnn\": {\"prepared\": true") != std::string::npos, "qnn_status_recorded");
+    check(manifest.find("\"hvx\": {\"rpc_status\": 0") != std::string::npos, "hvx_status_recorded");
+    check(manifest.find("\"worker_count\": 8") != std::string::npos, "hvx_worker_identity_recorded");
+    check(manifest.find("\"worker_identity_ok\": true") != std::string::npos, "hvx_worker_identity_ok");
+    check(manifest.find("\"backend\": \"QNN_HTP+HVX_W8\"") != std::string::npos, "actual_backend_recorded");
+    check(manifest.find("\"seed\": 1") != std::string::npos, "provenance_seed");
+    check(manifest.find("\"published\": true") != std::string::npos, "published_true");
+    check(manifest.find("\"capture_failed\": false") != std::string::npos, "capture_failed_false");
+
+    // 3. 60 tensors equal the loss-1a manifest (when present).
+    {
+      std::ifstream in("build/private-data/loss1a/manifest.json");
+      if (in) {
+        std::stringstream buffer;
+        buffer << in.rdbuf();
+        const std::string a = buffer.str();
+        // Compare the digest of step1.pre_w.wq against loss-1a's manifest.
+        std::ifstream in2(std::filesystem::path(kHostRoot) / name / "manifest.json");
+        std::stringstream buffer2;
+        buffer2 << in2.rdbuf();
+        const std::string b = buffer2.str();
+        int matched = 0;
+        for (std::size_t pos = 0; (pos = a.find("\"sha256\": \"", pos)) != std::string::npos; pos += 11) {
+          const std::string digest = a.substr(pos + 11, 64);
+          if (b.find(digest) != std::string::npos) ++matched;
+        }
+        check(matched == 60, "loss1c_60_digests_equal_loss1a");
+      } else {
+        std::cout << "SKIP loss1c_60_digests_equal_loss1a (loss1a manifest absent)\n";
+      }
+    }
+
+    // 4. Reused destination rejected.
+    {
+      loss1c::Loss1cCapture c;
+      check(!c.initialize(kHostRoot, name, loss1c::kMarker, false), "reuse_destination_rejected");
+    }
+
+    // 5. Capture-side validation failure keeps published true and does not
+    //    record post state.
+    {
+      const std::string badName = "host-capture-fail-1";
+      loss1c::Loss1cCapture c;
+      require(c.initialize(kHostRoot, badName, loss1c::kMarker, false), "LOSS1C_INIT_BAD");
+      boundary::State s2;
+      s2.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      s2.momentum = zerosLike(s2.parameters);
+      s2.adamM = zerosLike(s2.parameters);
+      s2.adamV = zerosLike(s2.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, s2.parameters, &loss);
+      boundary::StepInput input;
+      input.preW = &s2.parameters;
+      input.preMomentum = &s2.momentum;
+      input.gradient = &gradient;
+      input.step = 1;
+      input.loss = loss;
+      input.backend = "QNN_HTP+HVX_W8";
+      c.beforeUpdate(input);
+      boundary::StepOutcome outcome;
+      outcome.ok = true;
+      outcome.published = true;
+      TinyTransformerParameters badPost = s2.parameters;
+      badPost.layers[8].w2[badPost.layers[8].w2.size() - 1] = std::numeric_limits<float>::quiet_NaN();
+      c.afterUpdate(outcome, &badPost, &s2.momentum);
+      require(c.finalize("host-test"), "LOSS1C_FINALIZE_BAD");
+      const std::string m = readText(std::filesystem::path(kHostRoot) / badName / "manifest.json");
+      check(m.find("\"capture_failed\": true") != std::string::npos, "capture_failed_true");
+      check(m.find("\"published\": true") != std::string::npos, "capture_failed_keeps_published_true");
+      check(m.find("\"post_state_recorded\": false") != std::string::npos, "capture_failed_no_post_state");
+    }
+
+    std::cout << "loss1c_capture_host_test=" << (fails == 0 ? "PASS" : "FAIL") << " fails=" << fails << "\n";
+    return fails == 0 ? 0 : 1;
+  } catch (const std::exception& e) {
+    std::cerr << "loss1c_capture_host_test=FAIL error=" << e.what() << "\n";
+    return 1;
+  }
+}

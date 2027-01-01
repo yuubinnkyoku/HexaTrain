@@ -328,6 +328,10 @@ Result update(const qnn::TinyTransformerParameters& parameters,
                        std::to_string(rpc.metadata_[11]));
   result.timings.rpcUs = elapsedUs(phase);
   result.timings.kernelUs = rpc.metadata_[3];
+  result.kernelStatus = rpc.metadata_[4];
+  result.workerCount = rpc.metadata_[10];
+  result.workerCountDim = rpc.metadata_[11];
+  result.nsSteps = rpc.metadata_[7];
   if (result.rpcStatus || rpc.metadata_[0] != 0x48565831 ||
       rpc.metadata_[4] || rpc.metadata_[6] != 1 || rpc.metadata_[7] != 5 ||
       rpc.metadata_[10] != 8 || rpc.metadata_[11] != 8) {

@@ -22,6 +22,10 @@ object NativeBridge {
 
     external fun nativeRunHtpMuonNsStageProbe(): String
 
+    // loss-1c: dedicated headless debug/instrumentation-only fixed synthetic
+    // QNN HTP backward -> HVX 8-worker Original Muon + Aux Adam capture.
+    external fun nativeRunLoss1cHeadlessCapture(outputRoot: String, outputName: String): String
+
     external fun nativeRunBenchmark(
         backend: Int,
         batchSize: Int,

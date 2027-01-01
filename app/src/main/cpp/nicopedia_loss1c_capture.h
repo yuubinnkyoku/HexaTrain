@@ -1,0 +1,435 @@
+// SPDX-License-Identifier: Apache-2.0
+// loss-1c: dedicated headless Android debug/instrumentation-only fixed
+// synthetic QNN HTP backward -> production HVX 8-worker Original Muon + Aux
+// Adam capture.
+//
+// This is NOT ordinary training and has NO hook in the normal training path:
+// only the dedicated headless driver constructs a Loss1cCapture instance and
+// passes it explicitly to phonelm::nicopedia_muon_boundary::runStep.
+//
+// Honest schema: "loss1c.headless_capture.v1" with host_only=false and
+// qnn_evidence=true.  It records, for zero-based layer 9, the six SSOT Muon
+// matrices (pre_w, pre_momentum, gradient, post_w, post_momentum) for the two
+// fixed synthetic steps, plus the QNN status / per-example finite checks /
+// loss / gradient / updated-state finite checks / HVX rpc, fallback and
+// worker-identity metadata / actual backend / hashes / provenance.  Bad
+// capture data is never published: a capture-side failure is recorded as
+// capture_failed without falsifying the step's publication status.
+#pragma once
+
+#include "nicopedia_muon_boundary.h"
+#include "nicopedia_muon_capture_adapter.h"
+#include "nicopedia_muon_optimizer.h"
+#include "qnn/qnn_runtime.h"
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace phonelm::loss1c {
+
+inline constexpr const char* kSchema = "loss1c.headless_capture.v1";
+inline constexpr const char* kMarker = "loss1c-headless-synthetic-x0-20270102";
+inline constexpr const char* kHostFixedRoot = "build/private-data/loss1c";
+inline constexpr std::uint32_t kCaptureLayer = 9;
+
+// QNN HTP status for one training step (prepare once, execute per example).
+struct QnnStatus {
+  bool prepared = false;
+  bool executed = false;
+  bool appReadValidated = false;
+  bool inputFinite = true;
+  bool targetFinite = true;
+  bool parametersFinite = true;
+  int exampleCount = 0;
+  std::vector<bool> exampleLossFinite;
+  std::vector<bool> exampleGradientFinite;
+  std::vector<bool> exampleOutputFinite;
+  bool batchLossFinite = true;
+  bool batchGradientFinite = true;
+  bool updatedStateFinite = true;
+  std::string backend;
+};
+
+// HVX 8-worker optimizer status for one step.
+struct HvxStatus {
+  int rpcStatus = 0;
+  bool fallback = false;
+  bool outputFinite = true;
+  int kernelStatus = 0;
+  int workerCount = 0;
+  int workerCountDim = 0;
+  int nsSteps = 0;
+  bool workerIdentityOk = false;
+  bool ok = false;
+};
+
+struct Loss1cStep {
+  int step = 0;
+  std::vector<std::uint32_t> batchIds;
+  float loss = 0.0f;
+  float muonLearningRate = 0.0f;
+  float auxiliaryAdamLearningRate = 0.0f;
+  float momentum = 0.95f;
+  bool nesterov = true;
+  std::uint32_t nsSteps = 5;
+  std::uint64_t optimizerStep = 1;
+  std::string backend;
+  // Boundary / publication status (truthful).
+  bool ok = false;
+  bool published = false;
+  bool failed = false;
+  bool captureFailed = false;
+  int rpcStatus = 0;
+  bool fallback = false;
+  bool outputFinite = true;
+  bool updateError = false;
+  bool healthOk = true;
+  bool candidateValid = true;
+  QnnStatus qnn;
+  HvxStatus hvx;
+  struct Matrix {
+    std::string suffix;
+    std::vector<std::uint32_t> shape;
+    std::uint32_t fanOut = 0;
+    std::uint32_t fanIn = 0;
+    std::vector<float> preW, preMomentum, gradient, postW, postMomentum;
+    bool hasPost = false;
+  };
+  std::vector<Matrix> matrices;
+  std::vector<phonelm::nicopedia_muon_capture::TensorRecord> records;
+};
+
+class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
+ public:
+  // `allowAbsoluteSandboxRoot`: false for host (root must equal the fixed
+  // relative root); true for the Android headless entry, where the root is an
+  // explicit absolute path under the app's private sandbox (no traversal, no
+  // symlink component, fresh destination).  In both cases the output name is
+  // a single fresh component and the destination must not exist.
+  bool initialize(const std::string& root, const std::string& outputName,
+                  const std::string& marker, bool allowAbsoluteSandboxRoot) {
+    if (marker != kMarker) return false;
+    if (outputName.empty() || outputName.find("..") != std::string::npos ||
+        outputName.find('/') != std::string::npos || outputName.find('\\') != std::string::npos ||
+        outputName == ".") return false;
+    const std::filesystem::path rootPath = std::filesystem::path(root).lexically_normal();
+    // Android sandbox roots are POSIX absolute ("/data/.../loss1c"); on a
+    // Windows host the same POSIX form has a root directory but no drive
+    // name, so treat either as an absolute root.
+    const bool absolute = rootPath.is_absolute() || rootPath.has_root_directory();
+    if (allowAbsoluteSandboxRoot) {
+      // Explicit safe path only: absolute, no traversal, no symlink component,
+      // and a dedicated "loss1c" path component to avoid arbitrary locations.
+      if (!absolute) return false;
+      if (rootPath.filename() != "loss1c" && rootPath.filename() != "loss1c-capture") return false;
+      if (root.find("..") != std::string::npos) return false;
+      if (hasSymlinkComponent(rootPath)) return false;
+    } else {
+      if (absolute) return false;
+      if (rootPath != std::filesystem::path(kHostFixedRoot)) return false;
+      if (hasSymlinkComponent(rootPath)) return false;
+    }
+    const std::filesystem::path dest = rootPath / outputName;
+    if (hasSymlinkComponent(dest)) return false;
+    std::error_code ec;
+    if (std::filesystem::exists(dest, ec)) return false;
+    root_ = rootPath;
+    dest_ = dest;
+    outputName_ = outputName;
+    ready_ = true;
+    steps_.clear();
+    pending_.reset();
+    return true;
+  }
+
+  bool ready() const { return ready_; }
+  const std::filesystem::path& destination() const { return dest_; }
+  const std::vector<Loss1cStep>& steps() const { return steps_; }
+
+  void beforeUpdate(const phonelm::nicopedia_muon_boundary::StepInput& input) override {
+    if (!ready_) return;
+    pending_.reset();
+    if (input.preW == nullptr || input.preMomentum == nullptr || input.gradient == nullptr) return;
+    const auto pre = phonelm::nicopedia_muon_capture::layerNineMuon(*input.preW);
+    const auto pm = phonelm::nicopedia_muon_capture::layerNineMuon(*input.preMomentum);
+    const auto g = phonelm::nicopedia_muon_capture::layerNineMuon(*input.gradient);
+    if (!phonelm::nicopedia_muon_capture::validLayerNine(pre) ||
+        !phonelm::nicopedia_muon_capture::validLayerNine(pm) ||
+        !phonelm::nicopedia_muon_capture::validLayerNine(g)) return;
+    auto pending = std::make_shared<Loss1cStep>();
+    pending->step = input.step;
+    pending->batchIds = input.batchIds;
+    pending->loss = input.loss;
+    pending->muonLearningRate = input.config.muonLearningRate;
+    pending->auxiliaryAdamLearningRate = input.config.auxiliaryAdamLearningRate;
+    pending->momentum = input.config.momentum;
+    pending->nesterov = input.config.nesterov;
+    pending->nsSteps = input.config.nsSteps;
+    pending->optimizerStep = input.config.optimizerStep;
+    pending->backend = input.backend ? input.backend : "";
+    for (std::size_t i = 0; i < pre.size(); ++i) {
+      Loss1cStep::Matrix m;
+      m.suffix = pre[i].suffix;
+      m.shape = pre[i].shape;
+      m.fanOut = pre[i].fanOut;
+      m.fanIn = pre[i].fanIn;
+      m.preW = *pre[i].values;
+      m.preMomentum = *pm[i].values;
+      m.gradient = *g[i].values;
+      pending->matrices.push_back(std::move(m));
+    }
+    pending_ = std::move(pending);
+  }
+
+  void afterUpdate(const phonelm::nicopedia_muon_boundary::StepOutcome& outcome,
+                   const phonelm::qnn::TinyTransformerParameters* postW,
+                   const phonelm::qnn::TinyTransformerParameters* postMomentum) override {
+    if (!ready_) return;
+    if (!pending_) return;
+    Loss1cStep s = std::move(*pending_);
+    pending_.reset();
+    s.rpcStatus = outcome.rpcStatus;
+    s.fallback = outcome.fallback;
+    s.outputFinite = outcome.outputFinite;
+    s.updateError = outcome.updateError;
+    s.healthOk = outcome.healthOk;
+    s.candidateValid = outcome.candidateValid;
+    s.ok = outcome.ok;
+    s.published = outcome.published;
+    s.failed = !outcome.ok || !outcome.published;
+    if (!s.failed && postW != nullptr && postMomentum != nullptr) {
+      const auto post = phonelm::nicopedia_muon_capture::layerNineMuon(*postW);
+      const auto postM = phonelm::nicopedia_muon_capture::layerNineMuon(*postMomentum);
+      bool valid = phonelm::nicopedia_muon_capture::validLayerNine(post) &&
+                   phonelm::nicopedia_muon_capture::validLayerNine(postM);
+      if (valid) {
+        for (std::size_t i = 0; i < post.size(); ++i) {
+          if (post[i].suffix != s.matrices[i].suffix ||
+              post[i].shape != s.matrices[i].shape ||
+              post[i].fanOut != s.matrices[i].fanOut ||
+              post[i].fanIn != s.matrices[i].fanIn ||
+              post[i].values->size() != s.matrices[i].preW.size()) {
+            valid = false;
+            break;
+          }
+        }
+      }
+      if (valid) {
+        for (std::size_t i = 0; i < post.size(); ++i) {
+          s.matrices[i].postW = *post[i].values;
+          s.matrices[i].postMomentum = *postM[i].values;
+          s.matrices[i].hasPost = true;
+        }
+      } else {
+        s.captureFailed = true;  // never falsify publication status
+      }
+    } else if (!s.failed) {
+      s.captureFailed = true;
+    }
+    steps_.push_back(std::move(s));
+  }
+
+  // Attach the QNN/HVX status recorded by the headless driver for a step
+  // (before finalize).  Index is zero-based into steps().
+  void setStepStatus(std::size_t index, const QnnStatus& qnn, const HvxStatus& hvx) {
+    if (index < steps_.size()) {
+      steps_[index].qnn = qnn;
+      steps_[index].hvx = hvx;
+    }
+  }
+
+  // Write tensors + honest manifest (schema loss1c.headless_capture.v1) to the
+  // fresh destination.  Safe staging: pre-existing staging is refused, the
+  // staging dir is reserved exclusively, only owned files are cleaned.
+  bool finalize(const std::string& provenanceNote = "") {
+    if (!ready_ || steps_.empty()) return false;
+    std::error_code ec;
+    if (std::filesystem::exists(dest_, ec) || isSymlinkOrReparse(dest_)) return false;
+    if (hasSymlinkComponent(dest_)) return false;
+    const std::filesystem::path staging = dest_.parent_path() / (outputName_ + ".tmp");
+    if (isSymlinkOrReparse(staging) || std::filesystem::exists(staging, ec)) return false;
+    if (!std::filesystem::create_directory(staging, ec) || ec) return false;
+    std::vector<std::filesystem::path> owned;
+    bool ok = true;
+    try {
+      for (auto& s : steps_) {
+        s.records.clear();
+        for (auto& m : s.matrices) {
+          const std::array<std::pair<const char*, const std::vector<float>*>, 5> roles = {{
+              {"pre_w", &m.preW}, {"pre_momentum", &m.preMomentum},
+              {"gradient", &m.gradient}, {"post_w", &m.postW},
+              {"post_momentum", &m.postMomentum}}};
+          for (std::size_t r = 0; r < roles.size(); ++r) {
+            const std::string role = roles[r].first;
+            if ((role == "post_w" || role == "post_momentum") && !m.hasPost) continue;
+            const std::string base = "step" + std::to_string(s.step) + "." + role + "." + m.suffix;
+            const std::string file = base + ".f32";
+            const std::filesystem::path target = staging / file;
+            if (std::filesystem::exists(target, ec) || isSymlinkOrReparse(target)) { ok = false; break; }
+            phonelm::nicopedia_muon_capture::TensorRecord rec;
+            rec.name = base;
+            rec.file = file;
+            rec.role = role;
+            rec.suffix = m.suffix;
+            rec.layer = std::uint32_t(kCaptureLayer);
+            rec.shape = m.shape;
+            rec.fanOut = m.fanOut;
+            rec.fanIn = m.fanIn;
+            rec.offset = 0;
+            rec.bytes = roles[r].second->size() * sizeof(float);
+            rec.sha256 = phonelm::nicopedia_muon_capture::writeFloat32Le(target, *roles[r].second);
+            owned.push_back(target);
+            s.records.push_back(std::move(rec));
+          }
+          if (!ok) break;
+        }
+        if (!ok) break;
+      }
+      if (ok) {
+        const std::filesystem::path manifest = staging / "manifest.json";
+        if (std::filesystem::exists(manifest, ec) || isSymlinkOrReparse(manifest)) ok = false;
+        else {
+          writeManifest(staging, provenanceNote);
+          owned.push_back(manifest);
+        }
+      }
+    } catch (...) {
+      ok = false;
+    }
+    if (!ok) {
+      cleanOwned(staging, owned);
+      return false;
+    }
+    std::filesystem::rename(staging, dest_, ec);
+    if (ec) {
+      cleanOwned(staging, owned);
+      return false;
+    }
+    ready_ = false;
+    return true;
+  }
+
+ private:
+  static bool isSymlinkOrReparse(const std::filesystem::path& path) {
+#if defined(_WIN32)
+    const DWORD attributes = ::GetFileAttributesW(path.c_str());
+    if (attributes != INVALID_FILE_ATTRIBUTES &&
+        (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) return true;
+#endif
+    std::error_code ec;
+    return std::filesystem::is_symlink(std::filesystem::symlink_status(path, ec)) && !ec;
+  }
+  static bool hasSymlinkComponent(const std::filesystem::path& path) {
+    std::filesystem::path current;
+    for (const auto& part : path) {
+      current /= part;
+      if (isSymlinkOrReparse(current)) return true;
+    }
+    return false;
+  }
+  static void cleanOwned(const std::filesystem::path& staging,
+                         const std::vector<std::filesystem::path>& owned) {
+    std::error_code ec;
+    for (const auto& path : owned) {
+      if (isSymlinkOrReparse(path)) continue;
+      std::filesystem::remove(path, ec);
+    }
+    std::filesystem::remove(staging, ec);
+  }
+
+  void writeManifest(const std::filesystem::path& dir, const std::string& provenanceNote) const {
+    std::ofstream out(dir / "manifest.json", std::ios::trunc);
+    if (!out) throw std::runtime_error("LOSS1C_MANIFEST_OPEN");
+    out << "{\n";
+    out << "  \"schema\": \"" << kSchema << "\",\n";
+    out << "  \"flags\": {\"host_only\": false, \"qnn_evidence\": true, \"qnn_comparison\": true, \"numerical_terminal\": false, \"synthetic_only\": true, \"capture_adapter\": true, \"python_replay\": true},\n";
+    out << "  \"capture_adapter\": {\"instance_only\": true, \"production_hook\": false, \"synthetic_marker\": \"" << kMarker << "\", \"layer_zero_based\": " << kCaptureLayer << "},\n";
+    out << "  \"provenance\": {\"model\": \"headwise_g1_sigmoid\", \"seed\": 1, \"initializer\": \"tiny_lm::initialParameters\", \"stream\": \"LCG x0=20270102 x=(1664525x+1013904223) mod 2^32 token=x>>22\", \"batches\": 2, \"batch_size\": 8, \"tokens\": 32, \"effective_lr\": {\"muon\": 0.005, \"aux_adam\": 0.0022}, \"momentum\": 0.95, \"nesterov\": true, \"ns_steps\": 5, \"note\": \"" << provenanceNote << "\"},\n";
+    out << "  \"steps\": [\n";
+    for (std::size_t si = 0; si < steps_.size(); ++si) {
+      const auto& s = steps_[si];
+      out << "    {\"step\": " << s.step << ", \"batch_ids\": [";
+      for (std::size_t i = 0; i < s.batchIds.size(); ++i) out << (i ? ", " : "") << s.batchIds[i];
+      out << "], \"loss\": " << std::setprecision(10) << s.loss
+          << ", \"effective_lr\": {\"muon\": " << s.muonLearningRate
+          << ", \"aux_adam\": " << s.auxiliaryAdamLearningRate
+          << ", \"momentum\": " << s.momentum << ", \"nesterov\": " << (s.nesterov ? "true" : "false")
+          << ", \"ns_steps\": " << s.nsSteps << ", \"optimizer_step\": " << s.optimizerStep
+          << ", \"backend\": \"" << s.backend << "\"}"
+          << ", \"status\": {\"ok\": " << (s.ok ? "true" : "false")
+          << ", \"published\": " << (s.published ? "true" : "false")
+          << ", \"failed\": " << (s.failed ? "true" : "false")
+          << ", \"capture_failed\": " << (s.captureFailed ? "true" : "false")
+          << ", \"rpc_status\": " << s.rpcStatus
+          << ", \"fallback\": " << (s.fallback ? "true" : "false")
+          << ", \"output_finite\": " << (s.outputFinite ? "true" : "false")
+          << ", \"update_error\": " << (s.updateError ? "true" : "false")
+          << ", \"health_ok\": " << (s.healthOk ? "true" : "false")
+          << ", \"candidate_valid\": " << (s.candidateValid ? "true" : "false")
+          << ", \"post_state_recorded\": " << ((s.failed || s.captureFailed) ? "false" : "true") << "}"
+          << ", \"qnn\": {\"prepared\": " << (s.qnn.prepared ? "true" : "false")
+          << ", \"executed\": " << (s.qnn.executed ? "true" : "false")
+          << ", \"app_read_validated\": " << (s.qnn.appReadValidated ? "true" : "false")
+          << ", \"input_finite\": " << (s.qnn.inputFinite ? "true" : "false")
+          << ", \"target_finite\": " << (s.qnn.targetFinite ? "true" : "false")
+          << ", \"parameters_finite\": " << (s.qnn.parametersFinite ? "true" : "false")
+          << ", \"example_count\": " << s.qnn.exampleCount
+          << ", \"example_loss_finite\": [";
+      for (std::size_t i = 0; i < s.qnn.exampleLossFinite.size(); ++i) out << (i ? ", " : "") << (s.qnn.exampleLossFinite[i] ? "true" : "false");
+      out << "], \"example_gradient_finite\": [";
+      for (std::size_t i = 0; i < s.qnn.exampleGradientFinite.size(); ++i) out << (i ? ", " : "") << (s.qnn.exampleGradientFinite[i] ? "true" : "false");
+      out << "], \"example_output_finite\": [";
+      for (std::size_t i = 0; i < s.qnn.exampleOutputFinite.size(); ++i) out << (i ? ", " : "") << (s.qnn.exampleOutputFinite[i] ? "true" : "false");
+      out << "], \"batch_loss_finite\": " << (s.qnn.batchLossFinite ? "true" : "false")
+          << ", \"batch_gradient_finite\": " << (s.qnn.batchGradientFinite ? "true" : "false")
+          << ", \"updated_state_finite\": " << (s.qnn.updatedStateFinite ? "true" : "false")
+          << ", \"backend\": \"" << s.qnn.backend << "\"}"
+          << ", \"hvx\": {\"rpc_status\": " << s.hvx.rpcStatus
+          << ", \"fallback\": " << (s.hvx.fallback ? "true" : "false")
+          << ", \"output_finite\": " << (s.hvx.outputFinite ? "true" : "false")
+          << ", \"kernel_status\": " << s.hvx.kernelStatus
+          << ", \"worker_count\": " << s.hvx.workerCount
+          << ", \"worker_count_dim\": " << s.hvx.workerCountDim
+          << ", \"ns_steps\": " << s.hvx.nsSteps
+          << ", \"worker_identity_ok\": " << (s.hvx.workerIdentityOk ? "true" : "false")
+          << ", \"ok\": " << (s.hvx.ok ? "true" : "false") << "}"
+          << ", \"tensors\": [\n";
+      for (std::size_t ti = 0; ti < s.records.size(); ++ti) {
+        const auto& r = s.records[ti];
+        if (ti) out << ",\n";
+        out << "      {\"name\": \"" << r.name << "\", \"file\": \"" << r.file
+            << "\", \"role\": \"" << r.role << "\", \"suffix\": \"" << r.suffix
+            << "\", \"layer\": " << r.layer << ", \"shape\": [";
+        for (std::size_t i = 0; i < r.shape.size(); ++i) out << (i ? ", " : "") << r.shape[i];
+        out << "], \"fan_out\": " << r.fanOut << ", \"fan_in\": " << r.fanIn
+            << ", \"elements\": " << (r.bytes / 4) << ", \"offset\": " << r.offset
+            << ", \"bytes\": " << r.bytes << ", \"sha256\": \"" << r.sha256 << "\"}";
+      }
+      out << "\n    ]}" << (si + 1 < steps_.size() ? "," : "") << "\n";
+    }
+    out << "  ]\n}\n";
+    out.flush();
+    const bool wrote = out.good();
+    out.close();
+    if (!wrote || out.fail()) throw std::runtime_error("LOSS1C_MANIFEST_WRITE");
+  }
+
+  bool ready_ = false;
+  std::filesystem::path root_;
+  std::filesystem::path dest_;
+  std::string outputName_;
+  std::shared_ptr<Loss1cStep> pending_;
+  std::vector<Loss1cStep> steps_;
+};
+
+}  // namespace phonelm::loss1c

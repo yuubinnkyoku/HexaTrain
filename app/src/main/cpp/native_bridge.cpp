@@ -2,6 +2,7 @@
 #include "training_engine.h"
 #include "qnn/qnn_transformer.h"
 #include "nicopedia_hvx_muon.h"
+#include "qnn/nicopedia_loss1c_headless.h"
 
 #include <android/log.h>
 #include <jni.h>
@@ -1250,6 +1251,53 @@ Java_com_yuubinnkyoku_phonelm_NativeBridge_nativeClearStop(
     if (!gRunning.load(std::memory_order_acquire) && !gNativeCallEntered) {
         gPendingStop = false;
         gStopRequested.store(false, std::memory_order_release);
+    }
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_yuubinnkyoku_phonelm_NativeBridge_nativeRunLoss1cHeadlessCapture(
+    JNIEnv* env, jobject /* receiver */, jstring outputRoot, jstring outputName) {
+    bool expected = false;
+    if (!gRunning.compare_exchange_strong(expected, true,
+                                           std::memory_order_acq_rel))
+        return toJavaString(env, failedReport("a benchmark is already running"));
+    RunningGuard guard;
+    beginNativeCall();
+    try {
+        if (outputRoot == nullptr || outputName == nullptr)
+            return toJavaString(env, "LOSS1C_HEADLESS_CAPTURE\nstatus=FAILED\n"
+                                     "failure_classification=OUTPUT_PATH\n"
+                                     "error=LOSS1C_OUTPUT_PATH_REJECTED\n");
+        std::string root;
+        std::string name;
+        {
+            const char* chars = env->GetStringUTFChars(outputRoot, nullptr);
+            if (chars == nullptr)
+                return toJavaString(env, failedReport("output root is null"));
+            root = chars;
+            env->ReleaseStringUTFChars(outputRoot, chars);
+        }
+        {
+            const char* chars = env->GetStringUTFChars(outputName, nullptr);
+            if (chars == nullptr)
+                return toJavaString(env, failedReport("output name is null"));
+            name = chars;
+            env->ReleaseStringUTFChars(outputName, chars);
+        }
+        const auto report = phonelm::loss1c::runHeadlessCapture(root, name);
+        logcat(report);
+        return toJavaString(env, report);
+    } catch (const std::exception& exception) {
+        const auto report = std::string("LOSS1C_HEADLESS_CAPTURE\nstatus=FAILED\n"
+                                        "failure_classification=JNI_EXCEPTION\nerror=") +
+                            exception.what() + "\n";
+        logcat(report);
+        return toJavaString(env, report);
+    } catch (...) {
+        const auto report = std::string("LOSS1C_HEADLESS_CAPTURE\nstatus=FAILED\n"
+                                        "failure_classification=JNI_EXCEPTION\nerror=unknown\n");
+        logcat(report);
+        return toJavaString(env, report);
     }
 }
 
