@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-// loss-1b offline host test for the opt-in debug-only capture adapter.
+// loss-1b offline host test for the per-run synthetic capture adapter and the
+// reusable shared optimizer boundary helper.
 //
-// Defines NICOPEDIA_MUON_CAPTURE_HOOK=1 for this translation unit only (the
-// production build leaves it at 0, so the hooks are compiled out there).
-// Exercises the adapter around the same deterministic synthetic batch and the
-// production mixed Original Muon + Aux Adam update used by loss-1a, checks the
-// 60 captured tensors equal the loss-1a direct capture bitwise, and injects
-// failed RPC / nonfinite / fallback / error statuses to verify that no
-// post-state is published on failure.
-#define NICOPEDIA_MUON_CAPTURE_HOOK 1
+// There is no global singleton and no production hook: the test constructs an
+// explicit SyntheticCaptureAdapter per run and passes it to
+// nicopedia_muon_boundary::runStep together with a CPU dispatch (or an
+// HVX-like injected result for failure injection).  It reproduces the same 60
+// tensors as loss-1a, and checks unarmed normal execution, failure injection
+// (RPC / fallback / nonfinite / health / update error), all-or-nothing post
+// validation, destination reuse / traversal / symlink rejection, output
+// errors, and "no pending after a failed step".
+#include "nicopedia_muon_boundary.h"
 #include "nicopedia_muon_capture_adapter.h"
 #include "nicopedia_muon_optimizer.h"
 #include "tiny_language_model_cpu.h"
@@ -18,17 +20,27 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace {
 
 using phonelm::tiny_lm::AttentionGate;
 using phonelm::tiny_lm::Config;
 using phonelm::qnn::TinyTransformerParameters;
+namespace boundary = phonelm::nicopedia_muon_boundary;
 namespace capture = phonelm::nicopedia_muon_capture;
 
 constexpr std::uint32_t kSeed = 1;
@@ -45,6 +57,7 @@ constexpr float kAuxAdamLr = 0.0022f;
 constexpr float kMomentum = 0.95f;
 constexpr bool kNesterov = true;
 constexpr std::uint32_t kNsSteps = 5;
+const std::string kRoot = "build/private-data/loss1b";
 
 void require(bool condition, const std::string& message) {
   if (!condition) throw std::runtime_error(message);
@@ -112,39 +125,46 @@ void addScaled(TinyTransformerParameters& destination,
   }
 }
 
-struct Captured {
-  std::vector<std::string> suffixes;
-  std::vector<std::vector<float>> preW, preMomentum, gradient, postW, postMomentum;
-};
+TinyTransformerParameters batchGradient(const Config& config,
+                                        const std::vector<Example>& examples,
+                                        std::uint32_t step,
+                                        const TinyTransformerParameters& parameters,
+                                        float* lossOut) {
+  TinyTransformerParameters gradient = zerosLike(parameters);
+  double lossSum = 0.0;
+  for (std::uint32_t b = 0; b < kBatchSize; ++b) {
+    const Example& example = examples[std::size_t(step - 1) * kBatchSize + b];
+    const auto result = phonelm::tiny_lm::forwardBackwardGeneralized(
+        config, phonelm::tiny_lm::oneHot(example.input, config.vocabularySize),
+        phonelm::tiny_lm::oneHot(example.target, config.vocabularySize), parameters, 0.0f);
+    lossSum += result.loss;
+    addScaled(gradient, result.gradients, 1.0f / float(kBatchSize));
+  }
+  if (lossOut) *lossOut = float(lossSum / double(kBatchSize));
+  return gradient;
+}
 
 std::vector<capture::LayerMatrix> layerNine(const TinyTransformerParameters& p) {
   return capture::layerNineMuon(p);
 }
 
-std::string hashFloat(const std::vector<float>& values) {
-  std::vector<std::uint8_t> bytes(values.size() * sizeof(float));
-  std::memcpy(bytes.data(), values.data(), bytes.size());
-  return capture::sha256Hex(bytes);
-}
+// Direct (loss-1a style) capture for the 60-tensor equivalence check.
+struct DirectStep {
+  std::vector<std::string> suffixes;
+  std::vector<std::vector<float>> preW, preMomentum, gradient, postW, postMomentum;
+};
 
-// Direct (loss-1a style) capture for the equivalence check.
-std::vector<Captured> directCapture(const Config& config,
-                                    const std::vector<Example>& examples) {
+std::vector<DirectStep> directCapture(const Config& config,
+                                      const std::vector<Example>& examples) {
   TinyTransformerParameters parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
   TinyTransformerParameters momentum = zerosLike(parameters);
   TinyTransformerParameters adamM = zerosLike(parameters);
   TinyTransformerParameters adamV = zerosLike(parameters);
-  std::vector<Captured> out;
+  std::vector<DirectStep> out;
   for (std::uint32_t step = 1; step <= kSteps; ++step) {
-    TinyTransformerParameters gradient = zerosLike(parameters);
-    for (std::uint32_t b = 0; b < kBatchSize; ++b) {
-      const Example& example = examples[std::size_t(step - 1) * kBatchSize + b];
-      const auto result = phonelm::tiny_lm::forwardBackwardGeneralized(
-          config, phonelm::tiny_lm::oneHot(example.input, config.vocabularySize),
-          phonelm::tiny_lm::oneHot(example.target, config.vocabularySize), parameters, 0.0f);
-      addScaled(gradient, result.gradients, 1.0f / float(kBatchSize));
-    }
-    Captured c;
+    float loss = 0.0f;
+    TinyTransformerParameters gradient = batchGradient(config, examples, step, parameters, &loss);
+    DirectStep c;
     const auto pre = layerNine(parameters);
     const auto pm = layerNine(momentum);
     const auto g = layerNine(gradient);
@@ -178,70 +198,20 @@ std::vector<Captured> directCapture(const Config& config,
   return out;
 }
 
-// Run the adapter-driven path (same as the production boundary order).
-void runAdapter(const Config& config, const std::vector<Example>& examples,
-                const std::string& dir) {
-  auto& adapter = capture::Adapter::instance();
-  adapter.disarm();
-  require(adapter.armForSyntheticTest(dir, capture::kSyntheticMarker),
-          "LOSS1B_ARM_FAILED");
-  TinyTransformerParameters parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
-  TinyTransformerParameters momentum = zerosLike(parameters);
-  TinyTransformerParameters adamM = zerosLike(parameters);
-  TinyTransformerParameters adamV = zerosLike(parameters);
-  for (std::uint32_t step = 1; step <= kSteps; ++step) {
-    TinyTransformerParameters gradient = zerosLike(parameters);
-    double lossSum = 0.0;
-    for (std::uint32_t b = 0; b < kBatchSize; ++b) {
-      const Example& example = examples[std::size_t(step - 1) * kBatchSize + b];
-      const auto result = phonelm::tiny_lm::forwardBackwardGeneralized(
-          config, phonelm::tiny_lm::oneHot(example.input, config.vocabularySize),
-          phonelm::tiny_lm::oneHot(example.target, config.vocabularySize), parameters, 0.0f);
-      lossSum += result.loss;
-      addScaled(gradient, result.gradients, 1.0f / float(kBatchSize));
-    }
-    const float loss = float(lossSum / double(kBatchSize));
-    capture::StepInfo info;
-    info.step = int(step);
-    for (std::uint32_t b = 0; b < kBatchSize; ++b) info.batchIds.push_back((step - 1) * kBatchSize + b);
-    info.loss = loss;
-    info.muonLearningRate = kMuonLr;
-    info.auxiliaryAdamLearningRate = kAuxAdamLr;
-    info.momentum = kMomentum;
-    info.nesterov = kNesterov;
-    info.nsSteps = kNsSteps;
-    info.optimizerStep = step;
-    info.backend = "CPU";
-    adapter.beforeUpdate(parameters, momentum, gradient, info);
-    phonelm::nicopedia_muon::Config updateConfig;
-    updateConfig.muonLearningRate = kMuonLr;
-    updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
-    updateConfig.momentum = kMomentum;
-    updateConfig.nesterov = kNesterov;
-    updateConfig.nsSteps = kNsSteps;
-    updateConfig.optimizerStep = step;
-    auto update = phonelm::nicopedia_muon::update(parameters, gradient, momentum, adamM, adamV, updateConfig);
-    require(update.error.empty(), "LOSS1B_UPDATE:" + update.error);
-    capture::UpdateStatus status;
-    status.rpcStatus = 0;
-    status.fallback = false;
-    status.outputFinite = true;
-    status.updateError = false;
-    status.healthOk = update.health.gradientFinite && update.health.momentumFinite &&
-        update.health.normalizedFinite && update.health.nsOutputFinite &&
-        update.health.updateFinite && update.health.parametersFinite;
-    status.published = true;
-    adapter.afterUpdate(update.parameters, update.muonMomentum, status);
-    parameters = std::move(update.parameters);
-    momentum = std::move(update.muonMomentum);
-    adamM = std::move(update.auxiliaryAdamM);
-    adamV = std::move(update.auxiliaryAdamV);
-  }
-  adapter.finalize();
+std::vector<float> expectedTensor(const std::vector<DirectStep>& direct, std::size_t step,
+                                  const std::string& role, std::size_t idx) {
+  const auto& c = direct[step];
+  if (role == "pre_w") return c.preW[idx];
+  if (role == "pre_momentum") return c.preMomentum[idx];
+  if (role == "gradient") return c.gradient[idx];
+  if (role == "post_w") return c.postW[idx];
+  if (role == "post_momentum") return c.postMomentum[idx];
+  throw std::runtime_error("LOSS1B_ROLE");
 }
 
-std::map<std::string, std::vector<float>> readAdapterTensors(const std::string& dir) {
+std::map<std::string, std::vector<float>> readTensors(const std::filesystem::path& dir) {
   std::map<std::string, std::vector<float>> out;
+  if (!std::filesystem::exists(dir)) return out;
   for (const auto& entry : std::filesystem::directory_iterator(dir)) {
     if (!entry.is_regular_file()) continue;
     const std::string name = entry.path().filename().string();
@@ -256,15 +226,46 @@ std::map<std::string, std::vector<float>> readAdapterTensors(const std::string& 
   return out;
 }
 
-std::vector<float> expectedTensor(const std::vector<Captured>& direct, std::size_t step,
-                                  const std::string& role, std::size_t idx) {
-  const auto& c = direct[step];
-  if (role == "pre_w") return c.preW[idx];
-  if (role == "pre_momentum") return c.preMomentum[idx];
-  if (role == "gradient") return c.gradient[idx];
-  if (role == "post_w") return c.postW[idx];
-  if (role == "post_momentum") return c.postMomentum[idx];
-  throw std::runtime_error("LOSS1B_ROLE");
+std::string readText(const std::filesystem::path& path) {
+  std::ifstream in(path);
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  return buffer.str();
+}
+
+// Run the two production mixed updates through the boundary helper with an
+// explicit per-run adapter instance.
+void runAdapter(const Config& config, const std::vector<Example>& examples,
+                const std::string& outputName, capture::SyntheticCaptureAdapter& adapter) {
+  require(adapter.initialize(kRoot, outputName, capture::kSyntheticMarker),
+          "LOSS1B_INIT_FAILED");
+  boundary::State state;
+  state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+  state.momentum = zerosLike(state.parameters);
+  state.adamM = zerosLike(state.parameters);
+  state.adamV = zerosLike(state.parameters);
+  for (std::uint32_t step = 1; step <= kSteps; ++step) {
+    float loss = 0.0f;
+    TinyTransformerParameters gradient =
+        batchGradient(config, examples, step, state.parameters, &loss);
+    phonelm::nicopedia_muon::Config updateConfig;
+    updateConfig.muonLearningRate = kMuonLr;
+    updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+    updateConfig.momentum = kMomentum;
+    updateConfig.nesterov = kNesterov;
+    updateConfig.nsSteps = kNsSteps;
+    updateConfig.optimizerStep = step;
+    std::vector<std::uint32_t> batchIds;
+    for (std::uint32_t b = 0; b < kBatchSize; ++b) batchIds.push_back((step - 1) * kBatchSize + b);
+    auto dispatch = [&](const boundary::State& s, const TinyTransformerParameters& g,
+                        const phonelm::nicopedia_muon::Config& c) {
+      return boundary::dispatchCpu(s, g, c);
+    };
+    auto outcome = boundary::runStep(state, gradient, updateConfig, int(step), loss, "CPU",
+                                     batchIds, dispatch, &adapter);
+    require(outcome.ok && outcome.published, "LOSS1B_RUNSTEP_FAILED");
+  }
+  require(adapter.finalize(), "LOSS1B_FINALIZE_FAILED");
 }
 
 int fails = 0;
@@ -273,73 +274,12 @@ void check(bool condition, const std::string& name) {
   if (!condition) ++fails;
 }
 
-// Failure injection: a step whose status indicates RPC failure / fallback /
-// nonfinite / error must not record post-state.
-void failureInjection(const Config& config, const std::vector<Example>& examples,
-                      const std::string& dir) {
-  auto& adapter = capture::Adapter::instance();
-  for (const char* kind : {"rpc", "fallback", "nonfinite", "error"}) {
-    adapter.disarm();
-    require(adapter.armForSyntheticTest(dir, capture::kSyntheticMarker), "LOSS1B_ARM_FAILED");
-    TinyTransformerParameters parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
-    TinyTransformerParameters momentum = zerosLike(parameters);
-    TinyTransformerParameters adamM = zerosLike(parameters);
-    TinyTransformerParameters adamV = zerosLike(parameters);
-    TinyTransformerParameters gradient = zerosLike(parameters);
-    for (std::uint32_t b = 0; b < kBatchSize; ++b) {
-      const Example& example = examples[b];
-      const auto result = phonelm::tiny_lm::forwardBackwardGeneralized(
-          config, phonelm::tiny_lm::oneHot(example.input, config.vocabularySize),
-          phonelm::tiny_lm::oneHot(example.target, config.vocabularySize), parameters, 0.0f);
-      addScaled(gradient, result.gradients, 1.0f / float(kBatchSize));
-    }
-    capture::StepInfo info;
-    info.step = 1;
-    info.loss = 0.0f;
-    info.muonLearningRate = kMuonLr;
-    info.auxiliaryAdamLearningRate = kAuxAdamLr;
-    info.momentum = kMomentum;
-    info.nesterov = kNesterov;
-    info.nsSteps = kNsSteps;
-    info.optimizerStep = 1;
-    info.backend = "CPU";
-    adapter.beforeUpdate(parameters, momentum, gradient, info);
-    phonelm::nicopedia_muon::Config updateConfig;
-    updateConfig.muonLearningRate = kMuonLr;
-    updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
-    updateConfig.momentum = kMomentum;
-    updateConfig.nesterov = kNesterov;
-    updateConfig.nsSteps = kNsSteps;
-    updateConfig.optimizerStep = 1;
-    auto update = phonelm::nicopedia_muon::update(parameters, gradient, momentum, adamM, adamV, updateConfig);
-    capture::UpdateStatus status;
-    status.published = true;
-    if (std::string(kind) == "rpc") status.rpcStatus = 7;
-    if (std::string(kind) == "fallback") status.fallback = true;
-    if (std::string(kind) == "nonfinite") status.outputFinite = false;
-    if (std::string(kind) == "error") status.updateError = true;
-    adapter.afterUpdate(update.parameters, update.muonMomentum, status);
-    adapter.finalize();
-    const auto tensors = readAdapterTensors(dir);
-    bool hasPost = false;
-    bool hasPre = false;
-    for (const auto& kv : tensors) {
-      if (kv.first.find("post_w") != std::string::npos || kv.first.find("post_momentum") != std::string::npos) hasPost = true;
-      if (kv.first.find("pre_w") != std::string::npos) hasPre = true;
-    }
-    check(!hasPost && hasPre, std::string("failure_injection_") + kind + "_no_post_state");
-    // The manifest must record the failed step.
-    {
-      std::ifstream manifest(std::filesystem::path(dir) / "manifest.json");
-      std::stringstream buffer;
-      buffer << manifest.rdbuf();
-      const std::string text = buffer.str();
-      check(text.find("\"failed\": true") != std::string::npos, std::string("failure_injection_") + kind + "_manifest_failed");
-    }
-    adapter.disarm();
-    std::filesystem::remove_all(dir);
-  }
+// Fresh destination name per run (reused destinations are rejected).
+std::string freshName(const std::string& tag, int counter) {
+  return "adapter-" + tag + "-" + std::to_string(counter);
 }
+
+int counter = 0;
 
 }  // namespace
 
@@ -355,54 +295,62 @@ int main() {
       auto batch = makeBatch(stream, kBatchSize);
       examples.insert(examples.end(), batch.begin(), batch.end());
     }
-    // Census check (gated headwise_g1_sigmoid: aux 138,368 = 135,936 + 19*64*2).
+    // Census (gated headwise_g1_sigmoid: aux 138,368 = 135,936 + 19*64*2).
     {
       const auto parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
       phonelm::tiny_lm::ParameterPartition split;
       require(phonelm::tiny_lm::splitParameterRegistry(parameters, &split, &error), "LOSS1B_SPLIT:" + error);
-      require(split.muon.size() == 114, "LOSS1B_MUON_MATRIX_CENSUS");
-      require(split.auxiliaryAdam.size() == 97, "LOSS1B_AUX_REGISTRY_CENSUS");
+      require(split.muon.size() == 114 && split.auxiliaryAdam.size() == 97, "LOSS1B_REGISTRY_CENSUS");
       std::uint64_t muonElements = 0, auxElements = 0;
       for (const auto& e : split.muon) muonElements += e.values->size();
       for (const auto& e : split.auxiliaryAdam) auxElements += e.values->size();
-      require(muonElements == 622592, "LOSS1B_MUON_PARAMETER_CENSUS");
-      require(auxElements == 138368, "LOSS1B_AUX_PARAMETER_CENSUS");
-      require(phonelm::tiny_lm::parameterElementCount(parameters) == 760960, "LOSS1B_TOTAL_PARAMETER_CENSUS");
+      require(muonElements == 622592 && auxElements == 138368, "LOSS1B_PARAMETER_CENSUS");
+      require(phonelm::tiny_lm::parameterElementCount(parameters) == 760960, "LOSS1B_TOTAL_CENSUS");
     }
-    // 1. Unarmed adapter is a no-op (production default: macro 0 / not armed).
+    // Prepare a clean root for this test without removing a pre-created
+    // symlink entry (the symlink rejection case uses it).
+    std::filesystem::create_directories(kRoot);
     {
-      auto& adapter = capture::Adapter::instance();
-      adapter.disarm();
-      require(!adapter.armed(), "LOSS1B_UNARMED_DEFAULT");
-      const std::string dir = "build/private-data/loss1b/adapter";
-      std::filesystem::remove_all(dir);
-      adapter.beforeUpdate(phonelm::tiny_lm::initialParameters(config, kSeed),
-                           zerosLike(phonelm::tiny_lm::initialParameters(config, kSeed)),
-                           zerosLike(phonelm::tiny_lm::initialParameters(config, kSeed)),
-                           capture::StepInfo{});
-      capture::UpdateStatus status;
-      adapter.afterUpdate(phonelm::tiny_lm::initialParameters(config, kSeed),
-                          zerosLike(phonelm::tiny_lm::initialParameters(config, kSeed)), status);
-      adapter.finalize();
-      check(!std::filesystem::exists(dir), "unarmed_no_output");
+      std::error_code ec;
+      for (const auto& entry : std::filesystem::directory_iterator(kRoot, ec)) {
+        const std::string n = entry.path().filename().string();
+        if (n.rfind("adapter-", 0) == 0 || n == "_target" || n == "x" ||
+            (entry.path().extension() == ".tmp"))
+          std::filesystem::remove_all(entry.path(), ec);
+      }
     }
-    // 2. Arming refuses wrong marker and wrong directory.
+
+    // 1. Unarmed normal path: boundary helper with no observer (production
+    //    default) runs the CPU update and writes nothing.
     {
-      auto& adapter = capture::Adapter::instance();
-      adapter.disarm();
-      check(!adapter.armForSyntheticTest("build/private-data/loss1b/adapter", "not-synthetic"),
-            "arm_rejects_wrong_marker");
-      check(!adapter.armForSyntheticTest("build/private-data/other", capture::kSyntheticMarker),
-            "arm_rejects_wrong_dir");
-      check(adapter.armForSyntheticTest("build/private-data/loss1b/adapter", capture::kSyntheticMarker),
-            "arm_accepts_synthetic_fixture");
-      adapter.disarm();
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      auto outcome = boundary::runStep(
+          state, gradient, updateConfig, 1, loss, "CPU", {},
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) { return boundary::dispatchCpu(s, g, c); },
+          nullptr);
+      check(outcome.ok && outcome.published, "unarmed_normal_path_ok_published");
+      { bool anyOutput = false; std::error_code ec; for (const auto& e : std::filesystem::directory_iterator(kRoot, ec)) if (e.path().filename().string().rfind("adapter-", 0) == 0) anyOutput = true; check(!anyOutput, "unarmed_no_output"); }
     }
-    // 3. Adapter path vs direct (loss-1a style) capture: same 60 tensors.
-    const std::string dir = "build/private-data/loss1b/adapter";
-    std::filesystem::remove_all(dir);
-    runAdapter(config, examples, dir);
-    const auto adapterTensors = readAdapterTensors(dir);
+
+    // 2. Adapter instance: 60 tensors equal to the direct (loss-1a style) capture.
+    const std::string nameOk = freshName("ok", ++counter);
+    capture::SyntheticCaptureAdapter adapter;
+    runAdapter(config, examples, nameOk, adapter);
+    const auto adapterTensors = readTensors(std::filesystem::path(kRoot) / nameOk);
     const auto direct = directCapture(config, examples);
     check(adapterTensors.size() == 60, "adapter_tensor_count_60");
     int matched = 0;
@@ -416,27 +364,251 @@ int main() {
       }
     }
     check(matched == 60, "adapter_equals_direct_60_tensors");
-    check(hashFloat(adapterTensors.at("step1.pre_w.wq.f32")) == hashFloat(direct[0].preW[0]), "sha_equivalence_pre_w");
-    // Manifest carries effective LR / backend / status metadata.
     {
-      std::ifstream manifest(std::filesystem::path(dir) / "manifest.json");
-      std::stringstream buffer;
-      buffer << manifest.rdbuf();
-      const std::string text = buffer.str();
-      check(text.find("\"schema\": \"loss1a.host_capture.v1\"") != std::string::npos, "manifest_schema_reused");
-      check(text.find("\"backend\": \"CPU\"") != std::string::npos, "manifest_backend");
-      check(text.find("\"muon\": 0.004999999888") != std::string::npos, "manifest_effective_lr_muon");
-      check(text.find("\"aux_adam\": 0.002199999988") != std::string::npos, "manifest_effective_lr_aux");
-      check(text.find("\"failed\": false") != std::string::npos, "manifest_step_ok");
-      check(text.find("\"capture_adapter\": true") != std::string::npos, "manifest_adapter_flag");
+      const std::string manifest = readText(std::filesystem::path(kRoot) / nameOk / "manifest.json");
+      check(manifest.find("\"schema\": \"loss1a.host_capture.v1\"") != std::string::npos, "manifest_schema_reused");
+      check(manifest.find("\"backend\": \"CPU\"") != std::string::npos, "manifest_backend");
+      check(manifest.find("\"muon\": 0.004999999888") != std::string::npos, "manifest_effective_lr_muon");
+      check(manifest.find("\"aux_adam\": 0.002199999988") != std::string::npos, "manifest_effective_lr_aux");
+      check(manifest.find("\"failed\": false") != std::string::npos, "manifest_step_ok");
+      check(manifest.find("\"published\": true") != std::string::npos, "manifest_published_true");
+      check(manifest.find("\"instance_only\": true") != std::string::npos, "manifest_instance_only");
+      check(manifest.find("\"production_hook\": false") != std::string::npos, "manifest_no_production_hook");
     }
-    // 4. Failure injection: no post-state on failed RPC / fallback / nonfinite / error.
-    failureInjection(config, examples, "build/private-data/loss1b/inject");
-    // 5. Determinism of the adapter path: re-run gives identical tensors.
-    std::filesystem::remove_all(dir);
-    runAdapter(config, examples, dir);
-    const auto again = readAdapterTensors(dir);
-    check(again.size() == adapterTensors.size() && again == adapterTensors, "adapter_determinism");
+
+    // 3. Reused destination rejected; no stale output.
+    {
+      capture::SyntheticCaptureAdapter reuse;
+      check(!reuse.initialize(kRoot, nameOk, capture::kSyntheticMarker), "reuse_destination_rejected");
+      check(!reuse.initialize(kRoot, nameOk, "wrong-marker"), "wrong_marker_rejected");
+      check(!reuse.initialize("build/private-data/other", "x", capture::kSyntheticMarker),
+            "wrong_root_rejected");
+      check(!reuse.initialize(kRoot, "../escape", capture::kSyntheticMarker), "traversal_rejected");
+      check(!reuse.initialize(kRoot, "a/b", capture::kSyntheticMarker), "slash_rejected");
+    }
+
+    // 4. Success followed by failure: step 1 ok, step 2 injected RPC failure ->
+    //    step 2 has no post data, no pending left, manifest records failed.
+    {
+      const std::string name = freshName("success-then-fail", ++counter);
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      float loss = 0.0f;
+      TinyTransformerParameters g1 = batchGradient(config, examples, 1, state.parameters, &loss);
+      auto ok1 = boundary::runStep(
+          state, g1, updateConfig, 1, loss, "CPU", {},
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) { return boundary::dispatchCpu(s, g, c); },
+          &a);
+      check(ok1.ok && ok1.published, "success_then_fail_step1_ok");
+      TinyTransformerParameters g2 = batchGradient(config, examples, 2, state.parameters, &loss);
+      updateConfig.optimizerStep = 2;
+      auto fail2 = boundary::runStep(
+          state, g2, updateConfig, 2, loss, "HVX_W8", {},
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) {
+            (void)s; (void)g; (void)c;
+            boundary::BackendResult r;
+            r.rpcStatus = 7;
+            r.earlyFailure = true;
+            r.error = "HVX_RPC_STATUS_7";
+            return r;
+          },
+          &a);
+      check(!fail2.ok && !fail2.published && fail2.rpcStatus == 7, "success_then_fail_step2_failed");
+      check(a.finalize(), "success_then_fail_finalize");
+      const auto tensors = readTensors(std::filesystem::path(kRoot) / name);
+      int step2Post = 0;
+      for (const auto& kv : tensors) {
+        if (kv.first.find("step2.post_w") != std::string::npos ||
+            kv.first.find("step2.post_momentum") != std::string::npos) ++step2Post;
+      }
+      check(step2Post == 0, "success_then_fail_no_step2_post");
+      check(tensors.size() == 48, "success_then_fail_tensor_count_48");  // step1 30 + step2 pre/gradient 18
+      const std::string manifest = readText(std::filesystem::path(kRoot) / name / "manifest.json");
+      check(manifest.find("\"failed\": true") != std::string::npos, "success_then_fail_manifest_failed");
+    }
+
+    // 5. HVX-like early failure injections: rpc, fallback, nonfinite, health,
+    //    update error.  Each records failed with published=false, no post data.
+    for (const char* kind : {"rpc", "fallback", "nonfinite", "health", "update_error", "early"}) {
+      const std::string name = freshName(std::string("inject-") + kind, ++counter);
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      const std::string k = kind;
+      auto dispatch = [&](const boundary::State& s, const TinyTransformerParameters& g,
+                          const phonelm::nicopedia_muon::Config& c) {
+        auto r = boundary::dispatchCpu(s, g, c);
+        if (k == "rpc") r.rpcStatus = 7;
+        if (k == "fallback") r.fallback = true;
+        if (k == "nonfinite") r.outputFinite = false;
+        if (k == "health") r.update.health.momentumFinite = false;
+        if (k == "update_error") r.update.error = "MUON_MOMENTUM_NONFINITE";
+        if (k == "early") { r.earlyFailure = true; r.error = "HVX_NOT_BUILT"; r.update = phonelm::nicopedia_muon::Result{}; }
+        return r;
+      };
+      auto outcome = boundary::runStep(state, gradient, updateConfig, 1, loss, "HVX_W8", {},
+                                       dispatch, &a);
+      check(!outcome.ok && !outcome.published, std::string("inject_") + kind + "_failed_unpublished");
+      require(a.finalize(), "INJECT_FINALIZE");
+      const auto tensors = readTensors(std::filesystem::path(kRoot) / name);
+      bool hasPost = false;
+      for (const auto& kv : tensors)
+        if (kv.first.find("post_w") != std::string::npos || kv.first.find("post_momentum") != std::string::npos)
+          hasPost = true;
+      check(!hasPost, std::string("inject_") + kind + "_no_post");
+      check(tensors.size() == 18, std::string("inject_") + kind + "_pre_gradient_18");
+      const std::string manifest = readText(std::filesystem::path(kRoot) / name / "manifest.json");
+      check(manifest.find("\"failed\": true") != std::string::npos &&
+            manifest.find("\"published\": false") != std::string::npos,
+            std::string("inject_") + kind + "_manifest");
+    }
+
+    // 6. Invalid final matrix (NaN in one of six post matrices): all-or-nothing,
+    //    no post data for any matrix.
+    {
+      const std::string name = freshName("invalid-post", ++counter);
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      boundary::runStep(
+          state, gradient, updateConfig, 1, loss, "CPU", {},
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) {
+            auto r = boundary::dispatchCpu(s, g, c);
+            r.update.parameters.layers[8].wq[0] = std::numeric_limits<float>::quiet_NaN();
+            return r;
+          },
+          &a);
+      require(a.finalize(), "INVALID_POST_FINALIZE");
+      const auto tensors = readTensors(std::filesystem::path(kRoot) / name);
+      bool hasPost = false;
+      for (const auto& kv : tensors)
+        if (kv.first.find("post_w") != std::string::npos || kv.first.find("post_momentum") != std::string::npos)
+          hasPost = true;
+      check(!hasPost, "invalid_post_no_post_any_matrix");
+      const std::string manifest = readText(std::filesystem::path(kRoot) / name / "manifest.json");
+      check(manifest.find("\"failed\": true") != std::string::npos, "invalid_post_manifest_failed");
+    }
+
+    // 7. Output errors: destination file created after initialize -> finalize
+    //    fails and leaves no output/staging.
+    {
+      const std::string name = freshName("output-error", ++counter);
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::State state;
+      state.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      state.momentum = zerosLike(state.parameters);
+      state.adamM = zerosLike(state.parameters);
+      state.adamV = zerosLike(state.parameters);
+      float loss = 0.0f;
+      TinyTransformerParameters gradient = batchGradient(config, examples, 1, state.parameters, &loss);
+      phonelm::nicopedia_muon::Config updateConfig;
+      updateConfig.muonLearningRate = kMuonLr;
+      updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+      updateConfig.momentum = kMomentum;
+      updateConfig.nesterov = kNesterov;
+      updateConfig.nsSteps = kNsSteps;
+      updateConfig.optimizerStep = 1;
+      boundary::runStep(
+          state, gradient, updateConfig, 1, loss, "CPU", {},
+          [&](const boundary::State& s, const TinyTransformerParameters& g,
+              const phonelm::nicopedia_muon::Config& c) { return boundary::dispatchCpu(s, g, c); },
+          &a);
+      { std::ofstream blocker(std::filesystem::path(kRoot) / name); blocker << "x"; }
+      check(!a.finalize(), "output_error_finalize_fails");
+      check(!std::filesystem::exists(std::filesystem::path(kRoot) / (name + ".tmp")), "output_error_no_staging");
+    }
+
+    // 8. Symlink rejection: if a symlink exists at the destination root, init
+    //    must refuse (only when the platform allows symlink creation).
+    {
+      std::error_code ec;
+      std::filesystem::create_directories(kRoot);
+      // A pre-existing symlink (created by the test harness) must be rejected.
+      const std::filesystem::path link = std::filesystem::path(kRoot) / "symlink-test";
+      std::error_code lex;
+      bool preexisting = std::filesystem::is_symlink(std::filesystem::symlink_status(link, lex));
+#if defined(_WIN32)
+      {
+        const DWORD attrs = ::GetFileAttributesW(link.c_str());
+        if (attrs != INVALID_FILE_ATTRIBUTES &&
+            (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0) preexisting = true;
+      }
+#endif
+      if (!preexisting) std::filesystem::create_directory_symlink("target", link, ec);
+      if (preexisting || !ec) {
+        capture::SyntheticCaptureAdapter a;
+        check(!a.initialize(kRoot, "symlink-test", capture::kSyntheticMarker), "symlink_dest_rejected");
+        if (!preexisting) std::filesystem::remove(link, ec);
+      } else {
+        std::cout << "SKIP symlink_dest_rejected (symlink creation not permitted)\n";
+      }
+    }
+
+    // 9. No pending after a failed step: after a failed afterUpdate, another
+    //    afterUpdate without beforeUpdate is ignored.
+    {
+      const std::string name = freshName("no-pending", ++counter);
+      capture::SyntheticCaptureAdapter a;
+      require(a.initialize(kRoot, name, capture::kSyntheticMarker), "INIT_FAILED");
+      boundary::StepOutcome failed;
+      failed.ok = false;
+      failed.published = false;
+      failed.rpcStatus = 7;
+      a.afterUpdate(failed, nullptr, nullptr);
+      check(a.steps().empty(), "no_pending_without_before");
+    }
+
+    // 10. Adapter determinism: re-run gives identical tensors.
+    {
+      const std::string name = freshName("determinism", ++counter);
+      capture::SyntheticCaptureAdapter a;
+      runAdapter(config, examples, name, a);
+      const auto again = readTensors(std::filesystem::path(kRoot) / name);
+      check(again == adapterTensors, "adapter_determinism");
+    }
+
     std::cout << "loss1b_capture_adapter_test=" << (fails == 0 ? "PASS" : "FAIL") << " fails=" << fails << "\n";
     return fails == 0 ? 0 : 1;
   } catch (const std::exception& e) {

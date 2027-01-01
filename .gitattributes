@@ -187,3 +187,4 @@ scripts/loss1a_replay.py text eol=lf
 app/src/main/cpp/nicopedia_muon_capture_adapter.h text eol=lf
 host_tests/loss1b_capture_adapter_test.cpp text eol=lf
 docs/hmx-v81-loss1b-capture-adapter.md text eol=lf
+app/src/main/cpp/nicopedia_muon_boundary.h text eol=lf

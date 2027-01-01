@@ -1,38 +1,41 @@
 // SPDX-License-Identifier: Apache-2.0
-// loss-1b: opt-in, debug-only capture adapter for the shared Muon boundary in
-// app/src/main/cpp/qnn/qnn_transformer_training.cpp (nicopediaMuonHybridTraining).
+// loss-1b: explicit per-run, synthetic-only capture adapter for the shared
+// optimizer boundary (phonelm::nicopedia_muon_boundary).
 //
-// This header is GUARDED OFF BY DEFAULT.  Production builds do not define
-// NICOPEDIA_MUON_CAPTURE_HOOK, so every hook is compiled to a no-op and no
-// production path, data access or file write happens.  Only a dedicated
-// offline synthetic test defines the macro, calls armForSyntheticTest() with
-// the fixed synthetic marker and drives the hooks around the production update
-// boundary.  The adapter refuses to arm for anything but that synthetic
-// fixture; user gradients are never dumped.
+// There is NO global singleton and NO ambient hook in ordinary production
+// training: the adapter is a plain per-run object that a dedicated synthetic
+// host/test path constructs and passes explicitly to
+// nicopedia_muon_boundary::runStep.  Production code never references it.
 //
-// Reuses the loss-1a roles/schema (pre_w, pre_momentum, gradient, post_w,
-// post_momentum; 6 SSOT Muon matrices of zero-based layer 9; schema
-// "loss1a.host_capture.v1") and adds the boundary metadata: step schedule
-// effective learning rates, backend, RPC/fallback/finite status and
-// publication flag.  On a failed RPC / nonfinite / fallback update the adapter
-// does NOT publish post-state (no post_w / post_momentum tensors are written;
-// the step is recorded as failed).
+// The adapter only writes under the fixed private root
+// "build/private-data/loss1b"; it rejects traversal components, symlinks and
+// reused destinations.  It records the pre-update W / momentum / gradient and
+// the validated post-update state for the six SSOT Muon matrices of layer 9
+// (zero-based), reusing the loss-1a roles and schema.  Post data is
+// all-or-nothing: every one of the six matrices must pass shape, suffix,
+// fan-axis and finite validation, otherwise the whole step is recorded as
+// failed and no post tensors are written.  A failed step never leaves pending
+// state and never publishes post data.
 #pragma once
 
-#ifndef NICOPEDIA_MUON_CAPTURE_HOOK
-#define NICOPEDIA_MUON_CAPTURE_HOOK 0
-#endif
-
-#include "qnn/qnn_runtime.h"
+#include "nicopedia_muon_boundary.h"
 #include "nicopedia_muon_optimizer.h"
+#include "qnn/qnn_runtime.h"
 
 #include <array>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <memory>
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -43,28 +46,9 @@ namespace phonelm::nicopedia_muon_capture {
 inline constexpr const char* kSchema = "loss1a.host_capture.v1";
 inline constexpr const char* kSyntheticMarker = "loss1b-synthetic-x0-20270102";
 inline constexpr std::uint32_t kCaptureLayer = 9;
-
-struct StepInfo {
-  int step = 0;
-  std::vector<std::uint32_t> batchIds;
-  float loss = 0.0f;
-  float muonLearningRate = 0.0f;
-  float auxiliaryAdamLearningRate = 0.0f;
-  float momentum = 0.95f;
-  bool nesterov = true;
-  std::uint32_t nsSteps = 5;
-  std::uint64_t optimizerStep = 1;
-  const char* backend = "CPU";
-};
-
-struct UpdateStatus {
-  int rpcStatus = 0;
-  bool fallback = false;
-  bool outputFinite = true;
-  bool updateError = false;
-  bool healthOk = true;
-  bool published = false;
-};
+inline constexpr const char* kFixedPrivateRoot = "build/private-data/loss1b";
+inline constexpr std::array<const char*, 6> kSuffixOrder = {"wq", "wk", "wv",
+                                                           "wo", "ffn_w1", "ffn_w2"};
 
 inline std::string sha256Hex(const std::vector<std::uint8_t>& input) {
   static constexpr std::array<std::uint32_t, 64> k = {
@@ -181,6 +165,27 @@ inline std::vector<LayerMatrix> layerNineMuon(const qnn::TinyTransformerParamete
   return out;
 }
 
+inline bool finiteVector(const std::vector<float>& values) {
+  for (const float v : values)
+    if (!std::isfinite(v)) return false;
+  return true;
+}
+
+// Validate the six layer-9 matrices: exactly the expected suffixes in order,
+// non-empty shapes consistent with fan axes, and finite values.
+inline bool validLayerNine(const std::vector<LayerMatrix>& matrices) {
+  if (matrices.size() != kSuffixOrder.size()) return false;
+  for (std::size_t i = 0; i < matrices.size(); ++i) {
+    if (matrices[i].suffix != kSuffixOrder[i]) return false;
+    if (matrices[i].shape.size() != 2) return false;
+    if (matrices[i].values == nullptr) return false;
+    if (matrices[i].values->size() !=
+        std::size_t(matrices[i].shape[0]) * std::size_t(matrices[i].shape[1])) return false;
+    if (!finiteVector(*matrices[i].values)) return false;
+  }
+  return true;
+}
+
 struct StepRecord {
   int step = 0;
   std::vector<std::uint32_t> batchIds;
@@ -211,66 +216,61 @@ struct StepRecord {
   std::vector<TensorRecord> records;
 };
 
-class Adapter {
+// Explicit per-run synthetic capture adapter.  Construct with the fixed
+// private root, the synthetic marker and a fresh output name; never a global.
+class SyntheticCaptureAdapter final : public phonelm::nicopedia_muon_boundary::Observer {
  public:
-  static Adapter& instance() {
-    static Adapter adapter;
-    return adapter;
-  }
-
-  bool armed() const { return armed_; }
-  const std::string& outputDir() const { return outputDir_; }
-  int layer() const { return layer_; }
-
-  // Only the dedicated synthetic test may arm this.  Returns false unless the
-  // compile-time hook is enabled, the marker is the fixed synthetic marker,
-  // the layer is 9, and the output directory is the dedicated loss1b dir.
-  bool armForSyntheticTest(const std::string& dir, const std::string& syntheticMarker) {
-#if !NICOPEDIA_MUON_CAPTURE_HOOK
-    (void)dir; (void)syntheticMarker;
-    return false;
-#else
+  // Returns false (and leaves the adapter unusable) unless the marker is the
+  // fixed synthetic marker and the destination is a fresh directory strictly
+  // inside the fixed private root, with no traversal and no symlink.
+  bool initialize(const std::string& root, const std::string& outputName,
+                  const std::string& syntheticMarker) {
     if (syntheticMarker != kSyntheticMarker) return false;
-    if (dir.find("loss1b") == std::string::npos) return false;
-    outputDir_ = dir;
-    layer_ = int(kCaptureLayer);
+    if (outputName.empty() || outputName.find("..") != std::string::npos ||
+        outputName.find('/') != std::string::npos || outputName.find('\\') != std::string::npos)
+      return false;
+    const std::filesystem::path rootPath = std::filesystem::path(root).lexically_normal();
+    if (rootPath != std::filesystem::path(kFixedPrivateRoot)) return false;
+    // Reject symlinks anywhere on the root path (and its existing ancestors).
+    if (hasSymlinkComponent(rootPath)) return false;
+    const std::filesystem::path dest = rootPath / outputName;
+    if (hasSymlinkComponent(dest)) return false;
+    // Reject a reused destination (existing file or directory).
+    std::error_code ec;
+    if (std::filesystem::exists(dest, ec)) return false;
+    root_ = rootPath;
+    dest_ = dest;
+    outputName_ = outputName;
+    ready_ = true;
     steps_.clear();
     pending_.reset();
-    armed_ = true;
     return true;
-#endif
   }
 
-  void disarm() {
-    armed_ = false;
+  bool ready() const { return ready_; }
+  const std::filesystem::path& destination() const { return dest_; }
+  const std::vector<StepRecord>& steps() const { return steps_; }
+
+  void beforeUpdate(const phonelm::nicopedia_muon_boundary::StepInput& input) override {
+    if (!ready_) return;
     pending_.reset();
-    steps_.clear();
-  }
-
-  // Pre-dispatch hook: captures pre-update W, pre-update momentum and the
-  // actual gradient consumed, at the shared boundary before the backend
-  // dispatch.  No-op unless armed.
-  void beforeUpdate(const qnn::TinyTransformerParameters& preW,
-                    const qnn::TinyTransformerParameters& preMomentum,
-                    const qnn::TinyTransformerParameters& gradient,
-                    const StepInfo& info) {
-#if NICOPEDIA_MUON_CAPTURE_HOOK
-    if (!armed_) return;
+    if (input.preW == nullptr || input.preMomentum == nullptr || input.gradient == nullptr)
+      return;
+    const auto pre = layerNineMuon(*input.preW);
+    const auto pm = layerNineMuon(*input.preMomentum);
+    const auto g = layerNineMuon(*input.gradient);
+    if (!validLayerNine(pre) || !validLayerNine(pm) || !validLayerNine(g)) return;
     auto pending = std::make_shared<StepRecord>();
-    pending->step = info.step;
-    pending->batchIds = info.batchIds;
-    pending->loss = info.loss;
-    pending->muonLearningRate = info.muonLearningRate;
-    pending->auxiliaryAdamLearningRate = info.auxiliaryAdamLearningRate;
-    pending->momentum = info.momentum;
-    pending->nesterov = info.nesterov;
-    pending->nsSteps = info.nsSteps;
-    pending->optimizerStep = info.optimizerStep;
-    pending->backend = info.backend ? info.backend : "";
-    const auto pre = layerNineMuon(preW);
-    const auto pm = layerNineMuon(preMomentum);
-    const auto g = layerNineMuon(gradient);
-    if (pre.size() != 6 || pm.size() != 6 || g.size() != 6) return;
+    pending->step = input.step;
+    pending->batchIds = input.batchIds;
+    pending->loss = input.loss;
+    pending->muonLearningRate = input.config.muonLearningRate;
+    pending->auxiliaryAdamLearningRate = input.config.auxiliaryAdamLearningRate;
+    pending->momentum = input.config.momentum;
+    pending->nesterov = input.config.nesterov;
+    pending->nsSteps = input.config.nsSteps;
+    pending->optimizerStep = input.config.optimizerStep;
+    pending->backend = input.backend ? input.backend : "";
     for (std::size_t i = 0; i < pre.size(); ++i) {
       StepRecord::Matrix m;
       m.suffix = pre[i].suffix;
@@ -283,90 +283,143 @@ class Adapter {
       pending->matrices.push_back(std::move(m));
     }
     pending_ = std::move(pending);
-#else
-    (void)preW; (void)preMomentum; (void)gradient; (void)info;
-#endif
   }
 
-  // Post-update hook: captures the validated post state only.  On a failed
-  // RPC / nonfinite / fallback update the post state is NOT published.
-  void afterUpdate(const qnn::TinyTransformerParameters& postW,
-                   const qnn::TinyTransformerParameters& postMomentum,
-                   const UpdateStatus& status) {
-#if NICOPEDIA_MUON_CAPTURE_HOOK
-    if (!armed_ || !pending_) return;
-    StepRecord& s = *pending_;
-    s.rpcStatus = status.rpcStatus;
-    s.fallback = status.fallback;
-    s.outputFinite = status.outputFinite;
-    s.updateError = status.updateError;
-    s.healthOk = status.healthOk;
-    s.published = status.published;
-    s.failed = status.rpcStatus != 0 || status.fallback || !status.outputFinite ||
-               status.updateError || !status.healthOk || !status.published;
+  void afterUpdate(const phonelm::nicopedia_muon_boundary::StepOutcome& outcome,
+                   const phonelm::qnn::TinyTransformerParameters* postW,
+                   const phonelm::qnn::TinyTransformerParameters* postMomentum) override {
+    if (!ready_) return;
+    if (!pending_) return;  // no pending after a failed/missing pre step
+    StepRecord s = std::move(*pending_);
+    pending_.reset();  // never leave pending after a step (success or failure)
+    s.rpcStatus = outcome.rpcStatus;
+    s.fallback = outcome.fallback;
+    s.outputFinite = outcome.outputFinite;
+    s.updateError = outcome.updateError;
+    s.healthOk = outcome.healthOk;
+    s.published = outcome.published;
+    s.failed = !outcome.ok || !outcome.published || outcome.rpcStatus != 0 ||
+               outcome.fallback || !outcome.outputFinite || outcome.updateError ||
+               !outcome.healthOk || postW == nullptr || postMomentum == nullptr;
+    // All-or-nothing post data: validate all six matrices before accepting any.
     if (!s.failed) {
-      const auto post = layerNineMuon(postW);
-      const auto postM = layerNineMuon(postMomentum);
-      if (post.size() == 6 && postM.size() == 6) {
+      const auto post = layerNineMuon(*postW);
+      const auto postM = layerNineMuon(*postMomentum);
+      bool valid = validLayerNine(post) && validLayerNine(postM);
+      if (valid) {
         for (std::size_t i = 0; i < post.size(); ++i) {
-          if (post[i].suffix != s.matrices[i].suffix) { s.failed = true; break; }
+          if (post[i].suffix != s.matrices[i].suffix ||
+              post[i].shape != s.matrices[i].shape ||
+              post[i].fanOut != s.matrices[i].fanOut ||
+              post[i].fanIn != s.matrices[i].fanIn ||
+              post[i].values->size() != s.matrices[i].preW.size()) {
+            valid = false;
+            break;
+          }
+        }
+      }
+      if (valid) {
+        for (std::size_t i = 0; i < post.size(); ++i) {
           s.matrices[i].postW = *post[i].values;
           s.matrices[i].postMomentum = *postM[i].values;
           s.matrices[i].hasPost = true;
         }
       } else {
         s.failed = true;
+        s.published = false;
       }
     }
     steps_.push_back(std::move(s));
-    pending_.reset();
-#else
-    (void)postW; (void)postMomentum; (void)status;
-#endif
   }
 
-  const std::vector<StepRecord>& steps() const { return steps_; }
-
-  // Write the captured step tensors + manifest to the armed output directory.
-  void finalize() {
-#if NICOPEDIA_MUON_CAPTURE_HOOK
-    if (!armed_ || steps_.empty()) return;
-    std::filesystem::create_directories(outputDir_);
-    for (auto& s : steps_) {
-      for (auto& m : s.matrices) {
-        const std::array<std::pair<const char*, const std::vector<float>*>, 5> roles = {{
-            {"pre_w", &m.preW}, {"pre_momentum", &m.preMomentum},
-            {"gradient", &m.gradient}, {"post_w", &m.postW},
-            {"post_momentum", &m.postMomentum}}};
-        for (std::size_t r = 0; r < roles.size(); ++r) {
-          const char* role = roles[r].first;
-          if ((std::string(role) == "post_w" || std::string(role) == "post_momentum") && !m.hasPost)
-            continue;  // failed update: never publish post-state
-          const std::string base = "step" + std::to_string(s.step) + "." + role + "." + m.suffix;
-          const std::string file = base + ".f32";
-          TensorRecord rec;
-          rec.name = base;
-          rec.file = file;
-          rec.role = role;
-          rec.suffix = m.suffix;
-          rec.layer = std::uint32_t(layer_);
-          rec.shape = m.shape;
-          rec.fanOut = m.fanOut;
-          rec.fanIn = m.fanIn;
-          rec.offset = 0;
-          rec.bytes = roles[r].second->size() * sizeof(float);
-          rec.sha256 = writeFloat32Le(std::filesystem::path(outputDir_) / file, *roles[r].second);
-          s.records.push_back(std::move(rec));
+  // Write the captured tensors + manifest to the fresh destination.  Returns
+  // false (and leaves no output) if the destination already exists, is a
+  // symlink, or any write fails.  All-or-nothing: a temporary directory is
+  // populated and renamed into place only when complete.
+  bool finalize() {
+    if (!ready_ || steps_.empty()) return false;
+    std::error_code ec;
+    if (std::filesystem::exists(dest_, ec)) return false;
+    if (hasSymlinkComponent(dest_)) return false;
+    const std::filesystem::path staging = dest_.parent_path() / (outputName_ + ".tmp");
+    std::filesystem::remove_all(staging, ec);
+    std::filesystem::create_directories(staging, ec);
+    if (ec) return false;
+    bool ok = true;
+    try {
+      for (auto& s : steps_) {
+        s.records.clear();
+        for (auto& m : s.matrices) {
+          const std::array<std::pair<const char*, const std::vector<float>*>, 5> roles = {{
+              {"pre_w", &m.preW}, {"pre_momentum", &m.preMomentum},
+              {"gradient", &m.gradient}, {"post_w", &m.postW},
+              {"post_momentum", &m.postMomentum}}};
+          for (std::size_t r = 0; r < roles.size(); ++r) {
+            const std::string role = roles[r].first;
+            if ((role == "post_w" || role == "post_momentum") && !m.hasPost) continue;
+            const std::string base = "step" + std::to_string(s.step) + "." + role + "." + m.suffix;
+            const std::string file = base + ".f32";
+            TensorRecord rec;
+            rec.name = base;
+            rec.file = file;
+            rec.role = role;
+            rec.suffix = m.suffix;
+            rec.layer = std::uint32_t(kCaptureLayer);
+            rec.shape = m.shape;
+            rec.fanOut = m.fanOut;
+            rec.fanIn = m.fanIn;
+            rec.offset = 0;
+            rec.bytes = roles[r].second->size() * sizeof(float);
+            rec.sha256 = writeFloat32Le(staging / file, *roles[r].second);
+            s.records.push_back(std::move(rec));
+          }
         }
       }
+      writeManifest(staging);
+    } catch (...) {
+      ok = false;
     }
-    std::ofstream out(std::filesystem::path(outputDir_) / "manifest.json", std::ios::trunc);
+    if (!ok) {
+      std::filesystem::remove_all(staging, ec);
+      return false;
+    }
+    std::filesystem::rename(staging, dest_, ec);
+    if (ec) {
+      std::filesystem::remove_all(staging, ec);
+      return false;
+    }
+    ready_ = false;
+    return true;
+  }
+
+ private:
+  static bool isSymlinkOrReparse(const std::filesystem::path& path) {
+#if defined(_WIN32)
+    const DWORD attributes = ::GetFileAttributesW(path.c_str());
+    if (attributes != INVALID_FILE_ATTRIBUTES &&
+        (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) return true;
+#endif
+    std::error_code ec;
+    return std::filesystem::is_symlink(std::filesystem::symlink_status(path, ec)) && !ec;
+  }
+
+  static bool hasSymlinkComponent(const std::filesystem::path& path) {
+    std::filesystem::path current;
+    for (const auto& part : path) {
+      current /= part;
+      if (isSymlinkOrReparse(current)) return true;
+    }
+    return false;
+  }
+
+  void writeManifest(const std::filesystem::path& dir) const {
+    std::ofstream out(dir / "manifest.json", std::ios::trunc);
     if (!out) throw std::runtime_error("LOSS1B_MANIFEST_OPEN");
     out << "{\n";
     out << "  \"schema\": \"" << kSchema << "\",\n";
     out << "  \"flags\": {\"python_replay\": true, \"qnn_comparison\": false, \"numerical_terminal\": false, \"host_only\": true, \"qnn_evidence\": false, \"capture_adapter\": true, \"synthetic_only\": true},\n";
-    out << "  \"capture_adapter\": {\"hook_macro\": " << NICOPEDIA_MUON_CAPTURE_HOOK
-        << ", \"boundary\": \"qnn_transformer_training.cpp:nicopediaMuonHybridTraining\", \"pre_dispatch\": true, \"post_update_validated_before_publication\": true, \"synthetic_marker\": \"" << kSyntheticMarker << "\", \"layer_zero_based\": " << layer_ << "},\n";
+    out << "  \"capture_adapter\": {\"instance_only\": true, \"production_hook\": false, \"fixed_private_root\": \"" << kFixedPrivateRoot
+        << "\", \"synthetic_marker\": \"" << kSyntheticMarker << "\", \"layer_zero_based\": " << kCaptureLayer << "},\n";
     out << "  \"steps\": [\n";
     for (std::size_t si = 0; si < steps_.size(); ++si) {
       const auto& s = steps_[si];
@@ -402,18 +455,12 @@ class Adapter {
     }
     out << "  ]\n}\n";
     if (!out) throw std::runtime_error("LOSS1B_MANIFEST_WRITE");
-#else
-    (void)0;
-#endif
   }
 
- private:
-  bool armed_ = false;
-  std::string outputDir_;
-  int layer_ = int(kCaptureLayer);
-  struct PendingHolder {
-    StepRecord value;
-  };
+  bool ready_ = false;
+  std::filesystem::path root_;
+  std::filesystem::path dest_;
+  std::string outputName_;
   std::shared_ptr<StepRecord> pending_;
   std::vector<StepRecord> steps_;
 };
