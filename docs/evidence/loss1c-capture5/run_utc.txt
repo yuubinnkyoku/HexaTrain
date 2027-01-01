@@ -1,0 +1,4 @@
+start_utc=2027-01-01T20:56:56Z
+test_class=com.yuubinnkyoku.phonelm.Loss1cHeadlessCaptureTest#fixedSyntheticQnnHtpBackwardToHvx8WorkerCapture
+end_utc=2027-01-01T20:58:25Z
+stop_status=7
