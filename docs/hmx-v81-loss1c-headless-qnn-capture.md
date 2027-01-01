@@ -56,6 +56,44 @@ production HVX 8-worker Original Muon + Aux Adam 境界で実行し、layer 9 �
   loss1c/loss1c-capture 限定と `..` 拒否)、60 tensor、schema/flags/QNN/HVX/provenance、
   loss-1a manifest との 60 digest 一致、reuse 拒否、capture_failed の分離。
 
+## rev2 (7465152 の review 対応)
+
+- **per-example 検証**: QNN `executed` / `appReadValidated` は 8 example すべてが個別に成功した
+  場合のみ true。1 example でも execute 失敗・APP_READ 未検証・required output のサイズ不一致・
+  nonfinite・gradient registry 不一致・loss 非有限なら、その example で停止し (最初の失敗で
+  停止)、accumulation も optimizer dispatch も行わない。required outputs: `logits` (T*V),
+  `output` (T*D), `probabilities` (T*V), `dLogits` (T*V), `dOutput` (T*D),
+  `layerInputGradients` (L × T*D), `attentionGates` (L × T*H) を diagnosticOutputs=true /
+  FULL / NONE taps の下で検証。
+- **bad step 後に継続しない**: いずれかの step が失敗したら即座に失敗レポートを返し、finalize も
+  publication も行わない。
+- **finalize の強制**: ちょうど 2 valid step、ちょうど 60 tensor (6 行列 × 5 role)、
+  全 step が ok/published/!failed/!capture_failed、QNN 8 example 全て finite、
+  HVX rpc_status=0 / !fallback / output_finite / kernel_status=0 / worker_count=8 /
+  worker_count_dim=8 / ns_steps=5 / worker_identity_ok / ok を要求。HVX identity と NS5 は
+  publication 前に dispatch で検証し、不正なら early failure として publish しない。
+  `steps().size()-1` の underflow を避けるため step 記録の存在と step 番号を確認。
+- **updated state の 4 状態**: parameters / momentum / adamM / adamV の全 finite を step ごとに
+  検証 (`updated_state_finite`)。
+- **provenance の分離**: `Loss1cCapture::finalize(note, EvidenceMode)` を導入。host fake test は
+  `kHostFake` で `host_only=true`, `qnn_evidence=false`, `qnn_comparison=false` を出力し、
+  QNN evidence や実比較を主張しない。device driver のみ `kDeviceQnn` で
+  `host_only=false`, `qnn_evidence=true`, `qnn_comparison=true` を出力する (成功時のみ)。
+- **debug build 限定**: `native_bridge.cpp` の JNI entry と `nicopedia_loss1c_headless.cpp` の
+  `runHeadlessCapture` は `#if defined(NDEBUG)` で失敗レポートを返し、release build に
+  capture path を持たない。出力 root は device では
+  `/data/user/0/com.yuubinnkyoku.phonelm/` または `/data/data/com.yuubinnkyoku.phonelm/` 配下の
+  `loss1c`/`loss1c-capture` のみ (caller-chosen の任意 root を拒否)。
+- **instrumentation test**: `status=SUCCESS` でない/FAILED/manifest 不在なら失敗。manifest JSON を
+  parse し schema/flags/adapter/2 steps/各 step の status・qnn (8 example 全て finite,
+  updated_state_finite, backend)・hvx (rpc_status, fallback, worker_count=8, worker_count_dim=8,
+  ns_steps=5, worker_identity_ok, ok)・60 tensor を検証。
+- **host negative tests 追加**: 1 bad example of 8、failed step、invalid flags
+  (app_read / worker_identity / ns_steps)、capture_failed で finalize 拒否・出力なしを確認。
+- **MNN 復元**: sibling の ignored な `third_party/MNN` を `git clone --no-hardlinks --no-checkout`
+  (`../PhoneLM/third_party/MNN` から) し、新 clone のみ detached
+  `c35f14f3ab5cb65094863b9a0e888370b027a670` で checkout。clean・ignored・元 repo 未変更を確認。
+
 ## 安全条件
 
 - 通常 training (`qnn_transformer_training.cpp`) は未変更で capture adapter を参照しない。
@@ -68,28 +106,40 @@ production HVX 8-worker Original Muon + Aux Adam 境界で実行し、layer 9 �
 
 ## 検証 (offline)
 
-- `loss1c_capture_host_test=PASS fails=0` (26 checks)。
-- `loss1b_capture_adapter_test=PASS fails=0` (89 PASS + 1 SKIP、symlink 事前作成時 90 PASS)。
+- `loss1c_capture_host_test=PASS fails=0` (36 checks: path 検証、60 tensor、host-fake provenance、
+  1 bad example of 8、failed step、invalid flags (app_read / worker_identity / ns_steps)、
+  capture_failed で finalize 拒否・出力なし)。
+- `loss1b_capture_adapter_test=PASS fails=0` (89 PASS + 1 SKIP)。
 - `scripts/loss1a_replay.py` を loss1c manifest に対して実行可能 (schema は異なるが tensor
   構造は同一; loss-1a manifest との 60 digest 一致を host test で確認)。
-- QAIRT/NDK はファイル読み取りで確認済み: `C:\Qualcomm\AIStack\QAIRT\2.48.40.260702`
-  (`QNN_SDK_BUILD_ID "v2.48.40.260702151143"` は `scripts/qairt_version.ps1` の固定値と一致)、
-  NDK `26.2.11394342` (r26c)。
-- `verify.ps1 -Profile Fast`: PASS (463.9s)。
-- `verify.ps1 -Profile Qnn -QairtSdkRoot C:\Qualcomm\AIStack\QAIRT\2.48.40.260702 -ExpectedBuildId 2.48.40.260702151143`:
-  - `qairt-check` PASS (root honored, build ID match, QAIRT_INVENTORY_INCOMPLETE advisory)。
-  - `host-tests` PASS (QNN-independent host contracts)。
-  - `assemble-debug-qnn` **FAIL** — この sibling worktree に pinned MNN source (`third_party/MNN`) が
-    存在しない (`CMakeLists.txt:109` "Pinned MNN source is missing ... Run scripts/fetch_mnn.ps1")。
-  - `apk-audit` **FAIL** (APK 未生成のため)。
-  - 規則 "one registered build set only; no SDK changes/fallback or rebuild if failure" により
-    MNN fetch・再ビルドは行っていない。QNN-enabled APK のビルドと APK audit は未達 (BLOCKED:
-    sibling worktree に MNN がない)。Android profile の assembleDebug/assembleDebugAndroidTest も
-    同じ MNN 不在でビルド不可のため未実行。Kotlin/Native のコンパイル確認は未実施 (QNN build
-    失敗で停止)。
-- **未実施 / gap**: device 実行、device runner 登録、Phase B PASS、実機 capture の実測値。
-  QNN build は Qnn profile で 1 回だけ実行する (SDK 変更/fallback/失敗時再ビルドなし)。
-
+- **MNN 復元**: sibling の ignored な `third_party/MNN` を `../PhoneLM/third_party/MNN` から
+  `git clone --no-hardlinks --no-checkout` し、新 clone のみ detached
+  `c35f14f3ab5cb65094863b9a0e888370b027a670` で checkout。clean・ignored・元 repo 未変更。
+- **ビルド依存確認**: QAIRT `C:\Qualcomm\AIStack\QAIRT\2.48.40.260702`
+  (`QNN_SDK_BUILD_ID "v2.48.40.260702151143"`)、NDK `26.2.11394342` (r26c) はファイル上存在。
+  Hexagon SDK 6.6.0.0 は `ipc/fastrpc/qaic/WinNT/qaic.exe` が無く (`bin/qaic.exe` は存在)、
+  `-Pphonelm.enableHvxMuon=true` の HVX 有効ビルドはこの環境では実行不可 (gap)。
+- **QNN debug + androidTest ビルド (1 回の build set)**:
+  `gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest -Pphonelm.enableQnn=true
+  -Pqairt.sdkRoot=C:\Qualcomm\AIStack\QAIRT\2.48.40.260702
+  -Pqairt.expectedBuildId=2.48.40.260702151143 --no-daemon` → BUILD SUCCESSFUL (12m36s)。
+  HVX Muon は無効 (`-Pphonelm.enableHvxMuon` なし; Qnn profile と同じ)。
+  - 初回試行は PowerShell の引数分割で `Task '.enableQnn=true' not found` となり失敗
+    (引数をクォートして再実行、これは build ではなくコマンド修正)。
+  - 生成: `app-debug.apk` (154450892 bytes, sha256
+    `308b858cb63a9d4276a7c02d2daa5069a47872bf29f5ce1fb93f0ed04a39236b`) と
+    `app-debug-androidTest.apk` (1216110 bytes)。
+  - APK 内 `lib/arm64-v8a/libphonelm_native.so` に `nativeRunLoss1cHeadlessCapture` と
+    `loss1c.headless_capture.v1` が含まれることを確認。
+- **APK audit**: `audit_qnn_apk.ps1 -ApkPath app\build\outputs\apk\debug\app-debug.apk
+  -QairtSdkRoot C:\Qualcomm\AIStack\QAIRT\2.48.40.260702 -ExpectedBuildId 2.48.40.260702151143`
+  → `status=SUCCESS`、QNN ライブラリ (System/Cpu/Htp/HtpPrepare/HtpV81Stub/Skel) の sha256 が
+  SDK と一致。
+- **Fast**: `verify.ps1 -Profile Fast` PASS (364.8s)。
+- **Host**: `verify.ps1 -Profile Host` PASS (652.9s, PASS=2 FAIL=0)。
+- **未実施 / gap**: device 実行、device runner 登録、Phase B PASS、実機 capture の実測値、
+  HVX 有効ビルド (Hexagon SDK WinNT qaic.exe 不在)、Android profile の QNN 無効ビルド
+  (QNN 有効ビルドと重複するため回避)。
 ## 次の separately reviewed gated runner の設計 (device 未実行)
 
 - 別ブランチ/別 review で、登録済み runner (`scripts/run_qnn_headless_tests.ps1` 相当) に

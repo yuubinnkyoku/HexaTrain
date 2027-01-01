@@ -1257,6 +1257,16 @@ Java_com_yuubinnkyoku_phonelm_NativeBridge_nativeClearStop(
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_yuubinnkyoku_phonelm_NativeBridge_nativeRunLoss1cHeadlessCapture(
     JNIEnv* env, jobject /* receiver */, jstring outputRoot, jstring outputName) {
+#if defined(NDEBUG)
+    // Debug/instrumentation-only entry: no capture path exists in a release
+    // build.
+    (void)outputRoot; (void)outputName;
+    const auto report = std::string("LOSS1C_HEADLESS_CAPTURE\nstatus=FAILED\n"
+                                    "failure_classification=DEBUG_ONLY\n"
+                                    "error=LOSS1C_HEADLESS_DEBUG_ONLY\n");
+    logcat(report);
+    return toJavaString(env, report);
+#else
     bool expected = false;
     if (!gRunning.compare_exchange_strong(expected, true,
                                            std::memory_order_acq_rel))
@@ -1299,6 +1309,7 @@ Java_com_yuubinnkyoku_phonelm_NativeBridge_nativeRunLoss1cHeadlessCapture(
         logcat(report);
         return toJavaString(env, report);
     }
+#endif
 }
 
 JNIEXPORT jint JNI_OnLoad(JavaVM* /* vm */, void* /* reserved */) {

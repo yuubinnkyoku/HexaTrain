@@ -253,8 +253,8 @@ int main() {
     check(tensors.size() == 60, "loss1c_tensor_count_60");
     const std::string manifest = readText(std::filesystem::path(kHostRoot) / name / "manifest.json");
     check(manifest.find("\"schema\": \"loss1c.headless_capture.v1\"") != std::string::npos, "schema_loss1c");
-    check(manifest.find("\"host_only\": false") != std::string::npos, "flag_host_only_false");
-    check(manifest.find("\"qnn_evidence\": true") != std::string::npos, "flag_qnn_evidence_true");
+    check(manifest.find("\"host_only\": true") != std::string::npos, "flag_host_only_true_host_fake");
+    check(manifest.find("\"qnn_evidence\": false") != std::string::npos, "flag_qnn_evidence_false_host_fake");
     check(manifest.find("\"synthetic_only\": true") != std::string::npos, "flag_synthetic_only_true");
     check(manifest.find("\"qnn\": {\"prepared\": true") != std::string::npos, "qnn_status_recorded");
     check(manifest.find("\"hvx\": {\"rpc_status\": 0") != std::string::npos, "hvx_status_recorded");
@@ -321,11 +321,175 @@ int main() {
       TinyTransformerParameters badPost = s2.parameters;
       badPost.layers[8].w2[badPost.layers[8].w2.size() - 1] = std::numeric_limits<float>::quiet_NaN();
       c.afterUpdate(outcome, &badPost, &s2.momentum);
-      require(c.finalize("host-test"), "LOSS1C_FINALIZE_BAD");
-      const std::string m = readText(std::filesystem::path(kHostRoot) / badName / "manifest.json");
-      check(m.find("\"capture_failed\": true") != std::string::npos, "capture_failed_true");
-      check(m.find("\"published\": true") != std::string::npos, "capture_failed_keeps_published_true");
-      check(m.find("\"post_state_recorded\": false") != std::string::npos, "capture_failed_no_post_state");
+      // finalize must refuse a capture with a failed capture step and publish
+      // nothing (no output directory).
+      check(!c.finalize("host-test"), "capture_failed_finalize_refused");
+      check(!std::filesystem::exists(std::filesystem::path(kHostRoot) / badName), "capture_failed_no_output");
+    }
+
+    // 6. Negative: 1 bad example of 8 (per-example flag false) -> finalize refuses.
+    {
+      const std::string badName = "host-bad-example-1";
+      loss1c::Loss1cCapture c;
+      require(c.initialize(kHostRoot, badName, loss1c::kMarker, false), "LOSS1C_INIT_BAD_EX");
+      boundary::State s2;
+      s2.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      s2.momentum = zerosLike(s2.parameters);
+      s2.adamM = zerosLike(s2.parameters);
+      s2.adamV = zerosLike(s2.parameters);
+      for (std::uint32_t step = 1; step <= kSteps; ++step) {
+        float loss = 0.0f;
+        TinyTransformerParameters gradient = batchGradient(config, examples, step, s2.parameters, &loss);
+        phonelm::nicopedia_muon::Config updateConfig;
+        updateConfig.muonLearningRate = kMuonLr;
+        updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+        updateConfig.momentum = kMomentum;
+        updateConfig.nesterov = kNesterov;
+        updateConfig.nsSteps = kNsSteps;
+        updateConfig.optimizerStep = step;
+        const auto outcome = boundary::runStep(
+            s2, gradient, updateConfig, int(step), loss, "QNN_HTP+HVX_W8", {},
+            [&](const boundary::State& s, const TinyTransformerParameters& g,
+                const phonelm::nicopedia_muon::Config& cc) { return boundary::dispatchCpu(s, g, cc); },
+            &c);
+        require(outcome.ok && outcome.published, "LOSS1C_BAD_EX_RUNSTEP");
+        loss1c::QnnStatus qs;
+        qs.prepared = true;
+        qs.executed = true;
+        qs.appReadValidated = true;
+        qs.exampleCount = int(kBatchSize);
+        qs.exampleLossFinite.assign(kBatchSize, true);
+        qs.exampleGradientFinite.assign(kBatchSize, true);
+        qs.exampleOutputFinite.assign(kBatchSize, true);
+        if (step == 1) qs.exampleGradientFinite[3] = false;  // 1 bad example of 8
+        qs.batchLossFinite = true;
+        qs.batchGradientFinite = true;
+        qs.updatedStateFinite = true;
+        qs.backend = "QNN_HTP+HVX_W8";
+        loss1c::HvxStatus hs;
+        hs.workerCount = 8;
+        hs.workerCountDim = 8;
+        hs.nsSteps = 5;
+        hs.workerIdentityOk = true;
+        hs.ok = true;
+        c.setStepStatus(c.steps().size() - 1, qs, hs);
+      }
+      check(!c.finalize("host-test"), "bad_example_of_8_finalize_refused");
+      check(!std::filesystem::exists(std::filesystem::path(kHostRoot) / badName), "bad_example_of_8_no_output");
+    }
+
+    // 7. Negative: one failed step (step 2 not published) -> finalize refuses.
+    {
+      const std::string badName = "host-failed-step-1";
+      loss1c::Loss1cCapture c;
+      require(c.initialize(kHostRoot, badName, loss1c::kMarker, false), "LOSS1C_INIT_FAILED_STEP");
+      boundary::State s2;
+      s2.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      s2.momentum = zerosLike(s2.parameters);
+      s2.adamM = zerosLike(s2.parameters);
+      s2.adamV = zerosLike(s2.parameters);
+      for (std::uint32_t step = 1; step <= kSteps; ++step) {
+        float loss = 0.0f;
+        TinyTransformerParameters gradient = batchGradient(config, examples, step, s2.parameters, &loss);
+        phonelm::nicopedia_muon::Config updateConfig;
+        updateConfig.muonLearningRate = kMuonLr;
+        updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+        updateConfig.momentum = kMomentum;
+        updateConfig.nesterov = kNesterov;
+        updateConfig.nsSteps = kNsSteps;
+        updateConfig.optimizerStep = step;
+        const auto outcome = boundary::runStep(
+            s2, gradient, updateConfig, int(step), loss, "QNN_HTP+HVX_W8", {},
+            [&](const boundary::State& s, const TinyTransformerParameters& g,
+                const phonelm::nicopedia_muon::Config& cc) {
+              if (step == 2) {
+                boundary::BackendResult r;
+                r.earlyFailure = true;
+                r.error = "INJECTED_STEP2_FAILURE";
+                return r;
+              }
+              return boundary::dispatchCpu(s, g, cc);
+            },
+            &c);
+        loss1c::QnnStatus qs;
+        qs.prepared = true;
+        qs.executed = true;
+        qs.appReadValidated = true;
+        qs.exampleCount = int(kBatchSize);
+        qs.exampleLossFinite.assign(kBatchSize, true);
+        qs.exampleGradientFinite.assign(kBatchSize, true);
+        qs.exampleOutputFinite.assign(kBatchSize, true);
+        qs.batchLossFinite = true;
+        qs.batchGradientFinite = true;
+        qs.updatedStateFinite = true;
+        qs.backend = "QNN_HTP+HVX_W8";
+        loss1c::HvxStatus hs;
+        hs.workerCount = 8;
+        hs.workerCountDim = 8;
+        hs.nsSteps = 5;
+        hs.workerIdentityOk = true;
+        hs.ok = true;
+        c.setStepStatus(c.steps().size() - 1, qs, hs);
+        if (step == 2) check(!outcome.ok && !outcome.published, "failed_step2_not_published");
+      }
+      check(!c.finalize("host-test"), "failed_step_finalize_refused");
+      check(!std::filesystem::exists(std::filesystem::path(kHostRoot) / badName), "failed_step_no_output");
+    }
+
+    // 8. Negative: invalid flags (qnn app_read_validated false / hvx identity
+    //    false / ns_steps != 5) -> finalize refuses.
+    for (const char* kind : {"app_read", "worker_identity", "ns_steps"}) {
+      const std::string badName = std::string("host-bad-flag-") + kind + "-1";
+      loss1c::Loss1cCapture c;
+      require(c.initialize(kHostRoot, badName, loss1c::kMarker, false), "LOSS1C_INIT_BAD_FLAG");
+      boundary::State s2;
+      s2.parameters = phonelm::tiny_lm::initialParameters(config, kSeed);
+      s2.momentum = zerosLike(s2.parameters);
+      s2.adamM = zerosLike(s2.parameters);
+      s2.adamV = zerosLike(s2.parameters);
+      for (std::uint32_t step = 1; step <= kSteps; ++step) {
+        float loss = 0.0f;
+        TinyTransformerParameters gradient = batchGradient(config, examples, step, s2.parameters, &loss);
+        phonelm::nicopedia_muon::Config updateConfig;
+        updateConfig.muonLearningRate = kMuonLr;
+        updateConfig.auxiliaryAdamLearningRate = kAuxAdamLr;
+        updateConfig.momentum = kMomentum;
+        updateConfig.nesterov = kNesterov;
+        updateConfig.nsSteps = kNsSteps;
+        updateConfig.optimizerStep = step;
+        boundary::runStep(
+            s2, gradient, updateConfig, int(step), loss, "QNN_HTP+HVX_W8", {},
+            [&](const boundary::State& s, const TinyTransformerParameters& g,
+                const phonelm::nicopedia_muon::Config& cc) { return boundary::dispatchCpu(s, g, cc); },
+            &c);
+        loss1c::QnnStatus qs;
+        qs.prepared = true;
+        qs.executed = true;
+        qs.appReadValidated = true;
+        qs.exampleCount = int(kBatchSize);
+        qs.exampleLossFinite.assign(kBatchSize, true);
+        qs.exampleGradientFinite.assign(kBatchSize, true);
+        qs.exampleOutputFinite.assign(kBatchSize, true);
+        qs.batchLossFinite = true;
+        qs.batchGradientFinite = true;
+        qs.updatedStateFinite = true;
+        qs.backend = "QNN_HTP+HVX_W8";
+        loss1c::HvxStatus hs;
+        hs.workerCount = 8;
+        hs.workerCountDim = 8;
+        hs.nsSteps = 5;
+        hs.workerIdentityOk = true;
+        hs.ok = true;
+        if (step == 2) {
+          if (std::string(kind) == "app_read") qs.appReadValidated = false;
+          if (std::string(kind) == "worker_identity") { hs.workerCount = 7; hs.workerIdentityOk = false; }
+          if (std::string(kind) == "ns_steps") hs.nsSteps = 4;
+        }
+        c.setStepStatus(c.steps().size() - 1, qs, hs);
+      }
+      check(!c.finalize("host-test"), std::string("bad_flag_") + kind + "_finalize_refused");
+      check(!std::filesystem::exists(std::filesystem::path(kHostRoot) / badName),
+            std::string("bad_flag_") + kind + "_no_output");
     }
 
     std::cout << "loss1c_capture_host_test=" << (fails == 0 ? "PASS" : "FAIL") << " fails=" << fails << "\n";

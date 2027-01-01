@@ -128,11 +128,18 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
     // name, so treat either as an absolute root.
     const bool absolute = rootPath.is_absolute() || rootPath.has_root_directory();
     if (allowAbsoluteSandboxRoot) {
-      // Explicit safe path only: absolute, no traversal, no symlink component,
-      // and a dedicated "loss1c" path component to avoid arbitrary locations.
+      // Device-only path: the root must be an explicit path inside this app's
+      // private data directory (never a caller-chosen arbitrary location),
+      // ending in a dedicated "loss1c" component, with no traversal and no
+      // symlink component.
       if (!absolute) return false;
-      if (rootPath.filename() != "loss1c" && rootPath.filename() != "loss1c-capture") return false;
       if (root.find("..") != std::string::npos) return false;
+      if (rootPath.filename() != "loss1c" && rootPath.filename() != "loss1c-capture") return false;
+      const std::string normalized = rootPath.generic_string();
+      const bool inPrivateData =
+          normalized.rfind("/data/user/0/com.yuubinnkyoku.phonelm/", 0) == 0 ||
+          normalized.rfind("/data/data/com.yuubinnkyoku.phonelm/", 0) == 0;
+      if (!inPrivateData) return false;
       if (hasSymlinkComponent(rootPath)) return false;
     } else {
       if (absolute) return false;
@@ -248,11 +255,47 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
     }
   }
 
+  // Evidence provenance: only the device QNN/HVX driver may claim
+  // qnn_evidence=true.  Host fake tests use kHostFake and never claim QNN
+  // evidence or an actual comparison.
+  enum class EvidenceMode { kHostFake, kDeviceQnn };
+
+  // A step is valid only when it was actually published and its capture data
+  // is complete and consistent, with genuine QNN/HVX status for the device.
+  static bool stepValid(const Loss1cStep& s, EvidenceMode mode) {
+    if (!s.ok || !s.published || s.failed || s.captureFailed) return false;
+    if (s.matrices.size() != 6) return false;
+    for (const auto& m : s.matrices) if (!m.hasPost) return false;
+    if (!s.qnn.prepared || !s.qnn.executed || !s.qnn.appReadValidated) return false;
+    if (!s.qnn.inputFinite || !s.qnn.targetFinite || !s.qnn.parametersFinite) return false;
+    if (!s.qnn.batchLossFinite || !s.qnn.batchGradientFinite || !s.qnn.updatedStateFinite) return false;
+    if (s.qnn.exampleCount != 8 || s.qnn.exampleLossFinite.size() != 8 ||
+        s.qnn.exampleGradientFinite.size() != 8 || s.qnn.exampleOutputFinite.size() != 8)
+      return false;
+    for (int i = 0; i < 8; ++i)
+      if (!s.qnn.exampleLossFinite[i] || !s.qnn.exampleGradientFinite[i] ||
+          !s.qnn.exampleOutputFinite[i]) return false;
+    if (s.hvx.rpcStatus != 0 || s.hvx.fallback || !s.hvx.outputFinite || !s.hvx.ok) return false;
+    if (!s.hvx.workerIdentityOk || s.hvx.workerCount != 8 || s.hvx.workerCountDim != 8 ||
+        s.hvx.kernelStatus != 0 || s.hvx.nsSteps != 5) return false;
+    if (mode == EvidenceMode::kDeviceQnn && s.qnn.backend.empty()) return false;
+    return true;
+  }
+
   // Write tensors + honest manifest (schema loss1c.headless_capture.v1) to the
-  // fresh destination.  Safe staging: pre-existing staging is refused, the
-  // staging dir is reserved exclusively, only owned files are cleaned.
-  bool finalize(const std::string& provenanceNote = "") {
-    if (!ready_ || steps_.empty()) return false;
+  // fresh destination.  Enforces exactly 2 valid steps and exactly 60 tensors
+  // (all six matrices with pre+post roles); any invalid/failed step refuses
+  // publication and leaves no output.  Safe staging: pre-existing staging is
+  // refused, the staging dir is reserved exclusively, only owned files are
+  // cleaned.
+  bool finalize(const std::string& provenanceNote = "", EvidenceMode mode = EvidenceMode::kHostFake) {
+    if (!ready_ || steps_.size() != 2) return false;
+    std::size_t totalTensors = 0;
+    for (const auto& s : steps_) {
+      if (!stepValid(s, mode)) return false;
+      totalTensors += s.matrices.size() * 5;
+    }
+    if (totalTensors != 60) return false;
     std::error_code ec;
     if (std::filesystem::exists(dest_, ec) || isSymlinkOrReparse(dest_)) return false;
     if (hasSymlinkComponent(dest_)) return false;
@@ -299,7 +342,7 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
         const std::filesystem::path manifest = staging / "manifest.json";
         if (std::filesystem::exists(manifest, ec) || isSymlinkOrReparse(manifest)) ok = false;
         else {
-          writeManifest(staging, provenanceNote);
+          writeManifest(staging, provenanceNote, mode);
           owned.push_back(manifest);
         }
       }
@@ -347,12 +390,16 @@ class Loss1cCapture final : public phonelm::nicopedia_muon_boundary::Observer {
     std::filesystem::remove(staging, ec);
   }
 
-  void writeManifest(const std::filesystem::path& dir, const std::string& provenanceNote) const {
+  void writeManifest(const std::filesystem::path& dir, const std::string& provenanceNote, EvidenceMode mode) const {
     std::ofstream out(dir / "manifest.json", std::ios::trunc);
     if (!out) throw std::runtime_error("LOSS1C_MANIFEST_OPEN");
     out << "{\n";
     out << "  \"schema\": \"" << kSchema << "\",\n";
-    out << "  \"flags\": {\"host_only\": false, \"qnn_evidence\": true, \"qnn_comparison\": true, \"numerical_terminal\": false, \"synthetic_only\": true, \"capture_adapter\": true, \"python_replay\": true},\n";
+    const bool device = mode == EvidenceMode::kDeviceQnn;
+    out << "  \"flags\": {\"host_only\": " << (device ? "false" : "true")
+        << ", \"qnn_evidence\": " << (device ? "true" : "false")
+        << ", \"qnn_comparison\": " << (device ? "true" : "false")
+        << ", \"numerical_terminal\": false, \"synthetic_only\": true, \"capture_adapter\": true, \"python_replay\": true},\n";
     out << "  \"capture_adapter\": {\"instance_only\": true, \"production_hook\": false, \"synthetic_marker\": \"" << kMarker << "\", \"layer_zero_based\": " << kCaptureLayer << "},\n";
     out << "  \"provenance\": {\"model\": \"headwise_g1_sigmoid\", \"seed\": 1, \"initializer\": \"tiny_lm::initialParameters\", \"stream\": \"LCG x0=20270102 x=(1664525x+1013904223) mod 2^32 token=x>>22\", \"batches\": 2, \"batch_size\": 8, \"tokens\": 32, \"effective_lr\": {\"muon\": 0.005, \"aux_adam\": 0.0022}, \"momentum\": 0.95, \"nesterov\": true, \"ns_steps\": 5, \"note\": \"" << provenanceNote << "\"},\n";
     out << "  \"steps\": [\n";

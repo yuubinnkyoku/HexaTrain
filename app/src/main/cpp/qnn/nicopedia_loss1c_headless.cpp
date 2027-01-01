@@ -129,6 +129,11 @@ std::string failReport(const std::string& classification, const std::string& err
 
 std::string runHeadlessCapture(const std::string& outputRoot,
                                const std::string& outputName) {
+#if defined(NDEBUG)
+  // Debug/instrumentation-only entry: never available in a release build.
+  (void)outputRoot; (void)outputName;
+  return failReport("DEBUG_ONLY", "LOSS1C_HEADLESS_DEBUG_ONLY");
+#else
   const Config config = productionConfig();
   std::string error;
   if (!tiny_lm::validateConfig(config, &error))
@@ -161,10 +166,13 @@ std::string runHeadlessCapture(const std::string& outputRoot,
   if (!allFiniteParams(state.parameters))
     return failReport("INITIAL_STATE", "INITIAL_PARAMETERS_NONFINITE");
 
+  // Expected diagnostic APP_READ sizes under the selected flags
+  // (diagnosticOutputs=true, FULL, NONE taps, minimalGenerationOutputs=false).
+  const std::size_t kLogitsSize = std::size_t(config.tokens) * config.vocabularySize;
+  const std::size_t kOutputSize = std::size_t(config.tokens) * config.dimension;
+  const std::size_t kGateSize = std::size_t(config.tokens) * config.numHeads;
+
   Stream stream;
-  bool allStepsOk = true;
-  std::vector<QnnStatus> qnnStatus;
-  std::vector<HvxStatus> hvxStatus;
   for (std::uint32_t step = 1; step <= kSteps; ++step) {
     const auto batch = makeBatch(stream, kBatchSize);
     QnnStatus qs;
@@ -173,8 +181,12 @@ std::string runHeadlessCapture(const std::string& outputRoot,
     qs.exampleCount = int(batch.size());
     TinyTransformerParameters gradient = zerosLike(state.parameters);
     double lossSum = 0.0;
-    bool executeOk = true;
-    for (const auto& example : batch) {
+    // Every one of the 8 examples must individually succeed; stop at the first
+    // failure (execute status, APP_READ validation, registry, sizes, outputs,
+    // finiteness) before any accumulation or optimizer dispatch.
+    std::string badReason;
+    for (std::size_t ei = 0; ei < batch.size(); ++ei) {
+      const auto& example = batch[ei];
       const auto input = tiny_lm::oneHot(example.input, config.vocabularySize);
       const auto target = tiny_lm::oneHot(example.target, config.vocabularySize);
       const bool inputFinite = allFinite(input);
@@ -185,28 +197,61 @@ std::string runHeadlessCapture(const std::string& outputRoot,
       std::string execError;
       const bool executed = runtime.executeTinyTransformerTraining(
           input, target, state.parameters, 0.0f, outputs, execError);
-      qs.executed = qs.executed || executed;
-      qs.appReadValidated = qs.appReadValidated || (executed && outputs.appReadValidated);
-      if (!executed) {
-        executeOk = false;
-        qs.exampleLossFinite.push_back(false);
-        qs.exampleGradientFinite.push_back(false);
-        qs.exampleOutputFinite.push_back(false);
-        continue;
+      const bool appReadOk = executed && outputs.appReadValidated;
+      bool lossFinite = false, gradientFinite = false, outputOk = false;
+      std::string reason;
+      if (!inputFinite || !targetFinite) reason = "QNN_INPUT_NONFINITE";
+      else if (!executed) reason = "QNN_EXECUTE_FAILED:" + execError;
+      else if (!outputs.appReadValidated) reason = "QNN_APP_READ_NOT_VALIDATED";
+      else if (outputs.logits.size() != kLogitsSize ||
+               outputs.output.size() != kOutputSize ||
+               outputs.probabilities.size() != kLogitsSize ||
+               outputs.dLogits.size() != kLogitsSize ||
+               outputs.dOutput.size() != kOutputSize ||
+               outputs.layerInputGradients.size() != config.numLayers ||
+               outputs.attentionGates.size() != config.numLayers)
+        reason = "QNN_REQUIRED_OUTPUT_SIZE";
+      else if (!allFinite(outputs.output) || !allFinite(outputs.logits) ||
+               !allFinite(outputs.probabilities) || !allFinite(outputs.dLogits) ||
+               !allFinite(outputs.dOutput))
+        reason = "QNN_OUTPUT_NONFINITE";
+      else {
+        bool structureOk = true;
+        for (const auto& v : outputs.layerInputGradients)
+          if (v.size() != kOutputSize || !allFinite(v)) structureOk = false;
+        for (const auto& v : outputs.attentionGates)
+          if (v.size() != kGateSize || !allFinite(v)) structureOk = false;
+        if (!structureOk) reason = "QNN_DIAGNOSTIC_OUTPUT_INVALID";
+        else if (!boundary::candidateStateValid(state.parameters, outputs.gradients))
+          reason = "QNN_GRADIENT_REGISTRY_MISMATCH";
+        else {
+          lossFinite = std::isfinite(outputs.loss);
+          gradientFinite = true;
+          outputOk = true;
+          if (!lossFinite) reason = "QNN_LOSS_NONFINITE";
+        }
       }
-      const bool lossFinite = std::isfinite(outputs.loss);
-      const bool gradientFinite = allFiniteParams(outputs.gradients);
-      const bool outputFinite = allFinite(outputs.output);
-      qs.exampleLossFinite.push_back(lossFinite);
-      qs.exampleGradientFinite.push_back(gradientFinite);
-      qs.exampleOutputFinite.push_back(outputFinite);
-      if (!lossFinite || !gradientFinite) executeOk = false;
-      if (lossFinite) lossSum += outputs.loss;
-      if (gradientFinite) addScaled(gradient, outputs.gradients, 1.0f / float(kBatchSize));
+      const bool exampleOk = appReadOk && reason.empty() && lossFinite && gradientFinite && outputOk;
+      qs.exampleLossFinite.push_back(exampleOk && lossFinite);
+      qs.exampleGradientFinite.push_back(exampleOk && gradientFinite);
+      qs.exampleOutputFinite.push_back(exampleOk && outputOk);
+      if (!exampleOk) {
+        qs.executed = false;
+        qs.appReadValidated = false;
+        badReason = "EXAMPLE_" + std::to_string(ei) + ":" + (reason.empty() ? "FAILED" : reason);
+        break;  // stop at first failure: no accumulation, no dispatch
+      }
+      lossSum += outputs.loss;
+      addScaled(gradient, outputs.gradients, 1.0f / float(kBatchSize));
     }
+    const bool allExamplesOk = qs.exampleLossFinite.size() == batch.size() &&
+                               qs.exampleGradientFinite.size() == batch.size() &&
+                               qs.exampleOutputFinite.size() == batch.size() && badReason.empty();
+    qs.executed = allExamplesOk;
+    qs.appReadValidated = allExamplesOk;
     const float loss = float(lossSum / double(kBatchSize));
-    qs.batchLossFinite = std::isfinite(loss);
-    qs.batchGradientFinite = allFiniteParams(gradient);
+    qs.batchLossFinite = allExamplesOk && std::isfinite(loss);
+    qs.batchGradientFinite = allExamplesOk && allFiniteParams(gradient);
     qs.parametersFinite = allFiniteParams(state.parameters);
     qs.updatedStateFinite = qs.batchGradientFinite && qs.parametersFinite;
 
@@ -224,17 +269,12 @@ std::string runHeadlessCapture(const std::string& outputRoot,
     auto dispatch = [&](const State& s, const TinyTransformerParameters& g,
                         const phonelm::nicopedia_muon::Config& c) {
       BackendResult result;
-      if (!executeOk || !qs.batchLossFinite || !qs.batchGradientFinite) {
+      if (!allExamplesOk || !qs.batchLossFinite || !qs.batchGradientFinite) {
         result.earlyFailure = true;
-        result.error = !executeOk ? "QNN_EXECUTE_FAILED" : "QNN_BATCH_NONFINITE";
+        result.error = badReason.empty() ? "QNN_BATCH_NONFINITE" : badReason;
         return result;
       }
       auto hvx = phonelm::nicopedia_hvx_muon::update(s.parameters, g, s.momentum, s.adamM, s.adamV, c);
-      result.update = std::move(hvx.update);
-      result.rpcStatus = hvx.rpcStatus;
-      result.fallback = hvx.fallback;
-      result.outputFinite = hvx.outputFinite;
-      result.earlyFailure = false;
       hs.rpcStatus = hvx.rpcStatus;
       hs.fallback = hvx.fallback;
       hs.outputFinite = hvx.outputFinite;
@@ -243,25 +283,51 @@ std::string runHeadlessCapture(const std::string& outputRoot,
       hs.workerCountDim = hvx.workerCountDim;
       hs.nsSteps = hvx.nsSteps;
       hs.workerIdentityOk = hvx.workerCount == 8 && hvx.workerCountDim == 8 && hvx.kernelStatus == 0;
-      hs.ok = hs.rpcStatus == 0 && !hs.fallback && hs.outputFinite && hs.workerIdentityOk;
+      hs.ok = hs.rpcStatus == 0 && !hs.fallback && hs.outputFinite && hs.workerIdentityOk &&
+              hs.nsSteps == 5;
+      if (!hs.ok) {
+        // HVX identity / NS5 / RPC / fallback / output finiteness must be
+        // validated BEFORE publication: never let runStep publish a candidate
+        // from an invalid HVX call.
+        result.earlyFailure = true;
+        result.rpcStatus = hvx.rpcStatus;
+        result.fallback = hvx.fallback;
+        result.outputFinite = hvx.outputFinite;
+        result.error = !hvx.update.error.empty() ? hvx.update.error : "HVX_IDENTITY_OR_STATUS_INVALID";
+        return result;
+      }
+      result.update = std::move(hvx.update);
+      result.rpcStatus = 0;
+      result.fallback = false;
+      result.outputFinite = true;
       if (!result.update.error.empty()) result.error = result.update.error;
       return result;
     };
     const StepOutcome outcome = boundary::runStep(
         state, gradient, updateConfig, int(step), loss, "QNN_HTP+HVX_W8", batchIds, dispatch, &capture);
-    qs.updatedStateFinite = qs.updatedStateFinite && allFiniteParams(state.parameters);
-    const std::size_t index = capture.steps().size() - 1;
-    capture.setStepStatus(index, qs, hs);
-    if (!outcome.ok || !outcome.published || !hs.ok) allStepsOk = false;
-    qnnStatus.push_back(qs);
-    hvxStatus.push_back(hs);
+    // Truthful all-four updated-state finite check (parameters, momentum,
+    // Adam M, Adam V), and capture status attached to the matching step.
+    const bool fourStatesFinite = allFiniteParams(state.parameters) &&
+                                  allFiniteParams(state.momentum) &&
+                                  allFiniteParams(state.adamM) && allFiniteParams(state.adamV);
+    qs.updatedStateFinite = qs.updatedStateFinite && fourStatesFinite;
+    if (capture.steps().empty() || capture.steps().size() > std::size_t(step) ||
+        capture.steps().back().step != int(step))
+      return failReport("CAPTURE_STEP", "LOSS1C_STEP_RECORD_MISSING");
+    capture.setStepStatus(capture.steps().size() - 1, qs, hs);
+    if (!outcome.ok || !outcome.published || !hs.ok || !allExamplesOk || !fourStatesFinite ||
+        !qs.updatedStateFinite) {
+      // No continuation after a bad step and no finalize/publication on ANY
+      // failure.
+      return failReport("STEP_" + std::to_string(step),
+                        badReason.empty() ? "STEP_NOT_PUBLISHED_OR_INVALID" : badReason);
+    }
   }
-  if (!capture.finalize("loss1c-headless"))
+  if (!capture.finalize("loss1c-headless", Loss1cCapture::EvidenceMode::kDeviceQnn))
     return failReport("CAPTURE_FINALIZE", "LOSS1C_FINALIZE_FAILED");
 
   std::ostringstream out;
-  out << "LOSS1C_HEADLESS_CAPTURE\nstatus=" << (allStepsOk ? "SUCCESS" : "FAILED")
-      << "\nsteps=" << capture.steps().size()
+  out << "LOSS1C_HEADLESS_CAPTURE\nstatus=SUCCESS\nsteps=" << capture.steps().size()
       << "\nhost_only=false\nqnn_evidence=true\nsynthetic_only=true\n";
   for (std::size_t i = 0; i < capture.steps().size(); ++i) {
     const auto& s = capture.steps()[i];
@@ -276,6 +342,7 @@ std::string runHeadlessCapture(const std::string& outputRoot,
   }
   out << runtime.apiTraceSummary() << runtime.diagnostics();
   return out.str();
+#endif
 }
 
 }  // namespace phonelm::loss1c
