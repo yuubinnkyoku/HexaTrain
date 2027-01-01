@@ -8890,3 +8890,24 @@ pristine 72 面を確認。0xA5A5 は P/H/L で 20/25/0。
 全48 relL2 がセッションと12桁一致、P 全24点帯内、B normal 全24点帯内。
 公式 terminal は `B3_R2_REALSHAPE_TRAINSTEP_WITHIN_PREREG_BAND`、ts-2 はクローズ。
 [Phase E 記録](evidence/ts2-body-0x0C2A6012/POSTVALIDATION.md)。
+
+## §147 ts-3 rev4.3 Phase E PASS・クローズ（2027-01-02 JST）
+
+Astra が Phase D `8705c2a` を装置接触ゼロで独立検証。remote lineage、audit の
+ACQUIRE 01:50:31 / RELEASE 01:51:16 (LOST なし)、lock pin (`$PPID` + 固定 ownerid +
+project) の finish まで維持、rc/stop 0、top-resumed 7 サンプル (単一 foreground package、
+最大ギャップ 3 秒、body 被覆)、identity/digests、RPC 成功、metadata 1024 語 (time 正)、
+slots 1179648 語 (有限・範囲内)、pristine 面なし、0xA5A5 P/H/L 13/13/0 と 14/18/0、
+CSV の git/stdout 完全一致を確認。stdout の SHA-256 は private/local
+`9af3e2b5…afac`、git は `b728cc60…e8d4` (CRLF 正規化のみの差)。
+独立 frozen FP64 oracle の 96 relL2 が rtol 5e-12 で一致、全帯内、B global normal 単一枝。
+t24: 64×128 P 1.6629344208e-3 / B 3.48317284235e-5 (収束 P 0.2760170959552594 /
+B 0.2760155185003463)、128×64 P 1.77441005532e-3 / B 3.67998219546e-5 (収束 P
+0.2705726954950586 / B 0.27056707146540177)。
+公式 terminal は `B3_R2_RECT_TRAINSTEP_WITHIN_PREREG_BAND` (synthetic one seed only)。
+ts-3 は rev3/rev3.1 の monitor ギャップ・契約失敗、rev4 の monitor 競合 STOP_STATUS=6、
+rev4.1 の gate 76、rev4.2 の Phase B BLOCKED を経て、rev4.3 の lock pin と `gadb`
+ラッパーで PASS。2027-01-01 04:17–04:22 JST の gate 外 adb インシデント 5 回は登録証跡から
+除外。Phase D の gate/session/identity/body は各 1、retry 0、予算消費済み。
+[Phase E 記録](evidence/ts3-body-0x0C2A6016-r43/POSTVALIDATION.md)・
+[Phase D 報告](evidence/ts3-body-0x0C2A6016-r43/PHASE_D_RESULT.md)。

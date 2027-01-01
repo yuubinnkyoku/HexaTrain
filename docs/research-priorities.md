@@ -4687,3 +4687,23 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   公式 terminal は `B3_R2_REALSHAPE_TRAINSTEP_WITHIN_PREREG_BAND`。
   128×128 以上、実 LLM 損失への統合、実用速度は次工程の指示待ち。
   [Phase E 記録](evidence/ts2-body-0x0C2A6012/POSTVALIDATION.md)。
+
+- **ts-3 rev4.3 Phase E PASS・クローズ（2027-01-02、Astra 独立検証）。** Mode 54、
+  schema 0x0C2A5019、stamp 0x0C2A6016、q=6、矩形 ffn_w1 64×128 / ffn_w2 128×64 の
+  24 ステップ P/B 閉ループ。Phase D `8705c2a`、Phase B `98cf40d`、Phase A `72c4152`。
+  remote lineage、audit ACQUIRE 01:50:31 / RELEASE 01:51:16 (LOST なし)、lock pin の
+  finish まで維持、rc/stop 0、top-resumed 7 サンプル (単一 foreground package、最大
+  ギャップ 3 秒、body 被覆)、identity/digests、RPC 成功、metadata 1024 語 (time 正)、
+  slots 1179648 語 (有限・範囲内)、pristine 面なし、0xA5A5 P/H/L 13/13/0 と 14/18/0、
+  CSV と stdout の完全一致を確認。独立 frozen FP64 oracle の 96 relL2 が rtol 5e-12 で
+  一致し全帯内、B は global normal 単一枝。t24 64×128 P 1.662934e-3 / B 3.483173e-5、
+  128×64 P 1.774410e-3 / B 3.679982e-5。公式 terminal は
+  `B3_R2_RECT_TRAINSTEP_WITHIN_PREREG_BAND` (synthetic one seed only)。
+  ts-3 rev3/rev3.1 は monitor ギャップ・契約失敗で停止、rev4 は monitor 競合で
+  STOP_STATUS=6、rev4.1 は gate 76、rev4.2 は Phase B BLOCKED (同一プロジェクト置換の
+  検出不足)、rev4.3 で lock pin と `gadb` ラッパーを導入して PASS。2027-01-01 04:17–04:22
+  JST の gate 外 adb インシデントの 5 回の identity+body は登録証跡から除外。
+  次は実モデル学習への組み込み・速度検証は別登録の指示待ち。
+  [Phase E 記録](evidence/ts3-body-0x0C2A6016-r43/POSTVALIDATION.md)・
+  [Phase D 報告](evidence/ts3-body-0x0C2A6016-r43/PHASE_D_RESULT.md)・
+  [登録](hmx-v81-ts3-rev4.3-runner-registration.md)。
