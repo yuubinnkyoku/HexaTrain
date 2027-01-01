@@ -1,0 +1,50 @@
+PASS project_rev43
+PASS evid_r43
+PASS dev_evid_r43
+PASS private_r43
+PASS record_r43
+PASS check_file_rev43
+PASS branch_pinned
+PASS stamp
+PASS hash_e68f30c6
+PASS hash_ccc794eb
+PASS hash_04539410
+PASS hash_9d180edf
+PASS gate_literal
+PASS min_mem_1
+PASS no_ts3_gate_override
+PASS preflight_run54_count_1
+PASS preflight_all_runs_2
+PASS preflight_bad_absent
+PASS preflight_direct_adb_0
+PASS preflight_regex_present
+PASS no_direct_adb_calls
+PASS wrapper_command_adb_once
+PASS no_gate_status
+PASS no_kill_mon
+PASS pin_ppid
+PASS pin_ownerid
+PASS pin_project
+PASS lock_pin_ok
+PASS lock_lost_file
+PASS ownership_booleans
+PASS finish_lock_lost_invalidate
+PASS finish_guard_pin
+PASS finish_cleanup_gadb
+PASS monitor_gadb
+PASS body_gadb
+PASS identity_gadb
+PASS stop_flag
+PASS stop_flag_check_loop
+PASS no_gate_status_file
+fails=0
+== bash -n ==
+bash_n=PASS
+== hashes ==
+e68f30c69de2d8c70c123b0f88b121ff20e18186c6ca6c97759c00c4043ab8a7 *build/d8skel/ts3-rev4-body-r1.so
+ccc794eb687743fe1f8489801419541366b75a91f877a2728790b705e3cddf29 *build/n1host/ts3rev4/hexatrain_hmx_acc_residual_test
+045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1 *build/n1host/libhexatrain_hmx_acc_residual.so
+9d180edfce8df0aaa1095f31f6b8a7ff1ad05ba4952f060715bfad4f34b3a9db *scripts/ts3_top_resumed_parser.sh
+0ab17a31fe618234ec0844bd6571cb245e83872c89623aa5bed294fbc7d8e8ba *docs/evidence/ts3-body-0x0C2A6016/frozen.json
+== not run in Phase A ==
+mock_harness=NOT_RUN verify_suites=NOT_RUN runner_execution=NOT_RUN gate=NOT_RUN adb=NOT_RUN build=NOT_RUN test_shell_scripts=NOT_RUN
