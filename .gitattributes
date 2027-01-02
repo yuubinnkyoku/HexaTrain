@@ -358,3 +358,4 @@ scripts/loss1d_ns5_simulator.py text eol=lf
 scripts/test_loss1d_ns5_simulator.py text eol=lf
 docs/loss1d-ns5-simulator.md text eol=lf
 docs/evidence/loss1c-capture11/LOSS1D_PACKER_VERIFIED.md text eol=lf
+docs/evidence/loss1c-capture11/LOSS1D_SIMULATOR_BLOCKED.md text eol=lf
