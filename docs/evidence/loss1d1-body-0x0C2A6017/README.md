@@ -27,6 +27,9 @@ single gated HMX B3/R2 NS5 replay of 12 frozen inputs、live training なし。
 - `scripts/run_loss1d1_body.sh` (runner: ts-3 rev4.3 safety model + loss1d-1 stamp/mode55/pins)。
 - `scripts/build_hmx_loss1d1.ps1` + `scripts/build_hmx_loss1d1_skel.ps1` (1 build recipe)。
 - `scripts/audit_loss1d1_contract.py`、`scripts/audit_loss1d1_runner.py` (offline audits)。
+- `scripts/test_loss1d1_runner_timing.py` (pure timing/lock tests: monitor_decision 3000000us 境界、OK rc 0、takeover、regression、lock_read_field の NUL/empty/multiline/CR、gadb_precheck の sticky marker)。
+- runner は ts-3 rev4.3 の安全モデルに capture-11 の sticky pins (`gadb_precheck`) と
+  EPOCHREALTIME microsecond monitor (2s target / 3s max, subsecond timestamps) を移植済み。
 - `probe_dsp.c` / `probe_host.c` に mode55 登録 (MODE_MAX 55、mode55 dispatch)。
 
 ## build (1 build、単一 recipe)
