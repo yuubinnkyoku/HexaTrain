@@ -1,0 +1,29 @@
+# loss1d-2 (mode 56) Phase A DRAFT (offline のみ、未登録、device/build なし)
+
+2027-01-02 JST。branch `codex/hmx-loss1d-2-20270102` (親 `c92767a`)。loss1d-1 (`81feb3c`) は
+Phase B BLOCKED ([../loss1d1-body-0x0C2A6017/PHASE_B_BLOCKED.md](../loss1d1-body-0x0C2A6017/PHASE_B_BLOCKED.md))。
+draft prereg: [hmx-v81-loss1d-2-device-prereg.md](../../hmx-v81-loss1d-2-device-prereg.md)。
+
+## loss1d-1 BLOCKED の修正 (draft)
+
+- runner `scripts/run_loss1d2_body.sh`: `CHECK_FILE` と diff guard を自身に修正、body 出力
+  ラベル `loss1d2_`、skel `loss1d2-body-r1.so`、terminal ラベル `LOSS1D_NS5_*`、branch
+  `codex/hmx-loss1d-2-20270102`、sticky lock + EPOCHREALTIME microsecond monitor。
+- host `hmx_loss1d2_host.h`: `hmx_loss1d2_load_ref` を必ず呼び、reference FNV-1a checksum
+  を検証、raw `loss1d2_slots=` / `loss1d2_meta=` と verdict を出力。
+- handler `hmx_mode56_loss1d2.h`: 出力 store の実 tile coverage (square 8 / wide 16、
+  合計 128)、`ns[1]` wide `transpose_right=1`、per-plane pristine/padding。
+- `probe_loss1d2_tile_emul.c`: 全 tile indexing を bounds check 付き host emulation
+  (非対称データ) で検証。
+
+## 検証 (offline、PC-only、DSP build/device なし)
+
+- `loss1d2_contract_audit=PASS`、`loss1d2_runner_audit=PASS`、
+  `loss1d2_runner_timing_tests=PASS`、`loss1d2_host_selftest=PASS checks=26`、
+  `loss1d2_tile_emul=PASS checks=12`。
+- 生成 header/binary (`build/loss1d2gen/`) は ignored。
+
+## gaps
+
+- 未登録 draft。DSP build なし (handler は host コンパイル不可)。device/ADB/gate/status
+  なし。Phase B PASS なし (`PHASE_B.md` 不在)。device 実行は owner の return notice 後まで保留。

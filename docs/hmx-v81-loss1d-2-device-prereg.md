@@ -1,0 +1,58 @@
+# loss1d-2 事前登録 DRAFT (offline、未登録): HMX B3/R2 NS5 replay (12 frozen inputs, mode 56)
+
+2027-01-02 JST。**draft のみ (offline、未登録、device/build なし)**。branch
+`codex/hmx-loss1d-2-20270102` (親 `c92767a`)、Mode 56、q=6、schema `0x0C2A501B`、
+stamp `0x0C2A6018`、trials 1。loss1d-1 (`81feb3c`) は Phase B BLOCKED
+([PHASE_B_BLOCKED](evidence/loss1d1-body-0x0C2A6017/PHASE_B_BLOCKED.md))。loss1d-1 の登録・
+evidence は保存し置換しない。
+
+## loss1d-1 の BLOCKED 修正 (loss1d-2 draft)
+
+- runner: `CHECK_FILE` と diff guard を自身 (`scripts/run_loss1d2_body.sh`) に修正。
+  body 出力ラベルを `loss1d2_` に、skel 名 `loss1d2-body-r1.so`、terminal ラベルを
+  `LOSS1D_NS5_*` に修正。branch `codex/hmx-loss1d-2-20270102`、capture-11 の sticky lock
+  (`gadb_precheck`) と EPOCHREALTIME microsecond monitor を継承。
+- host: `hmx_loss1d2_report` が `hmx_loss1d2_load_ref` を必ず呼び、reference の FNV-1a
+  checksum を検証し、全 raw `loss1d2_slots=` / `loss1d2_meta=` と正確な verdict を出力する。
+- DSP handler: `l1d2_chain` の出力 store は実際の 32×32 tile store を coverage で数える
+  (hi/lo 各 1: square 8、wide 16、合計 128)。`ns[1]` は wide で `transpose_right=1` (旧
+  loss1d-1 の `transpose_right=0` は wide X で OOB)。per-plane pristine/padding と coverage
+  合計 128 を contract で強制。
+- 全 tile indexing を host emulation (`probe_loss1d2_tile_emul.c`, bounds check 付き、非対称
+  データ) で検証。
+
+## 凍結予測 (loss1d-1 と同じ Astra scaled normal、%.17g、case order)
+
+```
+7.8804970486241486e-06
+7.7086417630786667e-06
+1.5842013548067648e-05
+1.3712187967370093e-05
+6.2809716271773282e-06
+7.2390146652336894e-06
+6.2049883552543548e-06
+6.2751256217514545e-06
+1.2083312808915161e-05
+1.0705580909886559e-05
+6.026846090646296e-06
+6.1112065968555361e-06
+```
+
+FTZ diagnostic only (決して受理しない)。input aggregate
+`40c1a1df331b7c8d9d1b9a866d622a134dc467bb2677d66faddc60be166f930b`。判定は loss1d-1 と
+同じ (`LOSS1D_NS5_WITHIN_PREREG_BAND` / `LOSS1D_NS5_OUT_OF_SET` / `LOSS1D_NS5_CONTRACT_FAILED`)。
+
+## 予算
+
+1 build / 1 gate / 1 session / 1 identity / 1 body RPC / 0 retry。device 実行は owner の
+return notice 後まで保留。**この draft は未登録であり、device/build/prereg は行っていない。**
+
+## 検証 (offline、PC-only)
+
+- `audit_loss1d2_contract.py`: `loss1d2_contract_audit=PASS`。
+- `audit_loss1d2_runner.py`: `loss1d2_runner_audit=PASS`。
+- `test_loss1d2_runner_timing.py`: `loss1d2_runner_timing_tests=PASS`。
+- `probe_loss1d2_host_selftest`: `loss1d2_host_selftest=PASS checks=26`。
+- `probe_loss1d2_tile_emul`: `loss1d2_tile_emul=PASS checks=12`。
+- handler (`hmx_mode56_loss1d2.h`) は DSP コンテキスト依存のため host コンパイル不可
+  (次回 DSP build で検証)。生成 header/binary は ignored。
