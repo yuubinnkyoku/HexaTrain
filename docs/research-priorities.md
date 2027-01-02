@@ -4707,3 +4707,17 @@ DeepSeek-V4.1-Flashからは、もう一段**parameter roleとruntime representa
   [Phase E 記録](evidence/ts3-body-0x0C2A6016-r43/POSTVALIDATION.md)・
   [Phase D 報告](evidence/ts3-body-0x0C2A6016-r43/PHASE_D_RESULT.md)・
   [登録](hmx-v81-ts3-rev4.3-runner-registration.md)。
+
+- **loss-1c capture-11 Phase E PASS・クローズ（2027-01-02、Astra 独立検証、contract only）。**
+  capture-11 (48b867, 親 30be793 → 1cfa2bc) の Phase D は gate 取得・identity・
+  install・single instrumentation OK・monitor 5 サンプル (同一 package、max gap 2.427887 s、
+  coverage OK)・新規 UUID 1 個 export (manifest sha256 b8a0fe6…f8e1、60 ファイル) を
+  確認し、offline validator v2 の terminal は LOSS1C_CAPTURE_SUPPORTED (contract only、
+  stop 0、retry 0)。独立 post hoc diagnostic (terminal ではない) は FP32 B=.95 momentum/
+  Nesterov、FP64 norm+1e-7 NS5、lr .005、sqrt(max(1,cols/rows)) で momentum relL2 12 ケース
+  すべて zero、post W relL2 2.6446591444059207e-08〜3.9052946595295683e-08。synthetic token
+  stream、real QNN gradients、HVX W8 (HMX claim なし)。次は loss-1d offline 準備
+  (host fixture packer、FP32/FP64 split f16 wide 64×N、digest/orientation/norm、ts-3
+  再利用評価) のみで、device prereg・数値帯は独立 Astra freeze 待ち。
+  [Phase E 記録](evidence/loss1c-capture11/PHASE_E.md)・
+  [Phase D 報告](evidence/loss1c-capture11/PHASE_D_RESULT.md)。

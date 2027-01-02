@@ -8911,3 +8911,27 @@ rev4.1 の gate 76、rev4.2 の Phase B BLOCKED を経て、rev4.3 の lock pin 
 除外。Phase D の gate/session/identity/body は各 1、retry 0、予算消費済み。
 [Phase E 記録](evidence/ts3-body-0x0C2A6016-r43/POSTVALIDATION.md)・
 [Phase D 報告](evidence/ts3-body-0x0C2A6016-r43/PHASE_D_RESULT.md)。
+
+## §148 loss-1c capture-11 Phase E PASS・クローズ（2027-01-02 JST）
+
+Astra が capture-11 Phase D (48b867, 親 30be793 → 1cfa2bc) を装置接触ゼロで独立検証。
+origin lineage、gate audit 2 記録、ownership、installed hashes、single instrumentation OK、
+raw 5 samples (同一 package、max gap 2.427887 s、coverage OK)、新規 UUID 1 個の export
+manifest sha256 b8a0fe600735301a8f950fb56de1a42a00f16725238c69a3d26835bc893f8e1、
+全 60 ファイルの SHA-256・有限性・shape / fan_in / fan_out / layer 9・initial CPU W・
+zero M・continuity を確認。offline validator v2 の terminal は
+LOSS1C_CAPTURE_SUPPORTED (contract only、stop 0、retry 0、数値解釈なし)。
+独立 post hoc diagnostic (terminal ではない): FP32 B=.95 momentum/Nesterov、FP64
+norm+1e-7 NS5、3.4445 / -4.775 / 2.0315、lr .005、sqrt(max(1,cols/rows)) を各 pre-state
+から計算。momentum relL2 は 12 ケースすべて zero、post W relL2 は min
+2.6446591444059207e-08 / max 3.9052946595295683e-08。synthetic token stream、real QNN
+gradients、HVX W8 (HMX claim なし)。
+loss-1c の経緯: capture-4/5 は gate 前/helper path、capture-8 は contract FAILED (step
+effective_lr.momentum の decimal 比較)、capture-9 は monitor coverage stop 6、capture-10 は
+Phase B BLOCKED (lock_read_field の NUL 受理・sticky loss marker 未強制) を経て、capture-11
+(builtin lock reads、sticky marker、EPOCHREALTIME subsecond monitor、validator v2 の厳密
+serialized step metadata) で PASS。次は loss-1d offline 準備 (host fixture packer、
+FP32/FP64 split f16 wide 64×N、digest/orientation/norm、ts-3 再利用評価) のみで、
+device prereg・数値帯は独立 Astra freeze 待ち。
+[Phase E 記録](evidence/loss1c-capture11/PHASE_E.md)・
+[Phase D 報告](evidence/loss1c-capture11/PHASE_D_RESULT.md)。
