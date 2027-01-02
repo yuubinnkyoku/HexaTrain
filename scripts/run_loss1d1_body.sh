@@ -99,7 +99,7 @@ finish() {
     if [ -e "${LOCK_LOST_FILE:-}" ]; then rc=15; fi
     ownership_append_finish
     {
-        echo "end_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        echo "end_utc=$(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' "$(printf '%(%s)T' -1)")"
         echo "stop_status=$rc"
     } >> "$EVID/run_utc.txt" 2>/dev/null || true
     echo "evidence_files:"
@@ -119,32 +119,80 @@ finish_on_exit() {
 # Local-file lock ownership pin: the gate writes project/pid/ownerid into
 # $GATE_DIR/.lock while holding the lock.  No gate status / adb call is made
 # here; this is a pure file read.
+# Bash-builtin lock field reader (no cat/tr subprocesses on the hot path).
+# Reads the COMPLETE raw file with the `read` builtin; a NUL byte makes
+# `read -d ''` return 0, only a normal EOF (rc=1) is accepted.  The file must
+# be a readable regular non-symlink, non-empty, without CR or multiline.
+lock_read_field() {
+    local path="$1" content="" rrc=0
+    LOCK_FIELD_VALUE=""
+    [ -f "$path" ] || return 1
+    [ ! -L "$path" ] || return 1
+    [ -r "$path" ] || return 1
+    IFS= read -r -d '' content < "$path"; rrc=$?
+    [ "$rrc" -eq 1 ] || return 1
+    [ -n "$content" ] || return 1
+    case "$content" in
+        *$'\r'*) return 1 ;;
+    esac
+    content="${content%$'\n'}"
+    case "$content" in
+        *$'\n'*) return 1 ;;
+    esac
+    [ -n "$content" ] || return 1
+    LOCK_FIELD_VALUE="$content"
+    return 0
+}
+
 lock_pin_ok() {
     local lp lpid lown
     [ -d "$LOCK_DIR" ] || return 1
     [ -n "${PINNED_PID:-}" ] || return 1
     [ -n "${PINNED_OWNERID:-}" ] || return 1
-    lp=$(cat "$LOCK_DIR/project" 2>/dev/null | tr -d '\r\n')
-    lpid=$(cat "$LOCK_DIR/pid" 2>/dev/null | tr -d '\r\n')
-    lown=$(cat "$LOCK_DIR/ownerid" 2>/dev/null | tr -d '\r\n')
+    if lock_read_field "$LOCK_DIR/project"; then lp="$LOCK_FIELD_VALUE"; else lp=""; fi
+    if lock_read_field "$LOCK_DIR/pid"; then lpid="$LOCK_FIELD_VALUE"; else lpid=""; fi
+    if lock_read_field "$LOCK_DIR/ownerid"; then lown="$LOCK_FIELD_VALUE"; else lown=""; fi
     [ "$lp" = "$PINNED_PROJECT" ] && [ "$lpid" = "$PINNED_PID" ] && [ "$lown" = "$PINNED_OWNERID" ]
 }
 
 # One checked wrapper for every inner adb call (including the monitor and the
 # finish cleanup).  It re-reads the local lock fields immediately before the
 # command and fails closed (no adb) on any mismatch.
-gadb() {
+# Pure dispatch predicate: sticky loss marker + exact three pins.  Returns 0
+# only when NO loss marker exists and all three lock fields exactly match the
+# pinned values.  The marker is checked before pins AND after pins (a
+# concurrent loss can never be undone by a later pin restoration).  Never
+# clears the marker.  No adb, no gate status.
+gadb_precheck() {
     local lp lpid lown
-    if [ -z "${PINNED_PID:-}" ] || [ -z "${PINNED_OWNERID:-}" ]; then
+    if [ -e "${LOCK_LOST_FILE:-}" ]; then return 2; fi
+    if [ -z "${PINNED_PID:-}" ] || [ -z "${PINNED_OWNERID:-}" ]; then return 3; fi
+    if lock_read_field "$LOCK_DIR/project"; then lp="$LOCK_FIELD_VALUE"; else lp=""; fi
+    if lock_read_field "$LOCK_DIR/pid"; then lpid="$LOCK_FIELD_VALUE"; else lpid=""; fi
+    if lock_read_field "$LOCK_DIR/ownerid"; then lown="$LOCK_FIELD_VALUE"; else lown=""; fi
+    if [ "$lp" != "$PINNED_PROJECT" ] || [ "$lpid" != "$PINNED_PID" ] || [ "$lown" != "$PINNED_OWNERID" ]; then
+        return 4
+    fi
+    if [ -e "${LOCK_LOST_FILE:-}" ]; then return 2; fi
+    return 0
+}
+
+gadb() {
+    local prc=0
+    gadb_precheck || prc=$?
+    if [ "$prc" -eq 2 ]; then
+        : > "${LOCK_LOST_FILE:-/dev/null}" 2>/dev/null || true
+        echo "LOSS1D1_STOP sticky lock loss marker present before adb" >&2
+        if [ "${IN_FINISH:-0}" = "1" ]; then return 70; fi
+        exit 70
+    fi
+    if [ "$prc" -eq 3 ]; then
         : > "${LOCK_LOST_FILE:-/dev/null}" 2>/dev/null || true
         echo "LOSS1D1_STOP lock ownership not pinned before adb" >&2
         if [ "${IN_FINISH:-0}" = "1" ]; then return 70; fi
         exit 70
     fi
-    lp=$(cat "$LOCK_DIR/project" 2>/dev/null | tr -d '\r\n')
-    lpid=$(cat "$LOCK_DIR/pid" 2>/dev/null | tr -d '\r\n')
-    lown=$(cat "$LOCK_DIR/ownerid" 2>/dev/null | tr -d '\r\n')
-    if [ "$lp" != "$PINNED_PROJECT" ] || [ "$lpid" != "$PINNED_PID" ] || [ "$lown" != "$PINNED_OWNERID" ]; then
+    if [ "$prc" -ne 0 ]; then
         : > "${LOCK_LOST_FILE:-/dev/null}" 2>/dev/null || true
         echo "LOSS1D1_STOP lock ownership lost before adb" >&2
         if [ "${IN_FINISH:-0}" = "1" ]; then return 70; fi
@@ -156,9 +204,9 @@ gadb() {
 # Sanitized ownership booleans (no raw pid/ownerid/identifiers).
 ownership_booleans() {
     local lp lpid lown
-    lp=$(cat "$LOCK_DIR/project" 2>/dev/null | tr -d '\r\n')
-    lpid=$(cat "$LOCK_DIR/pid" 2>/dev/null | tr -d '\r\n')
-    lown=$(cat "$LOCK_DIR/ownerid" 2>/dev/null | tr -d '\r\n')
+    if lock_read_field "$LOCK_DIR/project"; then lp="$LOCK_FIELD_VALUE"; else lp=""; fi
+    if lock_read_field "$LOCK_DIR/pid"; then lpid="$LOCK_FIELD_VALUE"; else lpid=""; fi
+    if lock_read_field "$LOCK_DIR/ownerid"; then lown="$LOCK_FIELD_VALUE"; else lown=""; fi
     echo "lock_dir_present=$([ -d "$LOCK_DIR" ] && echo 1 || echo 0)"
     echo "lock_project_matches=$([ "$lp" = "$PINNED_PROJECT" ] && echo 1 || echo 0)"
     echo "lock_pid_matches_parent=$([ -n "$PINNED_PID" ] && [ "$lpid" = "$PINNED_PID" ] && echo 1 || echo 0)"
@@ -308,7 +356,11 @@ PINNED_PROJECT="$PROJECT"
 PINNED_PID="$PPID"
 PINNED_OWNERID="$LOCK_OWNERID"
 mkdir -p "$PRIVATE_DIR" 2>/dev/null || true
-rm -f "$LOCK_LOST_FILE" 2>/dev/null || true
+# A prior sticky loss marker is never cleared: stale private state is rejected.
+if [ -e "$LOCK_LOST_FILE" ]; then
+    echo "LOSS1D1_STOP stale private lock-lost marker present"
+    finish 15
+fi
 {
     echo "parent_pid_nonempty=$([ -n "$PINNED_PID" ] && echo 1 || echo 0)"
     ownership_booleans
@@ -450,9 +502,37 @@ rm -f "$STOP_FLAG"
 # status are kept separately; raw device text goes ONLY to the ignored private
 # file and never into the committed evidence.
 # Record format: <utc>|<OK or ERR:reason>|<adb_rc>|<user>|<component>
+utc_iso_us() {
+    local us="$1" sec frac
+    sec=$(( us / 1000000 ))
+    frac=$(( us % 1000000 ))
+    TZ=UTC printf '%(%Y-%m-%dT%H:%M:%S)T' "$sec"
+    printf '.%06dZ' "$frac"
+}
+
+now_us_from() {
+    local rt="$1"
+    case "$rt" in
+        [0-9]*.[0-9][0-9][0-9][0-9][0-9][0-9]|[0-9]*,[0-9][0-9][0-9][0-9][0-9][0-9]) ;;
+        *) return 1 ;;
+    esac
+    rt="${rt//[.,]/}"
+    case "$rt" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    if [ "$rt" -le 0 ] 2>/dev/null; then return 1; fi
+    printf '%s' "$rt"
+    return 0
+}
+
+now_us() {
+    now_us_from "${EPOCHREALTIME:-}"
+}
+
 sample_once() {
-    local ts out rc parsed prc status user comp
-    ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    local us ts out rc parsed prc status user comp rest
+    us=$(now_us) || return 1
+    ts=$(utc_iso_us "$us")
     out=$(gadb -s "$EP" shell dumpsys activity activities 2>&1)
     rc=$?
     {
@@ -470,8 +550,7 @@ sample_once() {
         printf '%s|ERR:%s|%s||\n' "$ts" "$status" "$rc" >> "$TR"
         return 0
     fi
-    user=$(printf '%s' "$parsed" | cut -d'|' -f2)
-    comp=$(printf '%s' "$parsed" | cut -d'|' -f3)
+    IFS='|' read -r _ user comp rest <<< "$parsed"
     printf '%s|OK|%s|%s|%s\n' "$ts" "$rc" "$user" "$comp" >> "$TR"
     return 0
 }
@@ -479,11 +558,14 @@ sample_once() {
 # The start timestamp of this first sample is the anchor for the 2-second
 # cadence: the next sample is due at first_start + 2 s, so a slow first
 # dumpsys does not create a 4-second gap.
-FIRST_START_NS=$(date +%s%N)
-sample_once
-FIRST_LINE=$(head -n 1 "$TR" 2>/dev/null)
-FIRST_STATUS=$(printf '%s' "$FIRST_LINE" | cut -d'|' -f2)
-FIRST_COMP=$(printf '%s' "$FIRST_LINE" | cut -d'|' -f5)
+FIRST_START_US=$(now_us) || { echo "LOSS1D1_STOP invalid EPOCHREALTIME at first sample"; finish 6; }
+sample_once || { echo "LOSS1D1_STOP first sample timing invalid"; finish 6; }
+FIRST_LINE=""
+IFS= read -r FIRST_LINE < "$TR" || true
+FIRST_STATUS=""; FIRST_COMP=""
+if [ -n "$FIRST_LINE" ]; then
+    IFS='|' read -r _ FIRST_STATUS _ _ FIRST_COMP _ <<< "$FIRST_LINE"
+fi
 FIRST_PKG="${FIRST_COMP%%/*}"
 if [ -z "$FIRST_LINE" ] || [ "$FIRST_STATUS" != "OK" ] ||
    [ -z "$FIRST_COMP" ] || [ "$FIRST_COMP" = "$FIRST_PKG" ] ||
@@ -503,25 +585,32 @@ echo "LOSS1D1_FOCUS_BASELINE package=$FIRST_PKG"
 # completion and appends its top-resumed record before the loop exits.
 MON_DONE=0
 (
-  last_start_ns=$FIRST_START_NS
+  last_start_us=$FIRST_START_US
   while true; do
     [ -e "$STOP_FLAG" ] && break
-    due_ns=$(( last_start_ns + 2000000000 ))
-    now_ns=$(date +%s%N)
-    if [ "$due_ns" -gt "$now_ns" ]; then
-      wait_s=$(awk -v d="$due_ns" -v n="$now_ns" 'BEGIN { printf "%.3f", (d - n) / 1000000000 }')
-      sleep "$wait_s" 2>/dev/null || true
+    due_us=$(( last_start_us + 2000000 ))
+    now_now_us=$(now_us) || break
+    if [ "$due_us" -gt "$now_now_us" ]; then
+      wait_us=$(( due_us - now_now_us ))
+      sleep_s=$(printf '%d.%06d' $(( wait_us / 1000000 )) $(( wait_us % 1000000 )))
+      sleep "$sleep_s" 2>/dev/null || true
     fi
     [ -e "$STOP_FLAG" ] && break
-    last_start_ns=$(date +%s%N)
-    sample_once
+    last_start_us=$(now_us) || break
+    sample_once || break
   done
 ) &
 MON=$!
-BODY_START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+BODY_START_US=$(now_us) || { echo "LOSS1D1_STOP invalid EPOCHREALTIME at body start"; finish 6; }
+BODY_START=$(utc_iso_us "$BODY_START_US")
 gadb -s "$EP" shell "cd $DEVDIR && LD_LIBRARY_PATH=$DEVDIR ADSP_LIBRARY_PATH=$DEVDIR ./hexatrain_hmx_acc_residual_test 6 55" > "$F" 2>&1
 RC=$?
-BODY_END=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+BODY_END_US=$(now_us) || { echo "LOSS1D1_STOP invalid EPOCHREALTIME at body end"; finish 6; }
+if [ "$BODY_END_US" -lt "$BODY_START_US" ]; then
+    echo "LOSS1D1_STOP body end timestamp precedes start"
+    finish 6
+fi
+BODY_END=$(utc_iso_us "$BODY_END_US")
 : > "$STOP_FLAG"
 wait $MON 2>/dev/null || true
 MON_DONE=1
@@ -543,47 +632,69 @@ STOP_STATUS=0
 # be OK (adb command success + parse success), same package as the pre-body
 # baseline (focus_takeover_count must be 0), with <= 3 s gaps.
 TR_OK=1
-TR_STAT=$(awk -F'|' -v bstart="$BODY_START" -v bend="$BODY_END" -v expected_pkg="$FIRST_PKG" '
-  function epoch(s,   cmd, t) {
-    cmd = "date -u -d " s " +%s"
-    cmd | getline t
-    close(cmd)
-    return t
-  }
-  BEGIN { prev = -1; n = 0; bad = 0; first = -1; last = -1; takeover = 0 }
-  {
-    if (NF != 5) { bad = 1; next }
-    if ($2 != "OK") { bad = 1; next }
-    if ($3 !~ /^[0-9]+$/) { bad = 1 }
-    if ($4 == "" || $5 == "") { bad = 1 }
-    comp = $5
-    pkg = comp
-    sub(/\/.*/, "", pkg)
-    if (comp !~ /\// || pkg == "" || pkg == comp) { bad = 1 }
-    if (pkg != expected_pkg) { takeover++ }
-    t = epoch($1)
-    if (t !~ /^[0-9]+$/) { bad = 1 }
-    if (n == 0) first = t
-    if (prev >= 0 && t - prev > 3) { bad = 1 }
-    if (prev >= 0 && t - prev < 0) { bad = 1 }
-    prev = t
-    last = t
-    n++
-  }
-  END {
-    bs = epoch(bstart); be = epoch(bend)
-    if (bs !~ /^[0-9]+$/ || be !~ /^[0-9]+$/) { bad = 1 }
-    if (n < 2) { bad = 1 }
-    if (first < 0 || last < 0) { bad = 1 }
-    if (first > bs) { bad = 1 }
-    if (last < be) { bad = 1 }
-    if (takeover != 0) { bad = 1 }
-    printf "%d %d %d %d\n", n, takeover, bad, first
-  }
-' "$TR")
-set -- $TR_STAT
-TR_N=${1:-0}; TR_TAKEOVER=${2:-0}; TR_BAD=${3:-1}
-echo "LOSS1D1_MONITOR_SAMPLES n=$TR_N focus_takeover_count=$TR_TAKEOVER"
+# Pure-bash monitor decision: subsecond UTC timestamps, 2 s target, EVERY
+# interval <= 3000000 us, no time regression, coverage of body start/end,
+# focus takeover 0, n >= 2, OK line rc exactly 0.
+iso_to_epoch_us() {
+    local s="$1" base frac="" y mo d h mi se
+    case "$s" in
+        [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z) base="${s%Z}"; frac="000000" ;;
+        [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9]Z)
+            base="${s%Z}"; frac="${base##*.}"; base="${base%.*}" ;;
+        *) return 1 ;;
+    esac
+    y="${base%%-*}"; rest="${base#*-}"
+    mo="${rest%%-*}"; rest="${rest#*-}"
+    d="${rest%%T*}"; rest="${rest#*T}"
+    h="${rest%%:*}"; rest="${rest#*:}"
+    mi="${rest%%:*}"; se="${rest#*:}"
+    y=$((10#$y)); mo=$((10#$mo)); d=$((10#$d)); h=$((10#$h)); mi=$((10#$mi)); se=$((10#$se)); frac=$((10#$frac))
+    local a=$(( (14 - mo) / 12 ))
+    local yy=$(( y + 4800 - a ))
+    local mm=$(( mo + 12 * a - 3 ))
+    local jdn=$(( d + (153 * mm + 2) / 5 + 365 * yy + yy / 4 - yy / 100 + yy / 400 - 32045 ))
+    local days=$(( jdn - 2440588 ))
+    local secs=$(( days * 86400 + h * 3600 + mi * 60 + se ))
+    printf '%s' $(( secs * 1000000 + frac ))
+    return 0
+}
+monitor_decision() {
+    local tr="$1" bstart_us="$2" bend_us="$3" expected_pkg="$4"
+    local line n=0 bad=0 takeover=0 first=-1 last=-1 prev=-1
+    local ts st rc user comp pkg t_us
+    local -a f
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        IFS='|' read -r -a f <<< "$line"
+        if [ "${#f[@]}" -ne 5 ]; then bad=1; continue; fi
+        ts="${f[0]}"; st="${f[1]}"; rc="${f[2]}"; user="${f[3]}"; comp="${f[4]}"
+        if [ "$st" != "OK" ]; then bad=1; continue; fi
+        if [ "$rc" != "0" ]; then bad=1; fi
+        if [ -z "$user" ] || [ -z "$comp" ]; then bad=1; fi
+        pkg="${comp%%/*}"
+        if [ "$comp" = "$pkg" ] || [ -z "$pkg" ]; then bad=1; fi
+        if [ "$pkg" != "$expected_pkg" ]; then takeover=$((takeover + 1)); fi
+        if ! t_us=$(iso_to_epoch_us "$ts"); then bad=1; t_us=-1; fi
+        if [ "$n" -eq 0 ]; then first="$t_us"; fi
+        if [ "$prev" -ge 0 ]; then
+            if [ "$t_us" -lt "$prev" ]; then bad=1; fi
+            if [ $(( t_us - prev )) -gt 3000000 ]; then bad=1; fi
+        fi
+        prev="$t_us"; last="$t_us"; n=$((n + 1))
+    done < "$tr"
+    if [ "$n" -lt 2 ]; then bad=1; fi
+    if [ "$first" -lt 0 ] || [ "$last" -lt 0 ]; then bad=1; fi
+    if [ "$bend_us" -lt "$bstart_us" ]; then bad=1; fi
+    if [ "$first" -gt "$bstart_us" ]; then bad=1; fi
+    if [ "$last" -lt "$bend_us" ]; then bad=1; fi
+    if [ "$takeover" -ne 0 ]; then bad=1; fi
+    TR_N="$n"; TR_TAKEOVER="$takeover"; TR_BAD="$bad"
+}
+BODY_START_US="${BODY_START_US:-0}"
+BODY_END_US="${BODY_END_US:-0}"
+TR_N=0; TR_TAKEOVER=0; TR_BAD=1
+monitor_decision "$TR" "$BODY_START_US" "$BODY_END_US" "$FIRST_PKG"
+echo "LOSS1D1_MONITOR_SAMPLES n=$TR_N focus_takeover_count=$TR_TAKEOVER body_start_us=$BODY_START_US body_end_us=$BODY_END_US"
 if [ "$TR_BAD" -ne 0 ]; then
     TR_OK=0
 fi

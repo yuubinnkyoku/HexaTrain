@@ -371,3 +371,4 @@ host_tests/hmx_acc_residual_rpc/hmx_loss1d1_contract.h text eol=lf
 host_tests/hmx_acc_residual_rpc/hmx_mode55_loss1d1.h text eol=lf
 host_tests/hmx_acc_residual_rpc/hmx_loss1d1_host.h text eol=lf
 host_tests/hmx_acc_residual_rpc/probe_loss1d1_host_selftest.c text eol=lf
+scripts/test_loss1d1_runner_timing.py text eol=lf
