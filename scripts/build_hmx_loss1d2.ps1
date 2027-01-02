@@ -35,7 +35,7 @@ try {
     if (-not (Test-Path $clang)) { throw "NDK clang not found: $clang" }
     $stubDir = Join-Path $Root "build\n1host"
     & $clang -O2 -fPIE -pie "-DHMX_PROBE_BUILD_ID=$Stamp" `
-        -I host_tests\hmx_acc_residual_rpc -I build\d8gen "-I$gen" `
+        -I host_tests\hmx_acc_residual_rpc -I build\d8gen "-I$gen" -I build\loss1d1gen `
         "-I$Sdk\incs" "-I$Sdk\incs\stddef" `
         -o $outHost host_tests\hmx_acc_residual_rpc\probe_host.c `
         "-L$stubDir" -lhexatrain_hmx_acc_residual `

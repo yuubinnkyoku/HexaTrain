@@ -59,8 +59,14 @@ def main():
     skel = os.path.join(ROOT, "build", "d8skel", "loss1d2-body-r1.so")
     host = os.path.join(ROOT, "build", "n1host", "loss1d2", "hexatrain_hmx_acc_residual_test")
     stub = os.path.join(ROOT, "build", "n1host", "libhexatrain_hmx_acc_residual.so")
+    host_built = os.path.isfile(host)
     if os.path.isfile(skel):
-        check("skel_sha_pin", ('EXPECT_SHA="%s"' % sha256(skel)) in text)
+        if host_built:
+            check("skel_sha_pin", ('EXPECT_SHA="%s"' % sha256(skel)) in text)
+        else:
+            # partial/stopped build: real pins must stay placeholders until a
+            # successful pair exists (runner fails closed before the gate).
+            check("skel_sha_pin_pending", 'EXPECT_SHA="0000000000000000000000000000000000000000000000000000000000000000"' in text)
     if os.path.isfile(host):
         check("host_sha_pin", ('EXPECT_HOST_SHA="%s"' % sha256(host)) in text)
     if os.path.isfile(stub):
