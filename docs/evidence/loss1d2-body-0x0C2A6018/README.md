@@ -25,6 +25,8 @@ draft prereg: [hmx-v81-loss1d-2-device-prereg.md](../../hmx-v81-loss1d-2-device-
   `hmx_loss1d2_ref_embed.h`。report は `loss1d2_contract=` / `loss1d2_label=` を出力し
   runner と統一。probe_dsp.c/probe_host.c に mode56 登録 (mode55 維持)。
 - `probe_loss1d2_report_parse` (embedded ref + scaled simulator bytes + sentinel padding で実 PASS、変異 neg を含む)、`loss1d2_parse_report.py` + `test_loss1d2_parse_report.py`、`probe_loss1d2_chain_math`
+- `probe_loss1d2_handler_emul` + `test_loss1d2_handler_emul.py`: 実 handler の case loop を host で模擬 (production slice/読出しモデル/metadata writer) し report を production parser で検証 (PASS, WITHIN_PREREG_BAND)。
+- `probe_loss1d2_handler_compile` + `test_loss1d2_handler_compile.py`: 実 `hmx_mode56_loss1d2.h` を narrow shim で コンパイル検証 + committed source 検証。
 - `probe_loss1d2_meta_integration` + `test_loss1d2_meta_integration.py`: production metadata writer (`hmx_loss1d2_meta.h`) を case loop の観測 counts/iterations/restore で実行し全 1024 語を contract 期待と比較、実 report を parser で検証 (missing iteration / missing case / restore failure case 11 の negative を含む)。
   (共有 index の B3 chain math emulation) を含む。
 

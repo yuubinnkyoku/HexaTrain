@@ -26,6 +26,8 @@ evidence は保存し置換しない。
 - `META_COMPLETED_ITERS` (39) = observed iterations per case (min over cases, 5)、`META_COMPLETED_CASES` (49) = observed completed cases (12)、`META_GATE_POINTS` (40) = observed cases (12) — いずれも観測値から算出 (hardcode しない)。
 - 共有 portable metadata writer `hmx_loss1d2_meta.h` を DSP handler と PC integration test が使用。restore match は全 12 ケースで検査。
 - `HMX_LOSS1D2_EXPECT_TOTAL_PRISTINE` は 24 planes の FNV 0xC2859DC5 (ts-3 の 0x09929DC5 は 144 planes 用で誤り)。
+- 観測カウンタは stride-16 の scratch (`HMX_TS3_META_STEP_STRIDE`, static_assert 付き) に書き出して先頭 13 をコピー (13-int バッファは dst[13]/dst[15] の stack OOB)。`hmx_ts3_put_counts` は `hmx_ts3_contract.h`、`hmx_rs_cnt_t` は `hmx_rs_contract.h` に移動 (portable、DSP 変更なし)。
+- handler 修正: `g2[0].transpose_right = 1` (ts-3 規約 G·G; B3 出力 G は hi*lo 項のため厳密対称ではない)、`ns[1].left_cols = m` (t3_poly は 64×64)。host emulation (`probe_loss1d2_handler_emul.c`) が実 handler の case loop を production slice/読出しモデル/メタデータ writer で実行し、report を production parser で検証して PASS。
 - 全 tile indexing を共有 index ヘッダ `hmx_loss1d2_index.h` (`hmx_loss1d2_slice` は production ts3_slice の実体) と host emulation
   (`probe_loss1d2_tile_emul.c` / `probe_loss1d2_chain_math.c`, bounds check 付き、非対称
   データ) で検証。
