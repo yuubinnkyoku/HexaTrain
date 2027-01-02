@@ -19,15 +19,7 @@ static uint8_t hmx_rs_l2_arena[HMX_RS_L2_ARENA_BYTES]
     __attribute__((aligned(128)));
 static uint16_t hmx_rs_tile[1024] __attribute__((aligned(128)));
 
-typedef struct {
-  int mx, mma, cvt, store, mma_plain, mma_b3;
-  int recon_loops, recon_vectors;
-  int sync;
-  int prologue_tiles, prologue_vectors;
-  int midkernel_tiles, midkernel_vectors;
-  int restore_bad;
-  uint32_t restore_pre, restore_post, restore_wgt;
-} hmx_rs_cnt_t;
+/* hmx_rs_cnt_t is defined in hmx_rs_contract.h (portable shared type). */
 
 static void hmx_rs_copy_slice(uint16_t *dst, const uint16_t *src,
                               int stride, int row0, int col0) {

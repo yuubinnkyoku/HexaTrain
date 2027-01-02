@@ -275,7 +275,10 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
     g2[0].right = t3_gram.h; g2[0].right_lo = t3_gram.l;
     g2[0].left_rows = 64; g2[0].left_cols = 64; g2[0].right_rows = 64; g2[0].right_cols = 64;
     g2[0].transpose_left = 0; g2[0].diagonal = 0; g2[0].identity_left = 0;
-    g2[0].right_multiply = 0; g2[0].transpose_right = 0;
+    /* G2 = B3(G, G): right stored as G (64x64) with transpose_right=1 reads
+       G[k+j][col+i] -> G*G (ts-3 mode54 convention; the B3 output G is not
+       exactly symmetric because of the hi*lo term). */
+    g2[0].right_multiply = 0; g2[0].transpose_right = 1;
     bm[0].left = t3_gram.h; bm[0].left_lo = t3_gram.l;
     bm[0].right = l1d2_db_hi; bm[0].right_lo = l1d2_db_lo;
     bm[0].left_rows = 64; bm[0].left_cols = 64; bm[0].right_rows = 64; bm[0].right_cols = 64;
@@ -293,7 +296,9 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
     ns[0].right_multiply = 0; ns[0].transpose_right = 0;
     ns[1].left = t3_poly.h; ns[1].left_lo = t3_poly.l;
     ns[1].right = t3_x.h; ns[1].right_lo = t3_x.l;
-    ns[1].left_rows = m; ns[1].left_cols = n; ns[1].right_rows = m; ns[1].right_cols = n;
+    /* poly is 64x64 (the poly chain is 64x64), so the left matrix stride is
+       m (64), not n (128 for wide); ts-3 mode54 convention left_cols = m. */
+    ns[1].left_rows = m; ns[1].left_cols = m; ns[1].right_rows = m; ns[1].right_cols = n;
     ns[1].transpose_left = 0; ns[1].diagonal = 0; ns[1].identity_left = 0;
     ns[1].right_multiply = 1; ns[1].transpose_right = 1;
     for (it = 0; it < HMX_LOSS1D2_NS_STEPS; ++it) {
@@ -327,10 +332,18 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
       }
     }
     {
-      /* Observed per-case metadata via the shared portable writer. */
-      int counts13[13];
-      hmx_ts3_put_counts(counts13, c, &before);
-      for (i = 0; i < 13; ++i) obs[k].counts[i] = counts13[i];
+      /* Observed per-case metadata via the shared portable writer.
+         hmx_ts3_put_counts writes dst[0..HMX_TS3_META_STEP_STRIDE-1] (stride
+         16, skipping only index 14), so the scratch MUST be the full stride;
+         a 13-int buffer would be a stack overflow.  Copy only the first 13
+         counter fields into obs. */
+      int counts_scratch[HMX_TS3_META_STEP_STRIDE];
+      _Static_assert(sizeof(counts_scratch) / sizeof(counts_scratch[0]) == HMX_TS3_META_STEP_STRIDE,
+                     "counts scratch must be the full step stride");
+      _Static_assert(HMX_TS3_META_STEP_STRIDE >= 16, "step stride must cover dst[15]");
+      memset(counts_scratch, 0, sizeof(counts_scratch));
+      hmx_ts3_put_counts(counts_scratch, c, &before);
+      for (i = 0; i < 13; ++i) obs[k].counts[i] = counts_scratch[i];
       obs[k].coverage = (int)(*coverage - start);
       obs[k].iters = observed_iters;
       obs[k].completed = 0;

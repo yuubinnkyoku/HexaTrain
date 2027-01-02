@@ -312,4 +312,16 @@ static inline int hmx_rs_results_ok(const int *results, int len) {
   return 1;
 }
 
+/* Shared per-tile observed counters (portable, used by the DSP handlers
+   and the PC tests). */
+typedef struct {
+  int mx, mma, cvt, store, mma_plain, mma_b3;
+  int recon_loops, recon_vectors;
+  int sync;
+  int prologue_tiles, prologue_vectors;
+  int midkernel_tiles, midkernel_vectors;
+  int restore_bad;
+  uint32_t restore_pre, restore_post, restore_wgt;
+} hmx_rs_cnt_t;
+
 #endif /* HEXATRAIN_HMX_RS_CONTRACT_H */

@@ -13,6 +13,7 @@
 #include <string.h>
 #include "hmx_loss1d2_contract.h"
 #include "hmx_loss1d2_meta.h"
+#include "hmx_ts3_contract.h"
 
 static int checks, fails;
 static void ck(int cond, const char *tag) {
@@ -110,6 +111,46 @@ int main(void) {
   hmx_loss1d2_contract_t c;
   int i, k;
 
+  /* Guard-canary test for the put_counts extent: hmx_ts3_put_counts writes
+     dst[0..15] except dst[14].  With a full HMX_TS3_META_STEP_STRIDE scratch
+     the canaries stay intact and the 13 counter fields are exact.  A 13-int
+     buffer inside an oversized guarded backing shows the old extent overruns
+     the 13 ints (safe negative: writes only into the oversized backing). */
+  {
+    hmx_rs_cnt_t cur, prev;
+    int k2;
+    memset(&cur, 0, sizeof(cur)); memset(&prev, 0, sizeof(prev));
+    /* deterministic distinct deltas per field */
+    cur.mma = 11; cur.cvt = 22; cur.store = 33; cur.sync = 44; cur.mx = 55;
+    cur.recon_loops = 66; cur.recon_vectors = 77; cur.prologue_tiles = 88;
+    cur.prologue_vectors = 99; cur.midkernel_tiles = 111; cur.midkernel_vectors = 122;
+    cur.mma_plain = 133; cur.mma_b3 = 144;
+    {
+      int scratch[HMX_TS3_META_STEP_STRIDE + 4];
+      for (k2 = 0; k2 < HMX_TS3_META_STEP_STRIDE + 4; ++k2) scratch[k2] = 0x5A5A5A5A;
+      hmx_ts3_put_counts(scratch, &cur, &prev);
+      ck(scratch[0] == 11 && scratch[1] == 22 && scratch[2] == 33 && scratch[3] == 44 &&
+         scratch[4] == 55 && scratch[5] == 66 && scratch[6] == 77 && scratch[7] == 88 &&
+         scratch[8] == 99 && scratch[9] == 111 && scratch[10] == 122 && scratch[11] == 133 &&
+         scratch[12] == 144, "put_counts_exact_13_fields");
+      ck(scratch[HMX_TS3_META_STEP_STRIDE] == 0x5A5A5A5A &&
+         scratch[HMX_TS3_META_STEP_STRIDE + 1] == 0x5A5A5A5A &&
+         scratch[HMX_TS3_META_STEP_STRIDE + 2] == 0x5A5A5A5A &&
+         scratch[HMX_TS3_META_STEP_STRIDE + 3] == 0x5A5A5A5A, "put_counts_canary_intact_stride");
+      ck(scratch[13] == 0 && scratch[15] == 0 && scratch[14] == 0x5A5A5A5A, "put_counts_zeros_13_15_untouched_14");
+    }
+    {
+      /* Safe negative: 13-int logical buffer inside an oversized guarded
+         backing; the old extent writes dst[13] and dst[15] beyond 13. */
+      int backing[HMX_TS3_META_STEP_STRIDE + 4];
+      int *buf13 = backing; /* only backing[0..12] are the old 13-int extent */
+      for (k2 = 0; k2 < HMX_TS3_META_STEP_STRIDE + 4; ++k2) backing[k2] = 0x5A5A5A5A;
+      hmx_ts3_put_counts(buf13, &cur, &prev);
+      ck(backing[13] == 0, "old_extent_writes_dst13");
+      ck(backing[15] == 0, "old_extent_writes_dst15");
+      ck(backing[16] == 0x5A5A5A5A && backing[17] == 0x5A5A5A5A && backing[18] == 0x5A5A5A5A, "old_extent_backing_canary_intact");
+    }
+  }
   /* Positive: all 5 iterations, no restore failure. */
   fill_base_meta(HMX_LOSS1D2_STAMP);
   all_iters(iters, HMX_LOSS1D2_NS_STEPS);

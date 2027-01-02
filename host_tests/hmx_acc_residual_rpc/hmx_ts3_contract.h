@@ -339,4 +339,29 @@ static inline hmx_ts3_contract_t hmx_ts3_contract_check(
   return c;
 }
 
+/* Store the 13 shared counter fields.  For a per-step block pass the
+   counter snapshot before that step as prev; for cumulative pass a zero
+   counter.  Writes dst[0..HMX_TS3_META_STEP_STRIDE-1] (stride 16, skipping
+   only index 14), so callers MUST pass a buffer of at least
+   HMX_TS3_META_STEP_STRIDE ints. */
+static void hmx_ts3_put_counts(int *dst, const hmx_rs_cnt_t *cur,
+                               const hmx_rs_cnt_t *prev) {
+  int i;
+  dst[HMX_TS3_V_MMA] = cur->mma - prev->mma;
+  dst[HMX_TS3_V_CVT] = cur->cvt - prev->cvt;
+  dst[HMX_TS3_V_STORE] = cur->store - prev->store;
+  dst[HMX_TS3_V_SYNC] = cur->sync - prev->sync;
+  dst[HMX_TS3_V_MX] = cur->mx - prev->mx;
+  dst[HMX_TS3_V_RECON_LOOPS] = cur->recon_loops - prev->recon_loops;
+  dst[HMX_TS3_V_RECON_VECTORS] = cur->recon_vectors - prev->recon_vectors;
+  dst[HMX_TS3_V_PRO_TILES] = cur->prologue_tiles - prev->prologue_tiles;
+  dst[HMX_TS3_V_PRO_VECTORS] = cur->prologue_vectors - prev->prologue_vectors;
+  dst[HMX_TS3_V_MID_TILES] = cur->midkernel_tiles - prev->midkernel_tiles;
+  dst[HMX_TS3_V_MID_VECTORS] = cur->midkernel_vectors - prev->midkernel_vectors;
+  dst[HMX_TS3_V_MMA_PLAIN] = cur->mma_plain - prev->mma_plain;
+  dst[HMX_TS3_V_MMA_B3] = cur->mma_b3 - prev->mma_b3;
+  for (i = 13; i < HMX_TS3_META_STEP_STRIDE; ++i)
+    if (i != HMX_TS3_V_COVERAGE_P) dst[i] = 0;
+}
+
 #endif

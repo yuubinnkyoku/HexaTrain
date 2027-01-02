@@ -84,6 +84,15 @@ def main():
     check("handler_observed_iters", "++observed_iters;" in hsrc and "obs[k].iters = observed_iters;" in hsrc)
     check("handler_no_stale_completed", "metadata[HMX_LOSS1D2_META_COMPLETED_ITERS] = completed;" not in hsrc)
     check("handler_restore_all12", "for (i = 0; i < HMX_LOSS1D2_CASES; ++i) if (cc[i].restore_bad) any_restore_bad = 1;" in hsrc)
+    check("handler_counts_scratch_stride", "int counts_scratch[HMX_TS3_META_STEP_STRIDE];" in hsrc and "hmx_ts3_put_counts(counts_scratch, c, &before);" in hsrc)
+    check("handler_counts_scratch_assert", "_Static_assert(sizeof(counts_scratch) / sizeof(counts_scratch[0]) == HMX_TS3_META_STEP_STRIDE" in hsrc)
+    check("handler_no_counts13_oob", "int counts13[13]" not in hsrc)
+    check("handler_g2_transpose_right_1", "g2[0].transpose_right = 1;" in hsrc)
+    check("handler_ns1_left_cols_m", "ns[1].left_rows = m; ns[1].left_cols = m; ns[1].right_rows = m; ns[1].right_cols = n;" in hsrc)
+    rc_src = open(os.path.join(ROOT, "host_tests", "hmx_acc_residual_rpc", "hmx_rs_contract.h"), encoding="utf-8").read()
+    ts3_src = open(os.path.join(ROOT, "host_tests", "hmx_acc_residual_rpc", "hmx_ts3_contract.h"), encoding="utf-8").read()
+    check("rs_cnt_t_portable", "typedef struct {" in rc_src and "hmx_rs_cnt_t;" in rc_src)
+    check("put_counts_portable", "hmx_ts3_put_counts" in ts3_src and "HMX_TS3_META_STEP_STRIDE" in ts3_src)
     # 3. counter enumeration: EXPECT_CASE vs simulator DSP EXPECT
     try:
         import loss1d_ns5_simulator as S
