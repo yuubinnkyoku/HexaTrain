@@ -77,6 +77,13 @@ def main():
     check("results_ok_half_nan_reject", "(v & 0x7C00) == 0x7C00" in c)
     check("results_ok_pristine_fnv_compare", "pristine_fnv" in c and "active_fnv == pristine_fnv" in c)
     check("case_iters_guard", "case_iters" in c and "case_spare_15" in c)
+    hsrc = open(os.path.join(ROOT, "host_tests", "hmx_acc_residual_rpc", "hmx_mode56_loss1d2.h"), encoding="utf-8").read()
+    check("handler_include_meta", '#include "hmx_loss1d2_meta.h"' in hsrc)
+    check("handler_write_case_meta", "hmx_loss1d2_write_case_meta(metadata, k, &obs[k])" in hsrc)
+    check("handler_finalize_meta", "hmx_loss1d2_finalize_meta(metadata, obs, HMX_LOSS1D2_CASES, init_sync, rest, HMX_LOSS1D2_CASES)" in hsrc)
+    check("handler_observed_iters", "++observed_iters;" in hsrc and "obs[k].iters = observed_iters;" in hsrc)
+    check("handler_no_stale_completed", "metadata[HMX_LOSS1D2_META_COMPLETED_ITERS] = completed;" not in hsrc)
+    check("handler_restore_all12", "for (i = 0; i < HMX_LOSS1D2_CASES; ++i) if (cc[i].restore_bad) any_restore_bad = 1;" in hsrc)
     # 3. counter enumeration: EXPECT_CASE vs simulator DSP EXPECT
     try:
         import loss1d_ns5_simulator as S

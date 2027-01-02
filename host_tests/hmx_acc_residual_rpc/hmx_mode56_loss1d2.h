@@ -20,6 +20,7 @@
 #include "hmx_loss1d2_cases.h"
 #include "hmx_mode51_ns.h"
 #include "hmx_mode54_ts3.h"
+#include "hmx_loss1d2_meta.h"
 
 /* Coefficient split bits for loss1d-1: a=3.4445, b=-4.775, c=2.0315 as
    RN16 high + residual low (a_hi=0x42E4, a_lo=0x92A8; b_hi=0xC4C6, b_lo=0x9666;
@@ -138,8 +139,12 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   uint16_t badword = 0;
   uint32_t echo_vtcm, echo_l2;
   hmx_rs_cnt_t cc[HMX_LOSS1D2_CASES];
+  hmx_loss1d2_case_obs obs[HMX_LOSS1D2_CASES];
+  hmx_loss1d2_restore_obs rest[HMX_LOSS1D2_CASES];
   int completed = 0;
   memset(cc, 0, sizeof(cc));
+  memset(obs, 0, sizeof(obs));
+  memset(rest, 0, sizeof(rest));
   memset(&t3_weight, 0, sizeof(t3_weight));
   memset(&t3_momentum, 0, sizeof(t3_momentum));
   memset(&t3_x, 0, sizeof(t3_x));
@@ -258,7 +263,7 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
     const hmx_rs_cnt_t before = *c;
     const uint32_t start = *coverage;
     ts3_term g[1], g2[1], bm[2], ns[2];
-    int it;
+    int it, observed_iters = 0;
     memcpy(t3_x.h, cs->hi, (size_t)m * (size_t)n * 2u);
     memcpy(t3_x.l, cs->lo, (size_t)m * (size_t)n * 2u);
     g[0].left = t3_x.h; g[0].left_lo = t3_x.l;
@@ -299,6 +304,7 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
       l1d2_chain(base, 64, 64, c, &t3_poly, bm, 2, NULL, NULL);
       l1d2_chain(base, m, n, c, &t3_next, ns, 2, NULL, NULL);
       t3_x = t3_next;
+      ++observed_iters;
     }
     /* Store the output hi/lo of this case (canonical wide 64xN) into the
        result planes: hi plane at k, lo plane at 12 + k.  Coverage counts the
@@ -321,15 +327,21 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
       }
     }
     {
-      const int blk = HMX_LOSS1D2_META_CASE_BASE + k * HMX_LOSS1D2_META_CASE_STRIDE;
-      hmx_ts3_put_counts(&metadata[blk], c, &before);
-      metadata[blk + HMX_LOSS1D2_V_COVERAGE] = (int)(*coverage - start);
-      metadata[blk + HMX_LOSS1D2_META_CASE_COMPLETED] =
-          ((int)(*coverage - start) == HMX_LOSS1D2_CASE_COVERAGE[HMX_LOSS1D2_CASE_SHAPE[k]]) ? 1 : 0;
-      if (metadata[blk + HMX_LOSS1D2_META_CASE_COMPLETED]) ++completed;
+      /* Observed per-case metadata via the shared portable writer. */
+      int counts13[13];
+      hmx_ts3_put_counts(counts13, c, &before);
+      for (i = 0; i < 13; ++i) obs[k].counts[i] = counts13[i];
+      obs[k].coverage = (int)(*coverage - start);
+      obs[k].iters = observed_iters;
+      obs[k].completed = 0;
+      rest[k].restore_pre = c->restore_pre;
+      rest[k].restore_post = c->restore_post;
+      rest[k].restore_wgt = c->restore_wgt;
+      rest[k].restore_bad = c->restore_bad;
+      obs[k].completed = hmx_loss1d2_write_case_meta(metadata, k, &obs[k]);
+      if (obs[k].completed) ++completed;
     }
   }
-  metadata[HMX_LOSS1D2_META_COMPLETED_ITERS] = completed;
   metadata[HMX_LOSS1D2_META_COVERAGE] = (int)(coverage[0]);
   /* Per-plane pristine/padding check: every unused cell of each of the 24
      planes (cells..8191) must still hold the pristine sentinel pattern; and

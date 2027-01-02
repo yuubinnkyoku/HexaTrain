@@ -392,3 +392,6 @@ scripts/test_loss1d2_parse_report.py text eol=lf
 host_tests/hmx_acc_residual_rpc/hmx_loss1d2_meta.h text eol=lf
 host_tests/hmx_acc_residual_rpc/probe_loss1d2_meta_integration.c text eol=lf
 scripts/test_loss1d2_meta_integration.py text eol=lf
+host_tests/hmx_acc_residual_rpc/hmx_loss1d2_pc_shim.h text eol=lf
+host_tests/hmx_acc_residual_rpc/probe_loss1d2_handler_compile.c text eol=lf
+scripts/test_loss1d2_handler_compile.py text eol=lf
