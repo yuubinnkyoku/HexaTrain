@@ -76,7 +76,7 @@ def main():
     check("shape_uses_case_shape", "HMX_LOSS1D2_CASE_SHAPE[case_idx]" in c)
     check("results_ok_half_nan_reject", "(v & 0x7C00) == 0x7C00" in c)
     check("results_ok_pristine_fnv_compare", "pristine_fnv" in c and "active_fnv == pristine_fnv" in c)
-    check("case_spare_1415_guard", "case_spare_1415" in c)
+    check("case_iters_guard", "case_iters" in c and "case_spare_15" in c)
     # 3. counter enumeration: EXPECT_CASE vs simulator DSP EXPECT
     try:
         import loss1d_ns5_simulator as S

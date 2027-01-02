@@ -127,7 +127,10 @@ def main():
     # meta header mutation rejected
     check("neg_meta_schema", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(11, "0")))[0] is None)
     check("neg_meta_spare", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(50, "1")))[0] is None)
-    check("neg_meta_case_spare_14", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(56 + 14, "1")))[0] is None)
+    check("neg_meta_case_iters_14", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(56 + 14, "1")))[0] is None)
+    check("neg_meta_case_spare_15", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(56 + 15, "1")))[0] is None)
+    check("neg_meta_completed_cases_49", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(49, "11")))[0] is None)
+    check("neg_meta_completed_iters_39", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(39, "12")))[0] is None)
     check("neg_meta_case_spare_15", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(56 + 15, "1")))[0] is None)
     check("neg_meta_case_base_48_overlap", P.parse_text(mutate_meta(t, lambda v: v.__setitem__(48, "800")))[0] is None)
     print("loss1d2_parse_report_tests=%s fails=%d" % ("PASS" if fails == 0 else "FAIL", fails))

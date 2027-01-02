@@ -386,8 +386,11 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   if (!metadata[HMX_LOSS1D2_META_UNTOUCHED] && failure == HMX_RS_FAIL_NONE)
     failure = HMX_RS_FAIL_UNTOUCHED;
   if (vtcm_guard_bad || l2_guard_bad) failure = HMX_RS_FAIL_GUARD;
-  if (cc[0].restore_bad && failure == HMX_RS_FAIL_NONE)
-    failure = HMX_RS_FAIL_RESTORE;
+  {
+    int any_restore_bad = 0;
+    for (i = 0; i < HMX_LOSS1D2_CASES; ++i) if (cc[i].restore_bad) any_restore_bad = 1;
+    if (any_restore_bad && failure == HMX_RS_FAIL_NONE) failure = HMX_RS_FAIL_RESTORE;
+  }
   if ((int)(coverage[0]) != HMX_LOSS1D2_EXPECT_COVERAGE &&
       failure == HMX_RS_FAIL_NONE)
     failure = HMX_RS_FAIL_COUNTS;
@@ -395,18 +398,9 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   metadata[HMX_LOSS1D2_META_FIRST_BAD] = 0;
   metadata[HMX_LOSS1D2_META_CLEANUP] = 0;
   metadata[HMX_LOSS1D2_META_INIT_SYNC] = init_sync;
-  {
-    int ts = init_sync;
-    for (i = 0; i < HMX_LOSS1D2_CASES; ++i) ts += cc[i].sync;
-    metadata[HMX_LOSS1D2_META_TOTAL_SYNC] = ts;
-  }
-  metadata[HMX_LOSS1D2_META_RESTORE_PRE] = (int)cc[0].restore_pre;
-  metadata[HMX_LOSS1D2_META_RESTORE_POST] = (int)cc[0].restore_post;
-  metadata[HMX_LOSS1D2_META_RESTORE_WGT] = (int)cc[0].restore_wgt;
-  metadata[HMX_LOSS1D2_META_RESTORE_MATCH] =
-      (cc[0].restore_pre == cc[0].restore_post &&
-       cc[0].restore_pre == cc[0].restore_wgt &&
-       !cc[0].restore_bad) ? 1 : 0;
+  /* Aggregate observed case metadata: completed iters (min per case), completed
+     cases, gate points, total sync, restore match over ALL 12 cases. */
+  hmx_loss1d2_finalize_meta(metadata, obs, HMX_LOSS1D2_CASES, init_sync, rest, HMX_LOSS1D2_CASES);
   qurt_hvx_unlock();
   return 0;
 }

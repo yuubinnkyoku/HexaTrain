@@ -72,7 +72,8 @@ EXP_META = {
     20: 1, 21: 0x5A5A5A5A, 22: 0x5A5A5A5A, 23: 0x46543001, 24: 0x46543002,
     25: 0x46543003, 26: 3, 27: 2, 28: 0x10010001, 29: 0x100, 30: 0x2800,
     31: 0x2900, 36: 29362, 37: 2, 38: 5, 39: 5, 40: 12, 41: 128, 42: 12,
-    43: 1, 44: 0x09929DC5, 45: 0x40C1A1DF, 46: 0x331B7C8D, 47: 1, 48: 1,
+    43: 1, 44: 0xC2859DC5, 45: 0x40C1A1DF, 46: 0x331B7C8D, 47: 1, 48: 1,
+    49: 12,
 }
 # meta[2] (VTCM bytes), meta[9] (build id), meta[10] (selector), meta[12]
 # (build id2), meta[13] (pristine fnv), meta[32..35] (restore) checked
@@ -108,7 +109,7 @@ def _validate_meta(arr):
         return "meta_failure_fields"
     if vals[32] != vals[33] or vals[32] != vals[34] or vals[35] != 1:
         return "meta_restore"
-    for i in range(49, CASE_BASE):
+    for i in range(50, CASE_BASE):
         if vals[i] != 0:
             return "meta_spare"
     for k in range(N_CASES):
@@ -119,8 +120,10 @@ def _validate_meta(arr):
                 return "case_counts_%d" % k
         if vals[blk + 13] != CASE_COVERAGE[shape]:
             return "case_coverage_%d" % k
-        if vals[blk + 14] != 0 or vals[blk + 15] != 0:
-            return "case_spare_1415_%d" % k
+        if vals[blk + 14] != 5:
+            return "case_iters_%d" % k
+        if vals[blk + 15] != 0:
+            return "case_spare_15_%d" % k
         if vals[blk + 16] != 1:
             return "case_completed_%d" % k
         for i in range(17, CASE_STRIDE):

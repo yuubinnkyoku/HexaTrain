@@ -102,7 +102,8 @@ enum hmx_loss1d2_meta_index {
   HMX_LOSS1D2_META_INPUT_AGGREGATE_LO = 45,
   HMX_LOSS1D2_META_INPUT_AGGREGATE_HI = 46,
   HMX_LOSS1D2_META_PLANE_PRISTINE = 47,
-  HMX_LOSS1D2_META_META_PADDING = 48
+  HMX_LOSS1D2_META_META_PADDING = 48,
+  HMX_LOSS1D2_META_COMPLETED_CASES = 49
 };
 
 _Static_assert(HMX_LOSS1D2_META_CASE_BASE > HMX_LOSS1D2_META_META_PADDING, "case base overlaps meta padding");
@@ -146,7 +147,9 @@ static const uint32_t HMX_LOSS1D2_RESULT_SENTINELS[4] = {
     0xA5A5u, 0x5A5Au, 0xA55Au, 0x5AA5u};
 /* Every 8192-slot plane starts at phase zero of the same pattern. */
 #define HMX_LOSS1D2_PRISTINE_FNV 0x6E80FDC5u
-#define HMX_LOSS1D2_EXPECT_TOTAL_PRISTINE 0x09929DC5u
+/* FNV-1a of the 24 pristine planes (24 x 8192 x 4 bytes); the ts-3 value
+   0x09929DC5 was for 144 planes and must not be used here. */
+#define HMX_LOSS1D2_EXPECT_TOTAL_PRISTINE 0xC2859DC5u
 /* Frozen input aggregate (packer) and scaled-normal predictions (Astra). */
 #define HMX_LOSS1D2_INPUT_AGGREGATE_LO 0x40c1a1dfu
 #define HMX_LOSS1D2_INPUT_AGGREGATE_HI 0x331b7c8du
@@ -295,9 +298,11 @@ static inline hmx_loss1d2_contract_t hmx_loss1d2_contract_check(
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_INPUT_AGGREGATE_LO]) != HMX_LOSS1D2_INPUT_AGGREGATE_LO ||
       hmx_c2_u32(meta[HMX_LOSS1D2_META_INPUT_AGGREGATE_HI]) != HMX_LOSS1D2_INPUT_AGGREGATE_HI)
     L1D2_FAIL("input_aggregate");
-  /* Spare header words 49..(CASE_BASE-1) must be zero. */
-  for (i = 49; i < HMX_LOSS1D2_META_CASE_BASE; ++i)
+  /* Spare header words 50..(CASE_BASE-1) must be zero. */
+  for (i = 50; i < HMX_LOSS1D2_META_CASE_BASE; ++i)
     if (meta[i] != 0) L1D2_FAIL("meta_spare");
+  if (meta[HMX_LOSS1D2_META_COMPLETED_CASES] != HMX_LOSS1D2_CASES)
+    L1D2_FAIL("completed_cases");
   for (k = 0; k < HMX_LOSS1D2_CASES; ++k) {
     const int blk = HMX_LOSS1D2_META_CASE_BASE + k * HMX_LOSS1D2_META_CASE_STRIDE;
     for (i = 0; i < 13; ++i) {
@@ -308,8 +313,10 @@ static inline hmx_loss1d2_contract_t hmx_loss1d2_contract_check(
       L1D2_FAIL("case_coverage");
     if (meta[blk + HMX_LOSS1D2_META_CASE_COMPLETED] != 1)
       L1D2_FAIL("case_completed");
-    /* Within-block spare: offsets 14, 15 and 17..(STRIDE-1) must be zero. */
-    if (meta[blk + 14] != 0 || meta[blk + 15] != 0) L1D2_FAIL("case_spare_1415");
+    /* Within-block: offset 14 = observed iterations per case (must equal the
+       contract NS steps), offset 15 spare = 0, 17..(STRIDE-1) spare = 0. */
+    if (meta[blk + 14] != HMX_LOSS1D2_NS_STEPS) L1D2_FAIL("case_iters");
+    if (meta[blk + 15] != 0) L1D2_FAIL("case_spare_15");
     for (i = HMX_LOSS1D2_META_CASE_COMPLETED + 1; i < HMX_LOSS1D2_META_CASE_STRIDE; ++i)
       if (meta[blk + i] != 0) L1D2_FAIL("case_spare");
   }
