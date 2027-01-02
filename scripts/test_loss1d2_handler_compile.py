@@ -56,7 +56,14 @@ def main():
           "hmx_loss1d2_restore_obs rest[HMX_LOSS1D2_CASES];" in src)
     check("observed_iters_decl", "int it, observed_iters = 0;" in src)
     check("observed_iters_increment", "++observed_iters;" in src)
-    check("write_case_meta_call", "hmx_loss1d2_write_case_meta(metadata, k, &obs[k])" in src)
+    check("uses_shared_loop", "hmx_loss1d2_setup_terms(&st, m, n, g, g2, bm, ns);" in src and
+          "hmx_loss1d2_run_ns(base, l1d2_chain_shared, &st, m, n," in src and
+          "hmx_loss1d2_store_case(&st, k, m, n);" in src and
+          "hmx_loss1d2_record_case(&st, k, c, &before, start, observed_iters)" in src)
+    check("includes_loop_header", '#include "hmx_loss1d2_loop.h"' in src)
+    check("chain_shared_adapter", "static void l1d2_chain_shared(" in src)
+    loop_src = open(os.path.join(ROOT, "host_tests", "hmx_acc_residual_rpc", "hmx_loss1d2_loop.h"), encoding="utf-8").read()
+    check("write_case_meta_via_loop", "hmx_loss1d2_write_case_meta(st->metadata, k, &st->obs[k])" in loop_src)
     check("finalize_call", "hmx_loss1d2_finalize_meta(metadata, obs, HMX_LOSS1D2_CASES, init_sync, rest, HMX_LOSS1D2_CASES)" in src)
     check("restore_loop_all12", "for (i = 0; i < HMX_LOSS1D2_CASES; ++i) if (cc[i].restore_bad) any_restore_bad = 1;" in src)
     check("no_stale_completed_write", "metadata[HMX_LOSS1D2_META_COMPLETED_ITERS] = completed;" not in src)

@@ -21,6 +21,7 @@
 #include "hmx_mode51_ns.h"
 #include "hmx_mode54_ts3.h"
 #include "hmx_loss1d2_meta.h"
+#include "hmx_loss1d2_loop.h"
 
 /* Coefficient split bits for loss1d-1: a=3.4445, b=-4.775, c=2.0315 as
    RN16 high + residual low (a_hi=0x42E4, a_lo=0x92A8; b_hi=0xC4C6, b_lo=0x9666;
@@ -119,6 +120,17 @@ static __attribute__((noinline)) void l1d2_chain(
       if (coverage) ++*coverage;
     }
   }
+}
+
+/* Adapter for the shared loop: l1d2_chain with the shared chain_fn signature
+   (ctx = VTCM base).  The shared loop calls this with the same term sets,
+   K/tile schedule and store/record helpers used by the host emulation. */
+static void l1d2_chain_shared(void *ctx, int rows, int cols,
+                              hmx_rs_cnt_t *c, hmx_loss1d2_matrix *dst,
+                              const hmx_loss1d2_term *terms, int count,
+                              int *out, volatile uint32_t *coverage) {
+  l1d2_chain((uint8_t *)ctx, rows, cols, c, (ts3_matrix *)dst,
+             (const ts3_term *)terms, count, out, coverage);
 }
 
 static __attribute__((noinline)) int run_mode56_loss1d2(
@@ -256,103 +268,42 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   hmx_ns1_fill_diag(l1d2_dc_hi, HMX_LOSS1D2_C_HI_BITS);
   hmx_ns1_fill_diag(l1d2_dc_lo, HMX_LOSS1D2_C_LO_BITS);
 
-  for (k = 0; k < HMX_LOSS1D2_CASES; ++k) {
-    const hmx_loss1d2_case *cs = &hmx_loss1d2_cases[k];
-    const int m = cs->rows, n = cs->cols;
-    hmx_rs_cnt_t *c = &cc[k];
-    const hmx_rs_cnt_t before = *c;
-    const uint32_t start = *coverage;
-    ts3_term g[1], g2[1], bm[2], ns[2];
-    int it, observed_iters = 0;
-    memcpy(t3_x.h, cs->hi, (size_t)m * (size_t)n * 2u);
-    memcpy(t3_x.l, cs->lo, (size_t)m * (size_t)n * 2u);
-    g[0].left = t3_x.h; g[0].left_lo = t3_x.l;
-    g[0].right = t3_x.h; g[0].right_lo = t3_x.l;
-    g[0].left_rows = m; g[0].left_cols = n; g[0].right_rows = m; g[0].right_cols = n;
-    g[0].transpose_left = 0; g[0].diagonal = 0; g[0].identity_left = 0;
-    g[0].right_multiply = 0; g[0].transpose_right = 0;
-    g2[0].left = t3_gram.h; g2[0].left_lo = t3_gram.l;
-    g2[0].right = t3_gram.h; g2[0].right_lo = t3_gram.l;
-    g2[0].left_rows = 64; g2[0].left_cols = 64; g2[0].right_rows = 64; g2[0].right_cols = 64;
-    g2[0].transpose_left = 0; g2[0].diagonal = 0; g2[0].identity_left = 0;
-    /* G2 = B3(G, G): right stored as G (64x64) with transpose_right=1 reads
-       G[k+j][col+i] -> G*G (ts-3 mode54 convention; the B3 output G is not
-       exactly symmetric because of the hi*lo term). */
-    g2[0].right_multiply = 0; g2[0].transpose_right = 1;
-    bm[0].left = t3_gram.h; bm[0].left_lo = t3_gram.l;
-    bm[0].right = l1d2_db_hi; bm[0].right_lo = l1d2_db_lo;
-    bm[0].left_rows = 64; bm[0].left_cols = 64; bm[0].right_rows = 64; bm[0].right_cols = 64;
-    bm[0].transpose_left = 0; bm[0].diagonal = 1; bm[0].identity_left = 0;
-    bm[0].right_multiply = 0; bm[0].transpose_right = 0;
-    bm[1].left = t3_square.h; bm[1].left_lo = t3_square.l;
-    bm[1].right = l1d2_dc_hi; bm[1].right_lo = l1d2_dc_lo;
-    bm[1].left_rows = 64; bm[1].left_cols = 64; bm[1].right_rows = 64; bm[1].right_cols = 64;
-    bm[1].transpose_left = 0; bm[1].diagonal = 1; bm[1].identity_left = 0;
-    bm[1].right_multiply = 0; bm[1].transpose_right = 0;
-    ns[0].left = t3_x.h; ns[0].left_lo = t3_x.l;
-    ns[0].right = l1d2_da_hi; ns[0].right_lo = l1d2_da_lo;
-    ns[0].left_rows = m; ns[0].left_cols = n; ns[0].right_rows = n; ns[0].right_cols = n;
-    ns[0].transpose_left = 0; ns[0].diagonal = 1; ns[0].identity_left = 0;
-    ns[0].right_multiply = 0; ns[0].transpose_right = 0;
-    ns[1].left = t3_poly.h; ns[1].left_lo = t3_poly.l;
-    ns[1].right = t3_x.h; ns[1].right_lo = t3_x.l;
-    /* poly is 64x64 (the poly chain is 64x64), so the left matrix stride is
-       m (64), not n (128 for wide); ts-3 mode54 convention left_cols = m. */
-    ns[1].left_rows = m; ns[1].left_cols = m; ns[1].right_rows = m; ns[1].right_cols = n;
-    ns[1].transpose_left = 0; ns[1].diagonal = 0; ns[1].identity_left = 0;
-    ns[1].right_multiply = 1; ns[1].transpose_right = 1;
-    for (it = 0; it < HMX_LOSS1D2_NS_STEPS; ++it) {
-      /* G = split(B3(X, X^T)); G2 = split(B3(G, G)) */
-      l1d2_chain(base, 64, 64, c, &t3_gram, g, 1, NULL, NULL);
-      l1d2_chain(base, 64, 64, c, &t3_square, g2, 1, NULL, NULL);
-      /* poly = split(sc(G,b) + sc(G2,c)); next = split(sc(X,a) + B3(poly,X)) */
-      l1d2_chain(base, 64, 64, c, &t3_poly, bm, 2, NULL, NULL);
-      l1d2_chain(base, m, n, c, &t3_next, ns, 2, NULL, NULL);
-      t3_x = t3_next;
-      ++observed_iters;
-    }
-    /* Store the output hi/lo of this case (canonical wide 64xN) into the
-       result planes: hi plane at k, lo plane at 12 + k.  Coverage counts the
-       ACTUAL 32x32 tile stores of both planes: square 4 tiles x 2 = 8, wide
-       8 tiles x 2 = 16 (total over 12 cases = 128). */
-    {
-      int *hi_plane = results + HMX_LOSS1D2_HI_BASE + k * HMX_LOSS1D2_PLANE_INTS;
-      int *lo_plane = results + HMX_LOSS1D2_LO_BASE + k * HMX_LOSS1D2_PLANE_INTS;
-      uint16_t tile_hi[1024], tile_lo[1024];
-      for (int row = 0; row < m; row += 32) {
-        for (int col = 0; col < n; col += 32) {
-          for (int ti = 0; ti < 32; ++ti)
-            for (int tj = 0; tj < 32; ++tj) {
-              tile_hi[ti * 32 + tj] = t3_x.h[(row + ti) * n + col + tj];
-              tile_lo[ti * 32 + tj] = t3_x.l[(row + ti) * n + col + tj];
-            }
-          hmx_loss1d2_store_result_tile(hi_plane, tile_hi, n, row, col, coverage);
-          hmx_loss1d2_store_result_tile(lo_plane, tile_lo, n, row, col, coverage);
-        }
-      }
-    }
-    {
-      /* Observed per-case metadata via the shared portable writer.
-         hmx_ts3_put_counts writes dst[0..HMX_TS3_META_STEP_STRIDE-1] (stride
-         16, skipping only index 14), so the scratch MUST be the full stride;
-         a 13-int buffer would be a stack overflow.  Copy only the first 13
-         counter fields into obs. */
-      int counts_scratch[HMX_TS3_META_STEP_STRIDE];
-      _Static_assert(sizeof(counts_scratch) / sizeof(counts_scratch[0]) == HMX_TS3_META_STEP_STRIDE,
-                     "counts scratch must be the full step stride");
-      _Static_assert(HMX_TS3_META_STEP_STRIDE >= 16, "step stride must cover dst[15]");
-      memset(counts_scratch, 0, sizeof(counts_scratch));
-      hmx_ts3_put_counts(counts_scratch, c, &before);
-      for (i = 0; i < 13; ++i) obs[k].counts[i] = counts_scratch[i];
-      obs[k].coverage = (int)(*coverage - start);
-      obs[k].iters = observed_iters;
-      obs[k].completed = 0;
-      rest[k].restore_pre = c->restore_pre;
-      rest[k].restore_post = c->restore_post;
-      rest[k].restore_wgt = c->restore_wgt;
-      rest[k].restore_bad = c->restore_bad;
-      obs[k].completed = hmx_loss1d2_write_case_meta(metadata, k, &obs[k]);
-      if (obs[k].completed) ++completed;
+  /* Shared portable case loop (hmx_loss1d2_loop.h): identical term
+     definitions, K/tile schedule, result stores and per-case metadata as the
+     host emulation test. */
+  {
+    hmx_loss1d2_loop_state st;
+    memset(&st, 0, sizeof(st));
+    st.t3_x = (hmx_loss1d2_matrix *)&t3_x;
+    st.t3_gram = (hmx_loss1d2_matrix *)&t3_gram;
+    st.t3_square = (hmx_loss1d2_matrix *)&t3_square;
+    st.t3_poly = (hmx_loss1d2_matrix *)&t3_poly;
+    st.t3_next = (hmx_loss1d2_matrix *)&t3_next;
+    st.da_hi = l1d2_da_hi; st.da_lo = l1d2_da_lo;
+    st.db_hi = l1d2_db_hi; st.db_lo = l1d2_db_lo;
+    st.dc_hi = l1d2_dc_hi; st.dc_lo = l1d2_dc_lo;
+    st.results = results;
+    st.metadata = metadata;
+    st.coverage = coverage;
+    st.cc = cc;
+    st.obs = obs;
+    st.rest = rest;
+    for (k = 0; k < HMX_LOSS1D2_CASES; ++k) {
+      const hmx_loss1d2_case *cs = &hmx_loss1d2_cases[k];
+      const int m = cs->rows, n = cs->cols;
+      hmx_rs_cnt_t *c = &cc[k];
+      const hmx_rs_cnt_t before = *c;
+      const uint32_t start = *coverage;
+      hmx_loss1d2_term g[1], g2[1], bm[2], ns[2];
+      int observed_iters;
+      memcpy(t3_x.h, cs->hi, (size_t)m * (size_t)n * 2u);
+      memcpy(t3_x.l, cs->lo, (size_t)m * (size_t)n * 2u);
+      hmx_loss1d2_setup_terms(&st, m, n, g, g2, bm, ns);
+      observed_iters = hmx_loss1d2_run_ns(base, l1d2_chain_shared, &st, m, n,
+                                          g, g2, bm, ns, c);
+      hmx_loss1d2_store_case(&st, k, m, n);
+      if (hmx_loss1d2_record_case(&st, k, c, &before, start, observed_iters))
+        ++completed;
     }
   }
   metadata[HMX_LOSS1D2_META_COVERAGE] = (int)(coverage[0]);

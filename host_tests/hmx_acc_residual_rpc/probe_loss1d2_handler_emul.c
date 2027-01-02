@@ -22,6 +22,7 @@
 #include "hmx_loss1d2_contract.h"
 #include "hmx_loss1d2_cases.h"
 #include "hmx_loss1d2_index.h"
+#include "hmx_loss1d2_loop.h"
 #include "hmx_loss1d2_meta.h"
 #include "hmx_ts3_contract.h"
 #include "hmx_loss1d2_host.h"
@@ -165,6 +166,128 @@ static void fill_diag_pair(uint16_t *hi, uint16_t *lo, double v) {
 static int meta[HMX_LOSS1D2_METADATA_LEN];
 static int slots[HMX_LOSS1D2_RESULT_INTS];
 
+
+/* Minimal portable SHA-256 for the frozen active SHA assertion. */
+typedef struct { uint32_t h[8]; uint64_t len; uint8_t buf[64]; size_t n; } sha256_ctx;
+static uint32_t sha_rotr(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
+static void sha256_block(sha256_ctx *c, const uint8_t *p) {
+  static const uint32_t K[64] = {
+    0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
+    0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,
+    0xe49b69c1u,0xefbe4786u,0x0fc19dc6u,0x240ca1ccu,0x2de92c6fu,0x4a7484aau,0x5cb0a9dcu,0x76f988dau,
+    0x983e5152u,0xa831c66du,0xb00327c8u,0xbf597fc7u,0xc6e00bf3u,0xd5a79147u,0x06ca6351u,0x14292967u,
+    0x27b70a85u,0x2e1b2138u,0x4d2c6dfcu,0x53380d13u,0x650a7354u,0x766a0abbu,0x81c2c92eu,0x92722c85u,
+    0xa2bfe8a1u,0xa81a664bu,0xc24b8b70u,0xc76c51a3u,0xd192e819u,0xd6990624u,0xf40e3585u,0x106aa070u,
+    0x19a4c116u,0x1e376c08u,0x2748774cu,0x34b0bcb5u,0x391c0cb3u,0x4ed8aa4au,0x5b9cca4fu,0x682e6ff3u,
+    0x748f82eeu,0x78a5636fu,0x84c87814u,0x8cc70208u,0x90befffau,0xa4506cebu,0xbef9a3f7u,0xc67178f2u};
+  uint32_t w[64], a, b, cc, d, e, f, g, hh, t1, t2;
+  int i;
+  for (i = 0; i < 16; ++i)
+    w[i] = ((uint32_t)p[i*4] << 24) | ((uint32_t)p[i*4+1] << 16) | ((uint32_t)p[i*4+2] << 8) | (uint32_t)p[i*4+3];
+  for (i = 16; i < 64; ++i) {
+    const uint32_t s0 = sha_rotr(w[i-15],7) ^ sha_rotr(w[i-15],18) ^ (w[i-15] >> 3);
+    const uint32_t s1 = sha_rotr(w[i-2],17) ^ sha_rotr(w[i-2],19) ^ (w[i-2] >> 10);
+    w[i] = w[i-16] + s0 + w[i-7] + s1;
+  }
+  a = c->h[0]; b = c->h[1]; cc = c->h[2]; d = c->h[3]; e = c->h[4]; f = c->h[5]; g = c->h[6]; hh = c->h[7];
+  for (i = 0; i < 64; ++i) {
+    const uint32_t S1 = sha_rotr(e,6) ^ sha_rotr(e,11) ^ sha_rotr(e,25);
+    const uint32_t ch = (e & f) ^ ((~e) & g);
+    t1 = hh + S1 + ch + K[i] + w[i];
+    const uint32_t S0 = sha_rotr(a,2) ^ sha_rotr(a,13) ^ sha_rotr(a,22);
+    const uint32_t maj = (a & b) ^ (a & cc) ^ (b & cc);
+    t2 = S0 + maj;
+    hh = g; g = f; f = e; e = d + t1; d = cc; cc = b; b = a; a = t1 + t2;
+  }
+  c->h[0] += a; c->h[1] += b; c->h[2] += cc; c->h[3] += d;
+  c->h[4] += e; c->h[5] += f; c->h[6] += g; c->h[7] += hh;
+}
+static void sha256_init(sha256_ctx *c) {
+  c->h[0]=0x6a09e667u; c->h[1]=0xbb67ae85u; c->h[2]=0x3c6ef372u; c->h[3]=0xa54ff53au;
+  c->h[4]=0x510e527fu; c->h[5]=0x9b05688cu; c->h[6]=0x1f83d9abu; c->h[7]=0x5be0cd19u;
+  c->len = 0; c->n = 0;
+}
+static void sha256_update(sha256_ctx *c, const uint8_t *p, size_t len) {
+  c->len += len;
+  while (len) {
+    const size_t take = (c->n + len <= 64) ? len : (64 - c->n);
+    memcpy(c->buf + c->n, p, take);
+    c->n += take; p += take; len -= take;
+    if (c->n == 64) { sha256_block(c, c->buf); c->n = 0; }
+  }
+}
+static void sha256_final(sha256_ctx *c, uint8_t out[32]) {
+  const uint64_t bits = c->len * 8u;
+  int i;
+  /* append 0x80, zeros to 56 mod 64, then the 64-bit big-endian bit length */
+  c->buf[c->n++] = 0x80;
+  if (c->n > 56) {
+    while (c->n < 64) c->buf[c->n++] = 0;
+    sha256_block(c, c->buf);
+    c->n = 0;
+  }
+  while (c->n < 56) c->buf[c->n++] = 0;
+  for (i = 0; i < 8; ++i) c->buf[56 + i] = (uint8_t)(bits >> (56 - 8 * i));
+  sha256_block(c, c->buf);
+  c->n = 0;
+  for (i = 0; i < 8; ++i) {
+    out[i*4] = (uint8_t)(c->h[i] >> 24); out[i*4+1] = (uint8_t)(c->h[i] >> 16);
+    out[i*4+2] = (uint8_t)(c->h[i] >> 8); out[i*4+3] = (uint8_t)c->h[i];
+  }
+}
+static void active_sha_hex(const int *slots, char out[65]) {
+  static const char HEX[] = "0123456789abcdef";
+  sha256_ctx c;
+  uint8_t d[32];
+  int k, i;
+  sha256_init(&c);
+  for (k = 0; k < HMX_LOSS1D2_CASES; ++k) {
+    const int cells = HMX_LOSS1D2_CASE_SHAPE[k] == HMX_LOSS1D2_CASE_WIDE ? 64 * 128 : 64 * 64;
+    const int *hi = slots + HMX_LOSS1D2_HI_BASE + k * HMX_LOSS1D2_PLANE_INTS;
+    const int *lo = slots + HMX_LOSS1D2_LO_BASE + k * HMX_LOSS1D2_PLANE_INTS;
+    /* frozen active SHA = SHA-256 over the f16 bits (2 bytes LE per value)
+       of the 12 cases hi then lo, as in the simulator aggregate. */
+    uint16_t v[8192];
+    for (i = 0; i < cells; ++i) v[i] = (uint16_t)hi[i];
+    sha256_update(&c, (const uint8_t *)v, (size_t)cells * 2u);
+    for (i = 0; i < cells; ++i) v[i] = (uint16_t)lo[i];
+    sha256_update(&c, (const uint8_t *)v, (size_t)cells * 2u);
+  }
+  sha256_final(&c, d);
+  for (i = 0; i < 32; ++i) { out[2*i] = HEX[d[i] >> 4]; out[2*i+1] = HEX[d[i] & 15]; }
+  out[64] = 0;
+}
+
+/* Adapter: the shared loop calls this chain function with the shared term
+   definitions; the host emulation implements the DSP primitives (clear_acc,
+   b3_add, read_pair, store) in emul_chain. */
+static void emul_chain_shared(void *ctx, int rows, int cols,
+                              hmx_rs_cnt_t *c, hmx_loss1d2_matrix *dst,
+                              const hmx_loss1d2_term *terms, int count,
+                              int *out, volatile uint32_t *coverage) {
+  emul_term t[4];
+  int n;
+  (void)ctx;
+  for (n = 0; n < count && n < 4; ++n) {
+    t[n].left = terms[n].left; t[n].left_lo = terms[n].left_lo;
+    t[n].right = terms[n].right; t[n].right_lo = terms[n].right_lo;
+    t[n].left_rows = terms[n].left_rows; t[n].left_cols = terms[n].left_cols;
+    t[n].right_rows = terms[n].right_rows; t[n].right_cols = terms[n].right_cols;
+    t[n].transpose_left = terms[n].transpose_left; t[n].diagonal = terms[n].diagonal;
+    t[n].identity_left = terms[n].identity_left; t[n].right_multiply = terms[n].right_multiply;
+    t[n].transpose_right = terms[n].transpose_right;
+  }
+  emul_chain(rows, cols, (emul_matrix *)dst, t, count, c, coverage);
+}
+
+/* Independent comparator: run the same case loop with the previous standalone
+   emulation (not the shared loop) and return the case output matrix. */
+static void emul_chain_comparator(int rows, int cols, emul_matrix *dst,
+                                  const emul_term *terms, int count, hmx_rs_cnt_t *c,
+                                  volatile uint32_t *coverage) {
+  emul_chain(rows, cols, dst, terms, count, c, coverage);
+}
+
 int main(void) {
   static emul_matrix t3_x, t3_gram, t3_square, t3_poly, t3_next;
   static uint16_t da_hi[1024], da_lo[1024], db_hi[1024], db_lo[1024], dc_hi[1024], dc_lo[1024];
@@ -172,7 +295,7 @@ int main(void) {
   hmx_rs_cnt_t cc[HMX_LOSS1D2_CASES];
   hmx_loss1d2_case_obs obs[HMX_LOSS1D2_CASES];
   hmx_loss1d2_restore_obs rest[HMX_LOSS1D2_CASES];
-  int k, i;
+  int k, i, completed = 0;
   uint32_t coverage_total = 0;
 
   fill_diag_pair(da_hi, da_lo, 3.4445);
@@ -197,82 +320,76 @@ int main(void) {
     hmx_rs_cnt_t *c = &cc[k];
     const hmx_rs_cnt_t before = *c;
     const uint32_t start = coverage_total;
-    volatile uint32_t cov = coverage_total;
-    int it, observed_iters = 0;
-    emul_term g[1], g2[1], bm[2], ns[2];
+    hmx_loss1d2_term g[1], g2[1], bm[2], ns[2];
+    int observed_iters;
+    hmx_loss1d2_loop_state st;
     memcpy(t3_x.h, cs->hi, (size_t)m * (size_t)n * 2u);
     memcpy(t3_x.l, cs->lo, (size_t)m * (size_t)n * 2u);
-    /* G = B3(X, X^T): left X (m x n), right X (m x n), transpose_right = wide */
-    g[0].left = t3_x.h; g[0].left_lo = t3_x.l; g[0].right = t3_x.h; g[0].right_lo = t3_x.l;
-    g[0].left_rows = m; g[0].left_cols = n; g[0].right_rows = m; g[0].right_cols = n;
-    g[0].transpose_left = 0; g[0].diagonal = 0; g[0].identity_left = 0;
-    /* wide G = X X^T: right stored as X (m x n) with transpose_right=0 reads
-       X[col+i][k+j] = X^T[k+j][col+i] (the ts-3 convention; transpose_right=1
-       would read X[k+j][col+i] out of bounds for wide). */
-    g[0].right_multiply = 0; g[0].transpose_right = 0;
-    g2[0].left = t3_gram.h; g2[0].left_lo = t3_gram.l; g2[0].right = t3_gram.h; g2[0].right_lo = t3_gram.l;
-    g2[0].left_rows = 64; g2[0].left_cols = 64; g2[0].right_rows = 64; g2[0].right_cols = 64;
-    g2[0].transpose_left = 0; g2[0].diagonal = 0; g2[0].identity_left = 0;
-    g2[0].right_multiply = 0; g2[0].transpose_right = 1;
-    bm[0].left = t3_gram.h; bm[0].left_lo = t3_gram.l; bm[0].right = db_hi; bm[0].right_lo = db_lo;
-    bm[0].left_rows = 64; bm[0].left_cols = 64; bm[0].right_rows = 64; bm[0].right_cols = 64;
-    bm[0].transpose_left = 0; bm[0].diagonal = 1; bm[0].identity_left = 0;
-    bm[0].right_multiply = 0; bm[0].transpose_right = 0;
-    bm[1].left = t3_square.h; bm[1].left_lo = t3_square.l; bm[1].right = dc_hi; bm[1].right_lo = dc_lo;
-    bm[1].left_rows = 64; bm[1].left_cols = 64; bm[1].right_rows = 64; bm[1].right_cols = 64;
-    bm[1].transpose_left = 0; bm[1].diagonal = 1; bm[1].identity_left = 0;
-    bm[1].right_multiply = 0; bm[1].transpose_right = 0;
-    ns[0].left = t3_x.h; ns[0].left_lo = t3_x.l; ns[0].right = da_hi; ns[0].right_lo = da_lo;
-    ns[0].left_rows = m; ns[0].left_cols = n; ns[0].right_rows = n; ns[0].right_cols = n;
-    ns[0].transpose_left = 0; ns[0].diagonal = 1; ns[0].identity_left = 0;
-    ns[0].right_multiply = 0; ns[0].transpose_right = 0;
-    ns[1].left = t3_poly.h; ns[1].left_lo = t3_poly.l; ns[1].right = t3_x.h; ns[1].right_lo = t3_x.l;
-    ns[1].left_rows = m; ns[1].left_cols = m; ns[1].right_rows = m; ns[1].right_cols = n;
-    ns[1].transpose_left = 0; ns[1].diagonal = 0; ns[1].identity_left = 0;
-    ns[1].right_multiply = 1; ns[1].transpose_right = 1;
-    for (it = 0; it < HMX_LOSS1D2_NS_STEPS; ++it) {
-      emul_chain(64, 64, &t3_gram, g, 1, c, &cov);
-      emul_chain(64, 64, &t3_square, g2, 1, c, &cov);
-      emul_chain(64, 64, &t3_poly, bm, 2, c, &cov);
-      emul_chain(m, n, &t3_next, ns, 2, c, &cov);
-      t3_x = t3_next;
-      ++observed_iters;
-    }
-    (void)cov;
+    memset(&st, 0, sizeof(st));
+    st.t3_x = (hmx_loss1d2_matrix *)&t3_x;
+    st.t3_gram = (hmx_loss1d2_matrix *)&t3_gram;
+    st.t3_square = (hmx_loss1d2_matrix *)&t3_square;
+    st.t3_poly = (hmx_loss1d2_matrix *)&t3_poly;
+    st.t3_next = (hmx_loss1d2_matrix *)&t3_next;
+    st.da_hi = da_hi; st.da_lo = da_lo;
+    st.db_hi = db_hi; st.db_lo = db_lo;
+    st.dc_hi = dc_hi; st.dc_lo = dc_lo;
+    st.results = slots;
+    st.metadata = meta;
+    st.coverage = &coverage_total;
+    st.cc = cc;
+    st.obs = obs;
+    st.rest = rest;
+    /* restore observations for this case (the emulation does not emulate the
+       restore hash; the values are the registered restore checksum) */
+    c->restore_pre = 0xD237A362u;
+    c->restore_post = 0xD237A362u;
+    c->restore_wgt = 0xD237A362u;
+    c->restore_bad = 0;
+    /* The shared production loop (hmx_loss1d2_loop.h) drives the case. */
+    hmx_loss1d2_setup_terms(&st, m, n, g, g2, bm, ns);
+    observed_iters = hmx_loss1d2_run_ns(NULL, emul_chain_shared, &st, m, n, g, g2, bm, ns, c);
+    hmx_loss1d2_store_case(&st, k, m, n);
+    if (hmx_loss1d2_record_case(&st, k, c, &before, start, observed_iters)) ++completed;
+    /* Independent comparator: re-run the case with the standalone emulation
+       (same term definitions mirrored in emul_term) and compare the output
+       matrix bit-for-bit. */
     {
-      int *hi_plane = slots + HMX_LOSS1D2_HI_BASE + k * HMX_LOSS1D2_PLANE_INTS;
-      int *lo_plane = slots + HMX_LOSS1D2_LO_BASE + k * HMX_LOSS1D2_PLANE_INTS;
-      const int cells = m * n;
-      for (i = 0; i < cells; ++i) {
-        hi_plane[i] = (int)t3_x.h[i];
-        lo_plane[i] = (int)t3_x.l[i];
+      emul_matrix cmp_x = t3_x;
+      emul_term cg[1], cg2[1], cbm[2], cns[2];
+      hmx_rs_cnt_t ccmp;
+      volatile uint32_t cov_cmp = 0;
+      int it2;
+      memset(&ccmp, 0, sizeof(ccmp));
+      memset(&cmp_x, 0, sizeof(cmp_x));
+      memcpy(cmp_x.h, cs->hi, (size_t)m * (size_t)n * 2u);
+      memcpy(cmp_x.l, cs->lo, (size_t)m * (size_t)n * 2u);
+      memcpy(&cg, &g, sizeof(cg)); memcpy(&cg2, &g2, sizeof(cg2));
+      memcpy(&cbm, &bm, sizeof(cbm)); memcpy(&cns, &ns, sizeof(cns));
+      /* mirror the shared term definitions (with the comparator's own
+         emul_matrix pointers) */
+      cg[0].left = cmp_x.h; cg[0].left_lo = cmp_x.l; cg[0].right = cmp_x.h; cg[0].right_lo = cmp_x.l;
+      cg2[0].left = t3_gram.h; cg2[0].left_lo = t3_gram.l; cg2[0].right = t3_gram.h; cg2[0].right_lo = t3_gram.l;
+      cbm[0].left = t3_gram.h; cbm[0].left_lo = t3_gram.l; cbm[0].right = db_hi; cbm[0].right_lo = db_lo;
+      cbm[1].left = t3_square.h; cbm[1].left_lo = t3_square.l; cbm[1].right = dc_hi; cbm[1].right_lo = dc_lo;
+      cns[0].left = cmp_x.h; cns[0].left_lo = cmp_x.l; cns[0].right = da_hi; cns[0].right_lo = da_lo;
+      cns[1].left = t3_poly.h; cns[1].left_lo = t3_poly.l; cns[1].right = cmp_x.h; cns[1].right_lo = cmp_x.l;
+      for (it2 = 0; it2 < HMX_LOSS1D2_NS_STEPS; ++it2) {
+        emul_chain_comparator(64, 64, &t3_gram, cg, 1, &ccmp, &cov_cmp);
+        emul_chain_comparator(64, 64, &t3_square, cg2, 1, &ccmp, &cov_cmp);
+        emul_chain_comparator(64, 64, &t3_poly, cbm, 2, &ccmp, &cov_cmp);
+        emul_chain_comparator(m, n, &t3_next, cns, 2, &ccmp, &cov_cmp);
+        cmp_x = t3_next;
+        cg[0].left = cmp_x.h; cg[0].left_lo = cmp_x.l; cg[0].right = cmp_x.h; cg[0].right_lo = cmp_x.l;
+        cns[0].left = cmp_x.h; cns[0].left_lo = cmp_x.l;
+        cns[1].right = cmp_x.h; cns[1].right_lo = cmp_x.l;
       }
-      /* coverage counts the actual 32x32 result tile stores hi/lo */
-      for (int row = 0; row < m; row += 32)
-        for (int col = 0; col < n; col += 32) {
-          uint16_t tile_hi[1024], tile_lo[1024];
-          int ti, tj;
-          for (ti = 0; ti < 32; ++ti)
-            for (tj = 0; tj < 32; ++tj) {
-              tile_hi[ti * 32 + tj] = t3_x.h[(row + ti) * n + col + tj];
-              tile_lo[ti * 32 + tj] = t3_x.l[(row + ti) * n + col + tj];
-            }
-          hmx_loss1d2_store_result_tile(hi_plane, tile_hi, n, row, col, &coverage_total);
-          hmx_loss1d2_store_result_tile(lo_plane, tile_lo, n, row, col, &coverage_total);
-        }
-    }
-    {
-      int counts_scratch[HMX_TS3_META_STEP_STRIDE];
-      memset(counts_scratch, 0, sizeof(counts_scratch));
-      hmx_ts3_put_counts(counts_scratch, c, &before);
-      for (i = 0; i < 13; ++i) obs[k].counts[i] = counts_scratch[i];
-      obs[k].coverage = (int)(coverage_total - start);
-      obs[k].iters = observed_iters;
-      rest[k].restore_pre = 0xD237A362u;
-      rest[k].restore_post = 0xD237A362u;
-      rest[k].restore_wgt = 0xD237A362u;
-      rest[k].restore_bad = 0;
-      obs[k].completed = hmx_loss1d2_write_case_meta(meta, k, &obs[k]);
+      ck(memcmp(cmp_x.h, t3_x.h, (size_t)m * (size_t)n * 2u) == 0 &&
+         memcmp(cmp_x.l, t3_x.l, (size_t)m * (size_t)n * 2u) == 0, "comparator_case_matches_shared_loop");
+      ck(ccmp.mma == c->mma && ccmp.sync == c->sync && ccmp.mma_b3 == c->mma_b3 &&
+         ccmp.mma_plain == c->mma_plain && ccmp.cvt == c->cvt && ccmp.store == c->store &&
+         ccmp.mx == c->mx && ccmp.prologue_tiles == c->prologue_tiles &&
+         ccmp.midkernel_tiles == c->midkernel_tiles, "comparator_counts_match_shared_loop");
     }
   }
   /* Header fields as the production handler writes them. */
@@ -323,6 +440,126 @@ int main(void) {
     (void)f;
     hmx_loss1d2_report(0, slots, meta, 1, HMX_LOSS1D2_Q, (int)HMX_LOSS1D2_STAMP, 0);
     fflush(stdout);
+  }
+  /* Frozen active SHA over the 12 active hi/lo planes (f16 -> f64) and the
+     all-1024 metadata field check against the contract expectations. */
+  {
+    char hex[65];
+    active_sha_hex(slots, hex);
+    ck(strcmp(hex, "f2981a03f40652bf48b56a9cac708e5abac463f7734273e402ba1c477a20f920") == 0, "frozen_active_sha");
+    if (strcmp(hex, "f2981a03f40652bf48b56a9cac708e5abac463f7734273e402ba1c477a20f920") != 0)
+      fprintf(stderr, "active_sha_got=%s\n", hex);
+  }
+  {
+    int all_ok = 1, i2;
+    for (i2 = 0; i2 < HMX_LOSS1D2_METADATA_LEN; ++i2) {
+      int want = 0;
+      if (i2 == HMX_LOSS1D2_META_COMPLETED_ITERS) want = HMX_LOSS1D2_NS_STEPS;
+      else if (i2 == HMX_LOSS1D2_META_COMPLETED_CASES) want = HMX_LOSS1D2_CASES;
+      else if (i2 == HMX_LOSS1D2_META_GATE_POINTS) want = HMX_LOSS1D2_CASES;
+      else if (i2 == HMX_LOSS1D2_META_TOTAL_SYNC) want = HMX_LOSS1D2_EXPECT_TOTAL_SYNC;
+      else if (i2 == HMX_LOSS1D2_META_INIT_SYNC) want = HMX_LOSS1D2_EXPECT_INIT_SYNC;
+      else if (i2 == HMX_LOSS1D2_META_ITERS) want = HMX_LOSS1D2_NS_STEPS;
+      else if (i2 == HMX_LOSS1D2_META_CASES) want = HMX_LOSS1D2_CASES;
+      else if (i2 == HMX_LOSS1D2_META_CASE_COUNTERS) want = 1;
+      else if (i2 == HMX_LOSS1D2_META_COVERAGE) want = HMX_LOSS1D2_EXPECT_COVERAGE;
+      else if (i2 == HMX_LOSS1D2_META_TOTAL_PRISTINE) want = (int)HMX_LOSS1D2_EXPECT_TOTAL_PRISTINE;
+      else if (i2 == HMX_LOSS1D2_META_PRISTINE_FNV) want = (int)HMX_LOSS1D2_PRISTINE_FNV;
+      else if (i2 == HMX_LOSS1D2_META_ADDRESS_GATE) want = 0x1F;
+      else if (i2 == HMX_LOSS1D2_META_VTCM_GUARD || i2 == HMX_LOSS1D2_META_L2_GUARD) want = 3;
+      else if (i2 == HMX_LOSS1D2_META_UNTOUCHED) want = 1;
+      else if (i2 == HMX_LOSS1D2_META_GUARD_ECHO_VTCM || i2 == HMX_LOSS1D2_META_GUARD_ECHO_L2) want = (int)HMX_LOSS1D2_EXPECT_ECHO;
+      else if (i2 == HMX_LOSS1D2_META_LOG0) want = 0x46543001;
+      else if (i2 == HMX_LOSS1D2_META_LOG1) want = 0x46543002;
+      else if (i2 == HMX_LOSS1D2_META_LOG2) want = 0x46543003;
+      else if (i2 == HMX_LOSS1D2_META_LOG_LEN) want = 3;
+      else if (i2 == HMX_LOSS1D2_META_BIAS_LOADS) want = HMX_LOSS1D2_EXPECT_BIAS_LOADS;
+      else if (i2 == HMX_LOSS1D2_META_RS_PAIR) want = (int)HMX_LOSS1D2_EXPECT_RS_PAIR;
+      else if (i2 == HMX_LOSS1D2_META_BIAS_SETS) want = (int)HMX_LOSS1D2_EXPECT_BIAS_SETS;
+      else if (i2 == HMX_LOSS1D2_META_BIAS0_ADDR) want = HMX_RS_BIAS0_OFFSET;
+      else if (i2 == HMX_LOSS1D2_META_BIAS1_ADDR) want = HMX_RS_BIAS1_OFFSET;
+      else if (i2 == HMX_LOSS1D2_META_RESTORE_PRE || i2 == HMX_LOSS1D2_META_RESTORE_POST || i2 == HMX_LOSS1D2_META_RESTORE_WGT) want = (int)0xD237A362u;
+      else if (i2 == HMX_LOSS1D2_META_RESTORE_MATCH) want = 1;
+      else if (i2 == HMX_LOSS1D2_META_PLANE_PRISTINE) want = 1;
+      else if (i2 == HMX_LOSS1D2_META_META_PADDING) want = 1;
+      else if (i2 == HMX_LOSS1D2_META_INPUT_AGGREGATE_LO) want = (int)HMX_LOSS1D2_INPUT_AGGREGATE_LO;
+      else if (i2 == HMX_LOSS1D2_META_INPUT_AGGREGATE_HI) want = (int)HMX_LOSS1D2_INPUT_AGGREGATE_HI;
+      else if (i2 == HMX_LOSS1D2_META_SCHEMA) want = (int)HMX_LOSS1D2_SCHEMA;
+      else if (i2 == HMX_LOSS1D2_META_SELECTOR) want = (int)hmx_c2_pack_selector(HMX_LOSS1D2_MODE, HMX_LOSS1D2_Q);
+      else if (i2 == HMX_LOSS1D2_META_BUILD_ID || i2 == HMX_LOSS1D2_META_BUILD_ID2) want = (int)HMX_LOSS1D2_STAMP;
+      else if (i2 == 0) want = (int)HMX_C2_MAGIC;
+      else if (i2 == 1) want = HMX_C2_ARCH;
+      else if (i2 == 2) want = HMX_LOSS1D2_VTCM_BYTES;
+      else if (i2 == 7) want = 1;
+      else if (i2 == 8) want = HMX_LOSS1D2_TRIALS;
+      else if (i2 >= HMX_LOSS1D2_META_CASE_BASE && i2 < HMX_LOSS1D2_META_CASE_BASE + 12 * HMX_LOSS1D2_META_CASE_STRIDE) {
+        const int off = (i2 - HMX_LOSS1D2_META_CASE_BASE) % HMX_LOSS1D2_META_CASE_STRIDE;
+        const int kk = (i2 - HMX_LOSS1D2_META_CASE_BASE) / HMX_LOSS1D2_META_CASE_STRIDE;
+        if (off < 13) want = HMX_LOSS1D2_EXPECT_CASE[HMX_LOSS1D2_CASE_SHAPE[kk]][off];
+        else if (off == HMX_LOSS1D2_V_COVERAGE) want = HMX_LOSS1D2_CASE_COVERAGE[HMX_LOSS1D2_CASE_SHAPE[kk]];
+        else if (off == 14) want = HMX_LOSS1D2_NS_STEPS;
+        else if (off == HMX_LOSS1D2_META_CASE_COMPLETED) want = 1;
+        else want = 0;
+      } else want = 0;
+      if (meta[i2] != want) { all_ok = 0; fprintf(stderr, "meta_field_%d=%d want=%d\n", i2, meta[i2], want); break; }
+    }
+    ck(all_ok, "all_1024_fields_exact");
+  }
+  /* Counter negatives through the production writer/finalizer: missing
+     iteration (case 3 observed 4), missing case (completed 11), restore
+     failure case 11 (restore_bad) and guard canaries around the scratch. */
+  {
+    int iters2[12], k2;
+    hmx_loss1d2_case_obs obs2[12];
+    hmx_loss1d2_restore_obs rest2[12];
+    int meta2[HMX_LOSS1D2_METADATA_LEN];
+    hmx_loss1d2_contract_t c2;
+    for (k2 = 0; k2 < 12; ++k2) iters2[k2] = HMX_LOSS1D2_NS_STEPS;
+    memcpy(obs2, obs, sizeof(obs2)); memcpy(rest2, rest, sizeof(rest2));
+    memset(meta2, 0, sizeof(meta2));
+    for (k2 = 0; k2 < 12; ++k2) hmx_loss1d2_write_case_meta(meta2, k2, &obs2[k2]);
+    /* missing iteration in case 3 */
+    {
+      hmx_loss1d2_case_obs o3 = obs2[3];
+      o3.iters = HMX_LOSS1D2_NS_STEPS - 1;
+      hmx_loss1d2_write_case_meta(meta2, 3, &o3);
+      obs2[3].iters = HMX_LOSS1D2_NS_STEPS - 1;
+      hmx_loss1d2_finalize_meta(meta2, obs2, 12, HMX_LOSS1D2_EXPECT_INIT_SYNC, rest2, 12);
+      c2 = hmx_loss1d2_contract_check(meta2, HMX_LOSS1D2_METADATA_LEN, HMX_LOSS1D2_Q, HMX_LOSS1D2_STAMP);
+      ck(!c2.all_ok && meta2[HMX_LOSS1D2_META_COMPLETED_ITERS] == HMX_LOSS1D2_NS_STEPS - 1, "neg_missing_iteration");
+      /* restore */
+      obs2[3].iters = HMX_LOSS1D2_NS_STEPS;
+      memset(meta2, 0, sizeof(meta2));
+      for (k2 = 0; k2 < 12; ++k2) hmx_loss1d2_write_case_meta(meta2, k2, &obs2[k2]);
+    }
+    /* missing case (completed cases 11) */
+    hmx_loss1d2_finalize_meta(meta2, obs2, 11, HMX_LOSS1D2_EXPECT_INIT_SYNC, rest2, 11);
+    c2 = hmx_loss1d2_contract_check(meta2, HMX_LOSS1D2_METADATA_LEN, HMX_LOSS1D2_Q, HMX_LOSS1D2_STAMP);
+    ck(!c2.all_ok, "neg_missing_case");
+    /* restore failure case 11 */
+    memset(meta2, 0, sizeof(meta2));
+    for (k2 = 0; k2 < 12; ++k2) hmx_loss1d2_write_case_meta(meta2, k2, &obs2[k2]);
+    rest2[11].restore_bad = 1;
+    hmx_loss1d2_finalize_meta(meta2, obs2, 12, HMX_LOSS1D2_EXPECT_INIT_SYNC, rest2, 12);
+    ck(meta2[HMX_LOSS1D2_META_RESTORE_MATCH] == 0, "neg_restore_fail_case11");
+    rest2[11].restore_bad = 0;
+    /* guard canaries around the stride-16 scratch of the production writer */
+    {
+      int backing[HMX_TS3_META_STEP_STRIDE + 4];
+      int i3;
+      hmx_rs_cnt_t cur2, prev2;
+      for (i3 = 0; i3 < HMX_TS3_META_STEP_STRIDE + 4; ++i3) backing[i3] = 0x5A5A5A5A;
+      memset(&cur2, 0, sizeof(cur2)); memset(&prev2, 0, sizeof(prev2));
+      cur2.mma = 7; cur2.cvt = 9; cur2.store = 11; cur2.sync = 13; cur2.mx = 15;
+      cur2.recon_loops = 17; cur2.recon_vectors = 19; cur2.prologue_tiles = 21;
+      cur2.prologue_vectors = 23; cur2.midkernel_tiles = 25; cur2.midkernel_vectors = 27;
+      cur2.mma_plain = 29; cur2.mma_b3 = 31;
+      hmx_ts3_put_counts(backing, &cur2, &prev2);
+      ck(backing[16] == 0x5A5A5A5A && backing[17] == 0x5A5A5A5A && backing[18] == 0x5A5A5A5A &&
+         backing[19] == 0x5A5A5A5A, "scratch_guard_canaries");
+      ck(backing[0] == 7 && backing[12] == 31 && backing[13] == 0 && backing[15] == 0 &&
+         backing[14] == 0x5A5A5A5A, "scratch_exact_fields");
+    }
   }
   fprintf(stderr, "loss1d2_handler_emul=%s checks=%d fails=%d\n", fails == 0 ? "PASS" : "FAIL", checks, fails);
   return fails == 0 ? 0 : 1;
