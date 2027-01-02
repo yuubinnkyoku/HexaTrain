@@ -82,6 +82,16 @@ def main(argv=None):
     out.append("#endif")
     with open(args.out, "w", encoding="utf-8", newline="\n") as h:
         h.write("\n".join(out) + "\n")
+    # Also emit the legacy loss1d-1 (mode 55) cases header next to the loss1d-2
+    # one (the DSP probe still includes hmx_mode55_loss1d1.h which requires
+    # hmx_loss1d1_cases.h; same frozen 12 inputs, same pins).  Ignored, generated.
+    out_legacy = os.path.join(os.path.dirname(args.out), "..", "loss1d1gen", "hmx_loss1d1_cases.h")
+    out_legacy = os.path.normpath(out_legacy)
+    os.makedirs(os.path.dirname(out_legacy), exist_ok=True)
+    legacy = "\n".join(out).replace("LOSS1D2", "LOSS1D1").replace("loss1d2", "loss1d1")
+    legacy = legacy.replace("loss1d-2", "loss1d-1").replace("loss1d-1 (mode 55)", "loss1d-1 (mode 55, legacy for mode 56 build)")
+    with open(out_legacy, "w", encoding="utf-8", newline="\n") as h:
+        h.write(legacy + "\n")
     # Also write the frozen FP64 reference as a compact binary file (ignored):
     # 12 x 8192 doubles little-endian (canonical wide 64xN, zero padded).
     out_expected = os.path.join(os.path.dirname(args.out), "hmx_loss1d2_expected.bin")

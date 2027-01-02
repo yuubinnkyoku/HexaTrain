@@ -31,7 +31,7 @@ try {
     New-Item -ItemType Directory -Force -Path $work | Out-Null
 
     $inc = @(
-        "-Ihost_tests\hmx_acc_residual_rpc", "-Ibuild\d8gen", "-Ibuild\loss1d2gen",
+        "-Ihost_tests\hmx_acc_residual_rpc", "-Ibuild\d8gen", "-Ibuild\loss1d2gen", "-Ibuild\loss1d1gen",
         "-I$sdk\incs", "-I$sdk\incs\stddef",
         "-I$sdk\rtos\qurt\computev81\include", "-I$sdk\rtos\qurt\computev81\include\qurt",
         "-I$sdk\ipc\fastrpc\include",

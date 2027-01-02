@@ -132,9 +132,18 @@ static inline int hmx_loss1d2_report(int status, const int *slots,
   double rel[12];
   const char *v;
   int k, contract_ok;
-  /* The reference must be loaded before any numeric interpretation. */
+  /* The reference must be embedded (generated ignored header) and loaded
+     before any numeric interpretation; there is no runtime file fallback in
+     the built host. */
+#if !defined(HMX_LOSS1D2_REF_EMBEDDED)
+  printf("loss1d2_contract=FAIL\n");
+  printf("loss1d2_label=LOSS1D_NS5_CONTRACT_FAILED\n");
+  printf("loss1d2_verdict=LOSS1D_NS5_CONTRACT_FAILED\n");
+  printf("loss1d2_contract_detail=reference_not_embedded\n");
+  return 0;
+#endif
   if (!hmx_loss1d2_ref) {
-    if (!hmx_loss1d2_load_ref("build/loss1d2gen/hmx_loss1d2_expected.bin")) {
+    if (!hmx_loss1d2_load_ref(NULL)) {
       printf("loss1d2_contract=FAIL\n");
       printf("loss1d2_label=LOSS1D_NS5_CONTRACT_FAILED\n");
       printf("loss1d2_verdict=LOSS1D_NS5_CONTRACT_FAILED\n");

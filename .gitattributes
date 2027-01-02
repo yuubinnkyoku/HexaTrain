@@ -400,3 +400,4 @@ scripts/test_loss1d2_handler_emul.py text eol=lf
 host_tests/hmx_acc_residual_rpc/hmx_loss1d2_loop.h text eol=lf
 scripts/build_hmx_loss1d2.ps1 text eol=lf
 scripts/build_hmx_loss1d2_skel.ps1 text eol=lf
+scripts/audit_loss1d2_includes.py text eol=lf

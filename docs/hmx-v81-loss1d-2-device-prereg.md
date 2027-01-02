@@ -1,12 +1,12 @@
-# loss1d-2 事前登録 DRAFT (offline、未登録): HMX B3/R2 NS5 replay (12 frozen inputs, mode 56)
+# loss1d-2 事前登録 (FROZEN): HMX B3/R2 NS5 replay (12 frozen inputs, mode 56)
 
-2027-01-02 JST。**draft のみ (offline、未登録、device/build なし)**。branch
+2027-01-02 JST。**frozen (PC offline、device 実行なし)**。branch
 `codex/hmx-loss1d-2-20270102` (親 `c92767a`)、Mode 56、q=6、schema `0x0C2A501B`、
 stamp `0x0C2A6018`、trials 1。loss1d-1 (`81feb3c`) は Phase B BLOCKED
 ([PHASE_B_BLOCKED](evidence/loss1d1-body-0x0C2A6017/PHASE_B_BLOCKED.md))。loss1d-1 の登録・
 evidence は保存し置換しない。
 
-## loss1d-1 の BLOCKED 修正 (loss1d-2 draft)
+## loss1d-1 の BLOCKED 修正 (loss1d-2)
 
 - runner: `CHECK_FILE` と diff guard を自身 (`scripts/run_loss1d2_body.sh`) に修正。
   body 出力ラベルを `loss1d2_` に、skel 名 `loss1d2-body-r1.so`、terminal ラベルを
@@ -64,7 +64,7 @@ FTZ diagnostic only (決して受理しない)。input aggregate
 ## 予算
 
 1 build / 1 gate / 1 session / 1 identity / 1 body RPC / 0 retry。device 実行は owner の
-return notice 後まで保留。**この draft は未登録であり、device/build/prereg は行っていない。**
+return notice 後まで保留。**この prereg は frozen。real binary pins (skel/host sha256) は 成功した mode56 build の後にのみ runner に記入する (それまでは 0 placeholder で gate 前 fail closed)。device/ADB/gate/status/runner 実行は owner の return notice まで行わない。**
 
 ## 検証 (offline、PC-only)
 
@@ -75,3 +75,16 @@ return notice 後まで保留。**この draft は未登録であり、device/bu
 - `probe_loss1d2_tile_emul`: `loss1d2_tile_emul=PASS checks=12`。
 - handler (`hmx_mode56_loss1d2.h`) は DSP コンテキスト依存のため host コンパイル不可
   (次回 DSP build で検証)。生成 header/binary は ignored。
+
+## 凍結値 (FROZEN)
+
+- mode 56、q=6、schema `0x0C2A501B`、stamp `0x0C2A6018`、trials 1、12 cases、NS 5 steps。
+- 入力 aggregate sha256 `40c1a1df331b7c8d9d1b9a866d622a134dc467bb2677d66faddc60be166f930b`
+  (per-case hi_lo pins は生成 header `build/loss1d2gen/hmx_loss1d2_cases.h` と contract)。
+- frozen scaled-normal predictions (Astra、%.17g、case order): 上記 12 値。
+- FTZ diagnostic (決して受理しない) 12 値: 上記。
+- contract counts (per case): square `{800,320,320,2000,80,160,2560,1200,19200,720,11520,80,720}`、
+  wide `{1420,400,400,3340,100,200,3200,2200,35200,1320,21120,100,1320}`; total sync 29362、
+  init sync 2、coverage 128 (8 square / 16 wide)、completed iters 5、completed cases 12。
+- frozen active SHA (f16 bits, 12 cases hi then lo): `f2981a03f40652bf48b56a9cac708e5abac463f7734273e402ba1c477a20f920`。
+- 1 build / 1 gate / 1 session / 1 identity / 1 body RPC / 0 retry。

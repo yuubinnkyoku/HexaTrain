@@ -22,11 +22,12 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Push-Location $Root
 try {
-    & python (Join-Path $Root "scripts\gen_loss1d2_fixture.py")
+    & python (Join-Path $Root "scripts\gen_loss1d2_fixture.py")  # also emits the legacy loss1d1 cases header for the mode55 include
     if ($LASTEXITCODE -ne 0) { throw "loss1d-2 fixture generation failed" }
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot "build_hmx_loss1d2_skel.ps1") -Stamp $Stamp -Out $SkelOut
     if ($LASTEXITCODE -ne 0) { throw "skel build failed" }
     $gen = Join-Path $Root "build\loss1d2gen"
+    if (-not (Test-Path (Join-Path $Root "build\loss1d1gen\hmx_loss1d1_cases.h"))) { throw "legacy loss1d1 cases header missing (mode55 include)" }
     $outHost = if ([System.IO.Path]::IsPathRooted($HostOut)) { $HostOut } else { Join-Path $Root $HostOut }
     $outHostDir = Split-Path -Parent $outHost
     New-Item -ItemType Directory -Force -Path $outHostDir | Out-Null
