@@ -68,7 +68,7 @@ enum {
   MODE_IDENTITY = HMX_IDENTITY_MODE,
    /* TS-2 (mode 53) is the highest mode; must mirror probe_host.c
    * HMX_PROBE_MODE_MAX. */
-  MODE_MAX = 54,
+  MODE_MAX = 56,
 };
 
 typedef struct probe_context {
@@ -1318,7 +1318,9 @@ static int hmx_vtcm_inside_image(const void *p);
 #include "hmx_mode53_ts2.h"
 #include "hmx_mode54_ts3.h"
 #include "hmx_mode55_loss1d1.h"
+#include "hmx_mode56_loss1d2.h"
 #include "hmx_mode55_loss1d1.h"
+#include "hmx_mode56_loss1d2.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above
@@ -1433,6 +1435,11 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
        metadataLen != HMX_LOSS1D1_METADATA_LEN)) {
     return HMX_ERR_ARG;
   }
+  if (mode == HMX_LOSS1D2_MODE &&
+      (resultsLen != HMX_LOSS1D2_RESULT_INTS ||
+       metadataLen != HMX_LOSS1D2_METADATA_LEN)) {
+    return HMX_ERR_ARG;
+  }
   if (q < 6 || q > 10 || mode < 0 || mode > MODE_MAX) {
     return HMX_ERR_ARG;
   }
@@ -1478,6 +1485,10 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   }
   if (mode == HMX_LOSS1D1_MODE &&
       (q < HMX_LOSS1D1_Q_FIRST || q > HMX_LOSS1D1_Q_LAST)) {
+    return HMX_ERR_ARG;
+  }
+  if (mode == HMX_LOSS1D2_MODE &&
+      (q < HMX_LOSS1D2_Q_FIRST || q > HMX_LOSS1D2_Q_LAST)) {
     return HMX_ERR_ARG;
   }
   /* Some modes are bound to a specific q (fixed bias values). */
@@ -1528,7 +1539,8 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
   metadata[1] = __HEXAGON_ARCH__;
   metadata[2] = mode == HMX_TS2_MODE ? HMX_TS2_VTCM_BYTES :
                 mode == HMX_TS3_MODE ? HMX_TS3_VTCM_BYTES :
-                mode == HMX_LOSS1D1_MODE ? HMX_LOSS1D1_VTCM_BYTES : VTCM_BYTES;
+                mode == HMX_LOSS1D1_MODE ? HMX_LOSS1D1_VTCM_BYTES :
+                mode == HMX_LOSS1D2_MODE ? HMX_LOSS1D2_VTCM_BYTES : VTCM_BYTES;
   metadata[3] = 0;  // DSP kernel microseconds
   metadata[4] = 0;  // power status
   metadata[5] = 0;  // mode A (HMX-only) lock status
@@ -1844,6 +1856,15 @@ int hexatrain_hmx_acc_residual_run(remote_handle64 handle,
                 metadata[8] = HMX_LOSS1D1_TRIALS;
               } else {
                 execution_error = s55;
+              }
+            } else if (mode == HMX_LOSS1D2_MODE) {
+              /* loss1d-2 (mode 56): single gated HMX B3/R2 NS5 replay (draft). */
+              const int s56 = run_mode56_loss1d2(vtcm, results, metadata);
+              if (s56 == 0) {
+                metadata[7] = 1;
+                metadata[8] = HMX_LOSS1D2_TRIALS;
+              } else {
+                execution_error = s56;
               }
             } else {
               run_one(vtcm, 0, (int)q, mode, &results[0], &results[1]);

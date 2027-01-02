@@ -21,7 +21,11 @@ draft prereg: [hmx-v81-loss1d-2-device-prereg.md](../../hmx-v81-loss1d-2-device-
 - `loss1d2_contract_audit=PASS`、`loss1d2_runner_audit=PASS`、
   `loss1d2_runner_timing_tests=PASS`、`loss1d2_host_selftest=PASS checks=26`、
   `loss1d2_tile_emul=PASS checks=12`。
-- 生成 header/binary (`build/loss1d2gen/`) は ignored。
+- 生成 header/binary (`build/loss1d2gen/`) は ignored。embedded 参照ヘッダは
+  `hmx_loss1d2_ref_embed.h`。report は `loss1d2_contract=` / `loss1d2_label=` を出力し
+  runner と統一。probe_dsp.c/probe_host.c に mode56 登録 (mode55 維持)。
+- `probe_loss1d2_report_parse` (実 C report stdout の parser 検証)、`probe_loss1d2_chain_math`
+  (共有 index の B3 chain math emulation) を含む。
 
 ## gaps
 

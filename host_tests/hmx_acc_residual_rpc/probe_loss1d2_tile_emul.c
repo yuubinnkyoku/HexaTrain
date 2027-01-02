@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "hmx_loss1d2_index.h"
 
 static int checks, fails;
 static void ck(int cond, const char *tag) {
@@ -27,20 +28,12 @@ static int in_bounds(int r, int c, int rows, int cols) {
 }
 
 static int slice_check(const mat *m, int row, int col, int transpose) {
-  int i, j;
-  for (i = 0; i < 32; ++i)
-    for (j = 0; j < 32; ++j) {
-      int r = transpose ? (col + j) : (row + i);
-      int c = transpose ? (row + i) : (col + j);
-      if (!in_bounds(r, c, m->rows, m->cols)) return 0;
-    }
-  return 1;
+  return hmx_loss1d2_slice_ok(transpose, m->rows, m->cols, row, col);
 }
 
 static uint16_t slice_at(const mat *m, int row, int col, int transpose, int i, int j) {
-  int r = transpose ? (col + j) : (row + i);
-  int c = transpose ? (row + i) : (col + j);
-  return m->buf[r * m->cols + c];
+  const int idx = hmx_loss1d2_index(transpose, m->cols, row, col, i, j);
+  return m->buf[idx];
 }
 
 /* The loss1d-2 chain term set (rows x cols output):

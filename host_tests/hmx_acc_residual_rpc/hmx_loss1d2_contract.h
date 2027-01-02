@@ -95,7 +95,9 @@ enum hmx_loss1d2_meta_index {
   HMX_LOSS1D2_META_CASE_COUNTERS = 43,
   HMX_LOSS1D2_META_TOTAL_PRISTINE = 44,
   HMX_LOSS1D2_META_INPUT_AGGREGATE_LO = 45,
-  HMX_LOSS1D2_META_INPUT_AGGREGATE_HI = 46
+  HMX_LOSS1D2_META_INPUT_AGGREGATE_HI = 46,
+  HMX_LOSS1D2_META_PLANE_PRISTINE = 47,
+  HMX_LOSS1D2_META_META_PADDING = 48
 };
 
 enum hmx_loss1d2_count_index {
@@ -253,6 +255,8 @@ static inline hmx_loss1d2_contract_t hmx_loss1d2_contract_check(
     L1D1_FAIL("total_pristine");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_COVERAGE]) != HMX_LOSS1D2_EXPECT_COVERAGE)
     L1D1_FAIL("coverage_total");
+  if (meta[HMX_LOSS1D2_META_PLANE_PRISTINE] != 1) L1D2_FAIL("plane_pristine");
+  if (meta[HMX_LOSS1D2_META_META_PADDING] != 1) L1D2_FAIL("meta_padding");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_INPUT_AGGREGATE_LO]) != HMX_LOSS1D2_INPUT_AGGREGATE_LO ||
       hmx_c2_u32(meta[HMX_LOSS1D2_META_INPUT_AGGREGATE_HI]) != HMX_LOSS1D2_INPUT_AGGREGATE_HI)
     L1D1_FAIL("input_aggregate");

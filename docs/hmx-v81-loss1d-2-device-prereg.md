@@ -18,8 +18,15 @@ evidence は保存し置換しない。
   (hi/lo 各 1: square 8、wide 16、合計 128)。`ns[1]` は wide で `transpose_right=1` (旧
   loss1d-1 の `transpose_right=0` は wide X で OOB)。per-plane pristine/padding と coverage
   合計 128 を contract で強制。
-- 全 tile indexing を host emulation (`probe_loss1d2_tile_emul.c`, bounds check 付き、非対称
+- 全 tile indexing を共有 index ヘッダ `hmx_loss1d2_index.h` と host emulation
+  (`probe_loss1d2_tile_emul.c` / `probe_loss1d2_chain_math.c`, bounds check 付き、非対称
   データ) で検証。
+- host の `load_ref` は ignored embedded 参照ヘッダ (`hmx_loss1d2_ref_embed.h`, 生成) を
+  優先し任意 cwd で動作。report は `loss1d2_contract=PASS|FAIL`、`loss1d2_label=`、
+  `loss1d2_verdict=`、raw `loss1d2_slots=` / `loss1d2_meta=` を出力 (runner 要件と統一)。
+- handler は coverage を最初の read 前に明示 zero 化、bias loads は観測カウント、per-plane
+  pristine と metadata padding を metadata で強制 (contract も検査)。probe_dsp.c /
+  probe_host.c に mode56 を登録 (MODE_MAX 56、mode55 維持、シンボル衝突なし)。
 
 ## 凍結予測 (loss1d-1 と同じ Astra scaled normal、%.17g、case order)
 

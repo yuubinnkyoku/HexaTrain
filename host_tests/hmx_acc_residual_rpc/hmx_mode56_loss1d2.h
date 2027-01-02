@@ -148,6 +148,8 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   memset(&t3_poly, 0, sizeof(t3_poly));
   memset(&t3_next, 0, sizeof(t3_next));
 
+  /* Explicitly zero the VTCM coverage word before the first read. */
+  coverage[0] = 0u;
   for (i = 9; i < HMX_LOSS1D2_METADATA_LEN; ++i) metadata[i] = 0;
   metadata[HMX_LOSS1D2_META_BUILD_ID] = (int)HMX_PROBE_BUILD_ID;
   metadata[HMX_LOSS1D2_META_BUILD_ID2] = (int)HMX_PROBE_BUILD_ID;
@@ -158,7 +160,8 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   metadata[HMX_LOSS1D2_META_LOG1] = (int)HMX_RS_OPERAND_LOG_AHI_WLO;
   metadata[HMX_LOSS1D2_META_LOG2] = (int)HMX_RS_OPERAND_LOG_ALO_WHI;
   metadata[HMX_LOSS1D2_META_LOG_LEN] = 3;
-  metadata[HMX_LOSS1D2_META_BIAS_LOADS] = HMX_LOSS1D2_EXPECT_BIAS_LOADS;
+  /* bias loads are counted from the actual bias=mxmem2 operations below */
+  metadata[HMX_LOSS1D2_META_BIAS_LOADS] = 0;
   metadata[HMX_LOSS1D2_META_RS_PAIR] = (int)HMX_LOSS1D2_EXPECT_RS_PAIR;
   metadata[HMX_LOSS1D2_META_BIAS_SETS] = (int)HMX_LOSS1D2_EXPECT_BIAS_SETS;
   metadata[HMX_LOSS1D2_META_BIAS0_ADDR] = HMX_RS_BIAS0_OFFSET;
@@ -216,7 +219,9 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
     const uint32_t b0 = (uint32_t)(uintptr_t)bias0;
     const uint32_t b1 = ((uintptr_t)bias1) | 1u;
     asm volatile("bias = mxmem2(%0)\n" : : "r"(b0) : "memory");
+    metadata[HMX_LOSS1D2_META_BIAS_LOADS] += 1;
     asm volatile("bias = mxmem2(%0)\n" : : "r"(b1) : "memory");
+    metadata[HMX_LOSS1D2_META_BIAS_LOADS] += 1;
   }
   hmx_c2_fill_vectors(guard_lo, 1, HMX_RS_GUARD_SENTINEL);
   hmx_c2_fill_vectors(guard_hi, 1, HMX_RS_GUARD_SENTINEL);
@@ -325,6 +330,25 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   }
   metadata[HMX_LOSS1D2_META_COMPLETED_ITERS] = completed;
   metadata[HMX_LOSS1D2_META_COVERAGE] = (int)(coverage[0]);
+  /* Per-plane pristine/padding check: every unused cell of each of the 24
+     planes (cells..8191) must still hold the pristine sentinel pattern; and
+     the metadata padding (after the 12 case blocks) must be zero. */
+  {
+    int plane_bad = 0, pad_bad = 0, p;
+    for (p = 0; p < HMX_LOSS1D2_PLANES; ++p) {
+      const int *plane = results + p * HMX_LOSS1D2_PLANE_INTS;
+      const int cells = (p % 12) < 6 ? 64 * 64 : 64 * 128;
+      for (i = cells; i < HMX_LOSS1D2_PLANE_INTS; ++i) {
+        const int want = HMX_LOSS1D2_RESULT_SENTINELS[i & 3];
+        if (plane[i] != want) { plane_bad = 1; break; }
+      }
+    }
+    for (i = HMX_LOSS1D2_META_CASE_BASE + HMX_LOSS1D2_CASES * HMX_LOSS1D2_META_CASE_STRIDE;
+         i < HMX_LOSS1D2_METADATA_LEN; ++i)
+      if (metadata[i] != 0) { pad_bad = 1; break; }
+    metadata[HMX_LOSS1D2_META_PLANE_PRISTINE] = plane_bad ? 0 : 1;
+    metadata[HMX_LOSS1D2_META_META_PADDING] = pad_bad ? 0 : 1;
+  }
   if (hmx_c2_guard_first_bad_u16(guard_lo, &badword) >= 0 ||
       hmx_c2_guard_first_bad_u16(guard_hi, &badword) >= 0) vtcm_guard_bad = 1;
   if (hmx_c2_guard_first_bad_u16(l2_guard_lo, &badword) >= 0 ||

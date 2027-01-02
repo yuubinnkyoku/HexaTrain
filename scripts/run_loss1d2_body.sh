@@ -242,7 +242,7 @@ if [ "$INSIDE_GATE" != "1" ]; then
     CHECK_FILE="$SCRIPT_DIR/run_loss1d2_body.sh"
     RUN_COUNT=$(grep -Ec '^[[:space:]]*gadb .*\./hexatrain_hmx_acc_residual_test 6 56"' "$CHECK_FILE" || true)
     RUN_LINE=$(grep -nE '^[[:space:]]*gadb .*\./hexatrain_hmx_acc_residual_test 6 56"' "$CHECK_FILE" | head -n 1 || true)
-    BAD_LINE=$(grep -nE '^[[:space:]]*(g?adb) .*hexatrain_hmx_acc_residual_test 6 (5[0123]|49)"' "$CHECK_FILE" | head -n 1 || true)
+    BAD_LINE=$(grep -nE '^[[:space:]]*(g?adb) .*hexatrain_hmx_acc_residual_test 6 (5[0-5]|49)"' "$CHECK_FILE" | head -n 1 || true)
     ALL_RUNS=$(grep -Ec '^[[:space:]]*(g?adb) .*\./hexatrain_hmx_acc_residual_test ' "$CHECK_FILE" || true)
     DIRECT_ADB=$(grep -Ec '^[[:space:]]*adb ' "$CHECK_FILE" || true)
     if [ "$ALL_RUNS" -eq 2 ] && [ "$RUN_COUNT" -eq 1 ] && [ -n "$RUN_LINE" ] && [ -z "$BAD_LINE" ] && [ "$DIRECT_ADB" -eq 0 ]; then
@@ -703,7 +703,7 @@ if [ "$TR_OK" -ne 1 ]; then
     STOP_STATUS=6
 fi
 if [ "$STOP_STATUS" -ne 0 ]; then :
-elif ! awk -F, 'NF != 1179648 {exit 1} END {if (NR != 1) exit 1}' "$EVID/body-slots.csv" ||
+elif ! awk -F, 'NF != 196608 {exit 1} END {if (NR != 1) exit 1}' "$EVID/body-slots.csv" ||
    ! awk -F, 'NF != 1024 {exit 1} END {if (NR != 1) exit 1}' "$EVID/body-meta.csv"; then
     echo "LOSS1D2_STOP LOSS1D_NS5_CONTRACT_FAILED incomplete capture"
     STOP_STATUS=5
