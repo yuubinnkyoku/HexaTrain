@@ -351,3 +351,6 @@ docs/evidence/loss1c-capture11/post_capture_listing.txt text eol=lf
 docs/evidence/loss1c-capture11/run_utc.txt text eol=lf
 docs/evidence/loss1c-capture11/top-resumed.txt text eol=lf
 docs/evidence/loss1c-capture11/PHASE_E.md text eol=lf
+scripts/loss1d_pack_fixture.py text eol=lf
+scripts/test_loss1d_pack_fixture.py text eol=lf
+docs/loss1d-offline-preparation.md text eol=lf
