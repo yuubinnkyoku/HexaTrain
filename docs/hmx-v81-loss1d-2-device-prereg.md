@@ -19,7 +19,9 @@ evidence は保存し置換しない。
   loss1d-1 の `transpose_right=0` は wide X で OOB)。per-plane pristine/padding と coverage
   合計 128 を contract で強制。
 - `META_CASE_BASE` は 56 (header fields 9..48, spare 49..55=0, case blocks 56..1015, tail 1016..1023=0; static_assert で非重複と end<=1024 を保証)。per-plane shape は `CASE_SHAPE[p % 12]` (case 4,5 wide, 6..9 square)。host `results_ok` は active plane の finite/非 pristine と padding 期待値を強制。
-- 共有 pure parser `scripts/loss1d2_parse_report.py` を runner と tests が使用 (contract/label/verdict の一意性、label==verdict、slots 196608 / meta 1024、12 case summaries、malformed で fail)。
+- 共有 pure parser `scripts/loss1d2_parse_report.py` を runner と tests が使用 (SHA を runner に pin)。strict 文法: finite 非負の rel_l2/pred、frozen 12 pred と一致、in_band/terminal を再計算して一致、slots 196608 各値 0..0xFFFF かつ finite half (v&0x7C00)!=0x7C00、active plane 非 pristine / padding 期待値、meta header/counts (magic/arch/vtcm/schema/build/selector/guards/log/bias/restore/sync/coverage/cases/aggregate)、spare 49..55 と case spare 14,15 と 17..79 と tail=0。
+- runner は EXPECT_SHA/EXPECT_HOST_SHA を 0 placeholder にして stale mode55 ハッシュを拒否 (実 mode56 build まで gate 前 fail closed)。
+- contract `results_ok` は half NaN/Inf を拒否、active FNV と pristine hash を比較。handler も active plane 検証、coverage zero は address_gate 検証後。
 - 全 tile indexing を共有 index ヘッダ `hmx_loss1d2_index.h` (`hmx_loss1d2_slice` は production ts3_slice の実体) と host emulation
   (`probe_loss1d2_tile_emul.c` / `probe_loss1d2_chain_math.c`, bounds check 付き、非対称
   データ) で検証。

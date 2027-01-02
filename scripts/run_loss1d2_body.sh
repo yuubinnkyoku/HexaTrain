@@ -42,11 +42,16 @@ BRANCH="codex/hmx-loss1d-2-20270102"
 SKEL="$WT/build/d8skel/loss1d2-body-r1.so"
 HOSTEXE="$WT/build/n1host/loss1d2/hexatrain_hmx_acc_residual_test"
 STUB="$WT/build/n1host/libhexatrain_hmx_acc_residual.so"
-EXPECT_SHA="9054f7dc7a7dcd2cfa64cba2d74f53f8ac25a5e9d0a497f6d28f17b2090a3385"
-EXPECT_HOST_SHA="3c932a99a68aead369a9cc5b985c599e465dba7b104c662627f2dbc2ff551ad8"
+EXPECT_SHA="0000000000000000000000000000000000000000000000000000000000000000"
+EXPECT_HOST_SHA="0000000000000000000000000000000000000000000000000000000000000000"
 EXPECT_STUB_SHA="045394106fa6fbcbfd6be5d8da7f9c974557c0e33e1f0f3cd8967ca6c25706b1"
 PARSER="$SCRIPT_DIR/ts3_top_resumed_parser.sh"
 EXPECT_PARSER_SHA="9d180edfce8df0aaa1095f31f6b8a7ff1ad05ba4952f060715bfad4f34b3a9db"
+REPORT_PARSER="$SCRIPT_DIR/loss1d2_parse_report.py"
+EXPECT_REPORT_PARSER_SHA="be75200fb98b80d265bcd13d729cff8d47a4a2ca2889b76d0856b425939fdead"
+# Prior mode55 (loss1d-1) build hashes that must NEVER be reused for mode56:
+MODE55_SKEL_SHA="9054f7dc7a7dcd2cfa64cba2d74f53f8ac25a5e9d0a497f6d28f17b2090a3385"
+MODE55_HOST_SHA="3c932a99a68aead369a9cc5b985c599e465dba7b104c662627f2dbc2ff551ad8"
 EVID="$WT/docs/evidence/loss1d2-body-$STAMP"
 DEVDIR="/data/local/tmp/loss1d2"
 DEV_EVID="$DEVDIR/evidence/loss1d2-body-$STAMP"
@@ -254,7 +259,7 @@ if [ "$INSIDE_GATE" != "1" ]; then
             echo "loss1d2_runner_preflight_only=1 (gate skipped)"
             exit 0
         fi
-        for DIGEST in "$EXPECT_SHA" "$EXPECT_HOST_SHA" "$EXPECT_STUB_SHA" "$EXPECT_PARSER_SHA"; do
+        for DIGEST in "$EXPECT_SHA" "$EXPECT_HOST_SHA" "$EXPECT_STUB_SHA" "$EXPECT_PARSER_SHA" "$EXPECT_REPORT_PARSER_SHA"; do
             if ! printf '%s' "$DIGEST" | grep -Eq '^[0-9a-f]{64}$' || \
                printf '%s' "$DIGEST" | grep -q '^0\{64\}$'; then
                 echo "loss1d2_runner_hash_preflight=FAIL (missing or malformed offline build hash)"
@@ -262,12 +267,17 @@ if [ "$INSIDE_GATE" != "1" ]; then
                 exit 92
             fi
         done
-        for FILE in "$SKEL" "$HOSTEXE" "$STUB" "$PARSER"; do
+        if [ "$EXPECT_SHA" = "$MODE55_SKEL_SHA" ] || [ "$EXPECT_HOST_SHA" = "$MODE55_HOST_SHA" ]; then
+            echo "loss1d2_runner_hash_preflight=FAIL (stale mode55 build hash; actual mode56 build required)"
+            exit 92
+        fi
+        for FILE in "$SKEL" "$HOSTEXE" "$STUB" "$PARSER" "$REPORT_PARSER"; do
             case "$FILE" in
                 "$SKEL") WANT="$EXPECT_SHA" ;;
                 "$HOSTEXE") WANT="$EXPECT_HOST_SHA" ;;
                 "$STUB") WANT="$EXPECT_STUB_SHA" ;;
                 "$PARSER") WANT="$EXPECT_PARSER_SHA" ;;
+                "$REPORT_PARSER") WANT="$EXPECT_REPORT_PARSER_SHA" ;;
             esac
             [ "$(sha256sum "$FILE" | cut -d ' ' -f1)" = "$WANT" ] || exit 92
         done
@@ -711,7 +721,7 @@ else
     # runner and the offline tests: unique contract/label/verdict, label ==
     # verdict, full slots (196608) and meta (1024) lengths, 12 case summaries;
     # malformed fails closed.
-    PARSED=$(python "$WT/scripts/loss1d2_parse_report.py" "$F" 2>&1)
+    PARSED=$(python "$REPORT_PARSER" "$F" 2>&1)
     PRC=$?
     if [ $PRC -ne 0 ]; then
         echo "LOSS1D2_STOP malformed report: $PARSED"

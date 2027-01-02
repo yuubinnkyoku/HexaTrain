@@ -148,8 +148,6 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
   memset(&t3_poly, 0, sizeof(t3_poly));
   memset(&t3_next, 0, sizeof(t3_next));
 
-  /* Explicitly zero the VTCM coverage word before the first read. */
-  coverage[0] = 0u;
   for (i = 9; i < HMX_LOSS1D2_METADATA_LEN; ++i) metadata[i] = 0;
   metadata[HMX_LOSS1D2_META_BUILD_ID] = (int)HMX_PROBE_BUILD_ID;
   metadata[HMX_LOSS1D2_META_BUILD_ID2] = (int)HMX_PROBE_BUILD_ID;
@@ -206,6 +204,9 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
           HMX_RS_L2_ARENA_BYTES) address_gate |= 16u;
   metadata[HMX_LOSS1D2_META_ADDRESS_GATE] = address_gate;
   if (address_gate != 0x1Fu) return HMX_ERR_VTCM;
+  /* Explicitly zero the VTCM coverage word after the address gate is valid
+     and before the first coverage read. */
+  coverage[0] = 0u;
 
   if (qurt_hvx_lock(QURT_HVX_MODE_128B)) {
     metadata[HMX_LOSS1D2_META_FAILURE] = HMX_RS_FAIL_HVX_LOCK;
@@ -341,6 +342,27 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
       for (i = cells; i < HMX_LOSS1D2_PLANE_INTS; ++i) {
         const int want = HMX_LOSS1D2_RESULT_SENTINELS[i & 3];
         if (plane[i] != want) { plane_bad = 1; break; }
+      }
+      /* Active cells: finite half (no NaN/Inf: (v & 0x7C00) != 0x7C00) and
+         must not equal the pristine sentinel pattern (active FNV differs from
+         the pristine hash of the active cells). */
+      {
+        uint32_t active_fnv = 2166136261u;
+        uint32_t pristine_fnv = 2166136261u;
+        int active_pristine = 1;
+        for (i = 0; i < cells; ++i) {
+          const int v = plane[i];
+          if ((v & 0x7C00) == 0x7C00) { plane_bad = 1; break; }
+          if (v != (int)HMX_LOSS1D2_RESULT_SENTINELS[i & 3]) active_pristine = 0;
+          active_fnv ^= (uint32_t)(v & 0xFF); active_fnv *= 16777619u;
+          active_fnv ^= (uint32_t)((v >> 8) & 0xFF); active_fnv *= 16777619u;
+          {
+            const uint32_t pv = (uint32_t)HMX_LOSS1D2_RESULT_SENTINELS[i & 3];
+            pristine_fnv ^= (pv & 0xFF); pristine_fnv *= 16777619u;
+            pristine_fnv ^= ((pv >> 8) & 0xFF); pristine_fnv *= 16777619u;
+          }
+        }
+        if (active_pristine || active_fnv == pristine_fnv) plane_bad = 1;
       }
     }
     for (i = HMX_LOSS1D2_META_CASE_BASE + HMX_LOSS1D2_CASES * HMX_LOSS1D2_META_CASE_STRIDE;

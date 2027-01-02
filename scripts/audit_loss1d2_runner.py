@@ -48,6 +48,11 @@ def main():
     check("diff_guard_own", 'diff --quiet HEAD -- scripts/run_loss1d2_body.sh "$RECORD"' in text)
     check("no_b3_r2_rect_labels", "B3_R2_RECT_TRAINSTEP" not in text)
     check("uses_pure_parser", "loss1d2_parse_report.py" in text and "LOSS1D2_PARSED" in text)
+    _psha = __import__("hashlib").sha256(open(os.path.join(HERE, "loss1d2_parse_report.py"), "rb").read()).hexdigest()
+    check("parser_sha_pinned", ("EXPECT_REPORT_PARSER_SHA=\"%s\"" % _psha) in text)
+    _zero = "0" * 64
+    check("mode55_hashes_not_reused", ("EXPECT_SHA=\"%s\"" % _zero) in text and ("EXPECT_HOST_SHA=\"%s\"" % _zero) in text)
+    check("mode55_hash_guard", "MODE55_SKEL_SHA" in text and "stale mode55 build hash" in text)
     check("no_grep_label_head", "sed -n \x27s/^loss1d2_label=" not in text and "head -1" not in text.split("loss1d2_parse_report.py")[1] if "loss1d2_parse_report.py" in text else False)
     check("preflight_expected_56", "loss1d2_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 56" in text)
     # digest pins: skel/host built this run, stub unchanged

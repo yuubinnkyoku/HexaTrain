@@ -198,15 +198,24 @@ static inline int hmx_loss1d2_results_ok(const int *results, int len) {
     const int cells = HMX_LOSS1D2_CASE_SHAPE[case_idx] == HMX_LOSS1D2_CASE_WIDE ? 64 * 128 : 64 * 64;
     uint32_t active_fnv = 2166136261u;
     int pristine_all = 1;
+    uint32_t pristine_fnv = 2166136261u;
     for (i = 0; i < cells; ++i) {
       const int v = plane[i];
       if (v < 0 || v > 0xFFFF) return 0;
+      /* finite half: exponent all ones (0x7C00) is NaN/Inf */
+      if ((v & 0x7C00) == 0x7C00) return 0;
       if (v != (int)HMX_LOSS1D2_RESULT_SENTINELS[i & 3]) pristine_all = 0;
       active_fnv ^= (uint32_t)(v & 0xFF); active_fnv *= 16777619u;
       active_fnv ^= (uint32_t)((v >> 8) & 0xFF); active_fnv *= 16777619u;
+      {
+        const uint32_t pv = (uint32_t)HMX_LOSS1D2_RESULT_SENTINELS[i & 3];
+        pristine_fnv ^= (pv & 0xFF); pristine_fnv *= 16777619u;
+        pristine_fnv ^= ((pv >> 8) & 0xFF); pristine_fnv *= 16777619u;
+      }
     }
-    /* The active plane must not still be the pristine sentinel pattern. */
-    if (pristine_all) return 0;
+    /* The active plane must not still be the pristine sentinel pattern, and
+       its active FNV must differ from the pristine hash of the active cells. */
+    if (pristine_all || active_fnv == pristine_fnv) return 0;
     /* Padding cells must exactly equal the expected sentinel pattern
        (an individual 0xA5A5 value is legitimate if it is the expected one). */
     for (i = cells; i < HMX_LOSS1D2_PLANE_INTS; ++i)
@@ -299,7 +308,8 @@ static inline hmx_loss1d2_contract_t hmx_loss1d2_contract_check(
       L1D2_FAIL("case_coverage");
     if (meta[blk + HMX_LOSS1D2_META_CASE_COMPLETED] != 1)
       L1D2_FAIL("case_completed");
-    /* Within-block spare: offsets 17..(STRIDE-1) must be zero. */
+    /* Within-block spare: offsets 14, 15 and 17..(STRIDE-1) must be zero. */
+    if (meta[blk + 14] != 0 || meta[blk + 15] != 0) L1D2_FAIL("case_spare_1415");
     for (i = HMX_LOSS1D2_META_CASE_COMPLETED + 1; i < HMX_LOSS1D2_META_CASE_STRIDE; ++i)
       if (meta[blk + i] != 0) L1D2_FAIL("case_spare");
   }

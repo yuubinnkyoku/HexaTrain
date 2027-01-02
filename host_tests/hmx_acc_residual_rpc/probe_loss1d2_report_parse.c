@@ -179,6 +179,15 @@ int main(void) {
   fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
   slots[HMX_LOSS1D2_HI_BASE + 0 * HMX_LOSS1D2_PLANE_INTS + 64 * 64 + 3] = 0x1234;
   ck(!hmx_loss1d2_results_ok(slots, HMX_LOSS1D2_RESULT_INTS), "neg_dirty_padding");
+  /* Negative: half NaN/Inf in an active cell of the positive report. */
+  fill_meta(HMX_LOSS1D2_STAMP);
+  fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
+  slots[HMX_LOSS1D2_HI_BASE + 0 * HMX_LOSS1D2_PLANE_INTS + 5] = 0x7C00; /* NaN */
+  ck(!hmx_loss1d2_results_ok(slots, HMX_LOSS1D2_RESULT_INTS), "neg_active_half_nan");
+  slots[HMX_LOSS1D2_HI_BASE + 0 * HMX_LOSS1D2_PLANE_INTS + 5] = 0x7C01;
+  ck(!hmx_loss1d2_results_ok(slots, HMX_LOSS1D2_RESULT_INTS), "neg_active_half_nan2");
+  slots[HMX_LOSS1D2_HI_BASE + 0 * HMX_LOSS1D2_PLANE_INTS + 5] = 0xFC00; /* -Inf */
+  ck(!hmx_loss1d2_results_ok(slots, HMX_LOSS1D2_RESULT_INTS), "neg_active_half_inf");
   /* Negative: pristine active plane (all sentinel). */
   fill_meta(HMX_LOSS1D2_STAMP);
   fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
