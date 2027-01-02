@@ -78,7 +78,7 @@ commit しない。** 必要な sanitized 抜粋のみ evidence に写す。
 ## 6. 再発防止 (private disclosure 防止)
 
 - commit 前に `docs/evidence/loss1d2-rev6-body-0x0C2A6018/` を sanitize スキャン
-  (serial、endpoint、`D:\`、`/d/`、`C:\Users`、raw dumpsys の package 以外の行)。
+  (serial、endpoint、ローカル絶対パス、ユーザーディレクトリ、raw dumpsys の package 以外の行)。
 - `build/loss1d2-rev6-private/` は commit しない (`.gitignore` の `/build/`)。
 - `session.txt` に raw endpoint/シリアルが混ざっていないか確認 (runner は serial/endpoint を
   出さない設計だが、operator 環境の出力を確認)。
