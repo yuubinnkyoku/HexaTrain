@@ -1,12 +1,12 @@
 #!/bin/bash
 # loss1d-2 runner: single gated HMX B3/R2 NS5 replay of 12 frozen inputs
 # (Mode 56, canonical wide 64xN f16 hi/lo pairs) — schema 0x0C2A501B, stamp 0x0C2A6018.
-# Binding preregistration: docs/hmx-v81-loss1d-1-device-prereg.md.
+# Binding preregistration: docs/hmx-v81-loss1d-2-device-prereg.md (draft).
 #
 # Binding pre-registration: docs/hmx-v81-loss1d-2-device-prereg.md (draft).
-# New dedicated branch codex/hmx-loss1d-1-20270102; loss-1c capture-1..11 and
+# New dedicated branch codex/hmx-loss1d-2-20270102; loss-1c capture-1..11 and
 # loss-1c capture-1..11 and ts-3 rev1..rev4.3 and loss1d-1 registrations, evidence, runners and claims remain untouched.
-# New evidence dir, new claim markers, new gate project (hexatrain-loss1d1) and
+# New evidence dir, new claim markers, new gate project (hexatrain-loss1d2) and
 # new private paths.  Lock ownership is
 # pinned to the actual parent gate PID ($PPID of this direct Git Bash child),
 # the exact ownerid and the project read from the local gate lock file
@@ -499,7 +499,7 @@ if [ -z "$SER2" ] || [ -z "$BOOT2" ] ||
 fi
 echo "LOSS1D2_SERIAL_RECHECK_OK"
 
-echo "=== 5. loss1d-1 body (q=6, mode=56), one run, no retry ==="
+echo "=== 5. loss1d-2 body (q=6, mode=56), one run, no retry ==="
 F="$EVID/body-stdout.txt"
 TR="$EVID/top-resumed.txt"
 RAW="$PRIVATE_DIR/dumpsys-raw.txt"
