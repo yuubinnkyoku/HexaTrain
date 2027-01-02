@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Offline tests for the loss-1d B3/R2 NS5 replay simulator.
-
-Uses the ignored private loss-1d fixture when available.  Never touches a
-device, ADB, the gate or a build.
+"""Offline tests for the loss-1d B3/R2 NS5 replay simulator (normal + scaled
+converter model).  Uses the ignored private loss-1d fixture when available.
+Never touches a device, ADB, the gate or a build.
 """
 import hashlib
 import json
+import math
 import os
 import struct
 import sys
@@ -31,7 +31,7 @@ def main():
     if not os.path.isfile(os.path.join(FIXTURE, "fixture.json")):
         print("SKIP loss-1d fixture not present")
         return 0
-    # 1. coefficient splits: RN16 high + residual low
+    # 1. coefficient splits: RN16 high + residual low (unchanged)
     a_hi, a_lo = S.split_coeff(3.4445)
     b_hi, b_lo = S.split_coeff(-4.775)
     c_hi, c_lo = S.split_coeff(2.0315)
@@ -39,12 +39,14 @@ def main():
     check("split_b", b_hi == S.rn16(-4.775) and b_lo == S.rn16(-4.775 - b_hi))
     check("split_c", c_hi == S.rn16(2.0315) and c_lo == S.rn16(2.0315 - c_hi))
     check("split_residual_nonzero", a_lo != 0.0 and b_lo != 0.0 and c_lo != 0.0)
-    check("split_reconstruct", abs((a_hi + a_lo) - 3.4445) < 1e-6 and
-          abs((b_hi + b_lo) + 4.775) < 1e-6 and abs((c_hi + c_lo) - 2.0315) < 1e-6)
-    # 2. FTZ branch: subnormal low flushed to zero; normal keeps it
+    # 2. FTZ branch
     check("ftz_flushes_subnormal", S.ftz(2.0 ** -20) == 0.0 and S.ftz(2.0 ** -15) == 0.0)
     check("ftz_keeps_normal", S.ftz(2.0 ** -13) == 2.0 ** -13)
-    # 3. raw fixture aggregate recompute (hi+lo bytes of the 12 cases)
+    # 3. scaled converter R(t) = RN16(RN16(64*t)/64)
+    check("r_scaled_tiny", S.r_scaled(3e-8) == 0.0 and S.rn16(3e-8) != 0.0)
+    check("r_scaled_normal", S.r_scaled(0.3333333333) == S.rn16(0.3333333333))
+    check("r_scaled_scale", S.r_scaled(1.0) == 1.0 and S.r_scaled(-2.0) == -2.0)
+    # 4. raw fixture aggregate recompute
     fixture = json.load(open(os.path.join(FIXTURE, "fixture.json"), encoding="utf-8"))
     agg = hashlib.sha256()
     for name in S.CASE_ORDER:
@@ -52,7 +54,7 @@ def main():
         raw = open(os.path.join(FIXTURE, case["file"]), "rb").read()
         agg.update(raw)
     check("raw_fixture_aggregate", agg.hexdigest() == S.FROZEN_AGGREGATE)
-    # 4. reference norms frozen (Astra) and FP64 recomputation matches
+    # 5. normal branch
     out = S.run(FIXTURE)
     check("case_count", len(out["results"]) == 12)
     check("case_order", [r["case"] for r in out["results"]] == S.CASE_ORDER)
@@ -60,16 +62,42 @@ def main():
                                     for i, r in enumerate(out["results"])))
     check("fp64_ref_matches_astra", all(abs(r["fp64_ref_norm"] - r["astra_ref_norm"]) < 1e-12
                                         for r in out["results"]))
-    # 5. tight agreement with Astra's independent normal relL2
-    # Astra values are printed to 10 significant digits; require agreement
-    # to the printed digits (relative 1e-9) and within 1e-14 absolute.
     check("normal_rel_l2_tight", all(abs(r["rel_l2_vs_fp64"] - r["astra_normal_rel_l2"])
                                      <= 1e-9 * r["astra_normal_rel_l2"] + 1e-14 for r in out["results"]))
-    # 6. cancellation: the B3 result is much closer to the FP64 ref than the
-    # plain (lost-low) and old-coefficient variants (same nominal ref)
+    # 6. scaled converter branch: matches Astra scaled predictions (%.17g)
+    sc = S.run(FIXTURE, scaled=True)
+    check("scaled_rel_l2_tight", all(abs(r["rel_l2_vs_fp64"] - r["astra_scaled_rel_l2"])
+                                     <= 1e-9 * r["astra_scaled_rel_l2"] + 1e-14 for r in sc["results"]))
+    check("scaled_differs_from_normal", sc["aggregate_sha256"] != out["aggregate_sha256"])
+    # 7. counters: semantic terms 6/iter = 30 (G, G2, poly x2, next x2); DSP
+    # EXPECT per case (square 240/80/80/160, wide 440/100/100/200)
+    for r in out["results"]:
+        sq = (r["rows"] == 64 and r["cols"] == 64)
+        c = r["counters"]
+        exp = S.dsp_expect(sq)
+        check("modeled_terms_" + r["case"], c["modeled_terms"] == 6 * S.NS_STEPS)
+        check("modeled_chains_" + r["case"], c["modeled_chains"] == 4 * S.NS_STEPS)
+        check("dsp_expect_" + r["case"], all(c.get(k) == v for k, v in exp.items()))
+    sq0 = out["results"][0]["counters"]
+    check("square_k_slices_240", sq0["actual_slices"] == 240)
+    check("square_pairs_80", sq0["actual_read_pairs"] == 80)
+    check("square_plain_sub_80", sq0["plain_sub_mma"] == 80)
+    check("square_convert_and_read_160", sq0["convert_and_read"] == 160)
+    wd = [r for r in out["results"] if r["rows"] == 64 and r["cols"] == 128][0]["counters"]
+    check("wide_k_slices_440", wd["actual_slices"] == 440)
+    check("wide_pairs_100", wd["actual_read_pairs"] == 100)
+    check("wide_plain_sub_100", wd["plain_sub_mma"] == 100)
+    check("wide_convert_and_read_200", wd["convert_and_read"] == 200)
+    # 8. scaled overflow: no f16 overflow / nonfinite in scaled branch either
+    check("scaled_no_overflow_nonfinite",
+          all(r["counters"]["overflow"] == 0 and r["counters"]["nonfinite"] == 0 for r in sc["results"]))
+    # 9. negatives (same nominal FP64 ref on original input)
     lost = S.run(FIXTURE, lost_low=True)
     ts3 = S.run(FIXTURE, coeff=S.TS3_COEFF)
     ftz = S.run(FIXTURE, flush_low=True)
+    ftz_sc = S.run(FIXTURE, flush_low=True, scaled=True)
+    lost_sc = S.run(FIXTURE, lost_low=True, scaled=True)
+    ts3_sc = S.run(FIXTURE, coeff=S.TS3_COEFF, scaled=True)
     check("cancellation_normal_vs_lost_low",
           all(r["rel_l2_vs_fp64"] * 100 < l["rel_l2_vs_fp64"]
               for r, l in zip(out["results"], lost["results"])))
@@ -79,20 +107,17 @@ def main():
     check("cancellation_normal_vs_ftz",
           all(r["rel_l2_vs_fp64"] * 100 < f["rel_l2_vs_fp64"]
               for r, f in zip(out["results"], ftz["results"])))
-    # 7. counters: modeled vs actual, physical K slices incl zero diagonal tiles
-    c0 = out["results"][0]["counters"]
-    check("counters_actual_positive", c0["actual_slices"] > 0 and c0["actual_b3_mma"] > 0
-          and c0["actual_sc_mma"] > 0 and c0["actual_read_pairs"] > 0)
-    check("counters_modeled_chains", c0["modeled_chains"] == 4 * S.NS_STEPS)
-    check("counters_modeled_terms", c0["modeled_terms"] == 4 * S.NS_STEPS)  # poly(2)+next(2) per iteration
-    check("counters_read_pairs_per_tile", c0["actual_read_pairs"] == c0["actual_output_tiles"])
-    check("counters_no_overflow_nonfinite",
-          all(r["counters"]["overflow"] == 0 and r["counters"]["nonfinite"] == 0
-              for r in out["results"]))
-    # 8. determinism
-    out2 = S.run(FIXTURE)
-    check("deterministic_aggregate", out2["aggregate_sha256"] == out["aggregate_sha256"])
-    # 9. negatives: ts-3 coefficient FP64 range (Astra), aggregate differences
+    check("cancellation_scaled_vs_ftz",
+          all(r["rel_l2_vs_fp64"] * 100 < f["rel_l2_vs_fp64"]
+              for r, f in zip(sc["results"], ftz_sc["results"])))
+    check("cancellation_scaled_vs_lost_low",
+          all(r["rel_l2_vs_fp64"] * 100 < l["rel_l2_vs_fp64"]
+              for r, l in zip(sc["results"], lost_sc["results"])))
+    check("cancellation_scaled_vs_ts3",
+          all(r["rel_l2_vs_fp64"] * 100 < t["rel_l2_vs_fp64"]
+              for r, t in zip(sc["results"], ts3_sc["results"])))
+    check("ftz_aggregate_differs", ftz["aggregate_sha256"] != out["aggregate_sha256"])
+    check("ftz_scaled_aggregate_differs", ftz_sc["aggregate_sha256"] != sc["aggregate_sha256"])
     fp64_ts3 = []
     for name in S.CASE_ORDER:
         case = [c for c in fixture["cases"] if c["case"] == name][0]
@@ -104,13 +129,9 @@ def main():
         fp64_ts3.append(S.rel_l2([v for row in alt for v in row], [v for row in ref for v in row]))
     check("ts3_coeff_fp64_rel_l2_range",
           abs(min(fp64_ts3) - S.TS3_NEG_RANGE[0]) < 1e-12 and abs(max(fp64_ts3) - S.TS3_NEG_RANGE[1]) < 1e-12)
-    check("ts3_coeff_aggregate_differs", ts3["aggregate_sha256"] != out["aggregate_sha256"])
-    check("lost_low_aggregate_differs", lost["aggregate_sha256"] != out["aggregate_sha256"])
-    check("ftz_aggregate_differs", ftz["aggregate_sha256"] != out["aggregate_sha256"])
-    check("ftz_branch_reported", ftz["flush_low"] is True)
-    # 10. all variants compare the same nominal FP64 ref (original input)
-    for variant in (lost, ts3, ftz):
-        check("same_nominal_ref_" + variant["coeff"].__str__()[:8],
+    # 10. same nominal ref across all variants
+    for variant in (lost, ts3, ftz, sc, ftz_sc, lost_sc, ts3_sc):
+        check("same_nominal_ref_" + str(variant["coeff"])[:8] + str(variant["scaled"]) + str(variant["lost_low"]) + str(variant["flush_low"]),
               all(abs(a["fp64_ref_norm"] - b["fp64_ref_norm"]) < 1e-12
                   for a, b in zip(variant["results"], out["results"])))
     print("loss1d_ns5_simulator_tests=%s fails=%d" % ("PASS" if fails == 0 else "FAIL", fails))

@@ -62,6 +62,52 @@ ASTRA_NORMAL_REL_L2 = (
 TS3_NEG_RANGE = (0.0034971074194860233, 0.0046250228408016838)
 F16_MAX = 65504.0
 F16_TINY = 2.0 ** -14
+# Scaled converter (hmx_ns1_read_pair): two convert_and_read with /64 RN16 and
+# a plain -high*identity MMA between: R(t) = RN16(RN16(64*t)/64).
+SCALE = 64.0
+ASTRA_SCALED_REL_L2 = (
+    7.8804970486241486e-06, 7.7086417630786667e-06, 1.5842013548067648e-05, 1.3712187967370093e-05,
+    6.2809716271773282e-06, 7.2390146652336894e-06, 6.2049883552543548e-06, 6.2751256217514545e-06,
+    1.2083312808915161e-05, 1.0705580909886559e-05, 6.026846090646296e-06, 6.1112065968555361e-06,
+)
+# Exact DSP EXPECT counters derived from hmx_mode54_ts3.h / hmx_mode51_ns.h /
+# hmx_mode50_rs.h (per case, 5 iterations):
+#   square (64x64): 240 K slices, 80 pairs, 80 plain subtraction MMA, 160
+#   convert_and_read; wide (64x128): 440 K slices, 100 pairs, 100 plain MMA,
+#   200 convert_and_read.
+# Per output tile per chain: clear_acc (mx 1, sync 1); per term per K slice
+# b3_add (prologue 5 tiles/80 vectors, midkernel 3 tiles/48 vectors, mma_b3 3,
+# sync 6); read_pair = 2 convert_and_read (cvt 2, store 2, sync 2, recon_loops
+# 1, recon_vectors 16 each) + plain_add (mma_plain 1, sync 2).
+def dsp_expect(square):
+    tiles_per_iter = 16 if square else 20
+    slices_per_iter = 48 if square else 88
+    iters = NS_STEPS
+    tiles = tiles_per_iter * iters
+    slices = slices_per_iter * iters
+    pairs = tiles
+    return {
+        "actual_output_tiles": tiles,
+        "actual_slices": slices,
+        "actual_read_pairs": pairs,
+        "plain_sub_mma": pairs,
+        "convert_and_read": 2 * pairs,
+        "mx": tiles,
+        "mma_b3": 3 * slices,
+        "mma_plain": pairs,
+        "mma": 3 * slices + pairs,
+        "prologue_tiles": 5 * slices,
+        "prologue_vectors": 80 * slices,
+        "midkernel_tiles": 3 * slices,
+        "midkernel_vectors": 48 * slices,
+        "cvt": 4 * pairs,
+        "store": 4 * pairs,
+        "recon_loops": 2 * pairs,
+        "recon_vectors": 32 * pairs,
+        "sync": tiles * 7 + slices * 6,
+    }
+
+
 CASE_ORDER = [("step%d.%s" % (s, suf)) for s in (1, 2)
               for suf in ("wq", "wk", "wv", "wo", "ffn_w1", "ffn_w2")]
 
@@ -74,6 +120,25 @@ def rn16(v):
 def ftz(v):
     """Flush f16 subnormal low parts to zero."""
     return 0.0 if abs(v) < F16_TINY else v
+
+
+def r_scaled(t):
+    """Scaled converter R(t) = RN16(RN16(64*t)/64)."""
+    return rn16(rn16(SCALE * t) / SCALE)
+
+
+def split_pair_scaled(values, flush_low=False):
+    """Scaled converter read_pair: high = R(acc), low = R(acc - high)."""
+    hi = []
+    lo = []
+    for v in values:
+        h = r_scaled(v)
+        l = r_scaled(v - h)
+        if flush_low:
+            l = ftz(l)
+        hi.append(h)
+        lo.append(l)
+    return hi, lo
 
 
 def split_pair(values, flush_low=False):
@@ -107,6 +172,22 @@ class Counters:
         self.actual_sc_mma = 0        # 3 per sc slice (Ah*dh + Ah*dl + Al*dh)
         self.actual_read_pairs = 0    # one per output tile per chain
         self.actual_output_tiles = 0
+        # DSP EXPECT counters (derived from the handler, see dsp_expect())
+        self.mx = 0
+        self.mma_b3 = 0
+        self.mma_plain = 0
+        self.mma = 0
+        self.prologue_tiles = 0
+        self.prologue_vectors = 0
+        self.midkernel_tiles = 0
+        self.midkernel_vectors = 0
+        self.cvt = 0
+        self.store = 0
+        self.recon_loops = 0
+        self.recon_vectors = 0
+        self.sync = 0
+        self.convert_and_read = 0
+        self.plain_sub_mma = 0
         # modeled (semantic) counters
         self.modeled_chains = 0
         self.modeled_terms = 0
@@ -132,7 +213,8 @@ def _slice_tile(a_hi, a_lo, rows, inner, r0, k0, transpose):
     return a_hi[r0:r0 + TILE, k0:k0 + TILE], a_lo[r0:r0 + TILE, k0:k0 + TILE]
 
 
-def b3_tile(A_hi, A_lo, B_hi, B_lo, transpose_a, transpose_b, counters, ftz_boundary=False):
+def b3_tile(A_hi, A_lo, B_hi, B_lo, transpose_a, transpose_b, counters, ftz_boundary=False,
+            scaled=False):
     """Raw B3(A,B) = Ah@Bh + Ah@Bl + Al@Bh over 32x32 output tiles and K slices.
 
     Physical: for every output tile (r0,c0) and every K slice (k0) one 32x32
@@ -153,6 +235,13 @@ def b3_tile(A_hi, A_lo, B_hi, B_lo, transpose_a, transpose_b, counters, ftz_boun
                 # one physical slice per K block; 3 B3 term products
                 counters.actual_slices += 1
                 counters.actual_b3_mma += 3
+                counters.mma_b3 += 3
+                counters.mma += 3
+                counters.prologue_tiles += 5
+                counters.prologue_vectors += 80
+                counters.midkernel_tiles += 3
+                counters.midkernel_vectors += 48
+                counters.sync += 6
                 ah, al = _slice_tile(A_hi, A_lo, rows, inner, r0, k0, transpose_a)
                 if transpose_b:
                     # B stored as (cols x inner); B^T slice = B[c0:c0+32, k0:k0+32]^T
@@ -160,13 +249,7 @@ def b3_tile(A_hi, A_lo, B_hi, B_lo, transpose_a, transpose_b, counters, ftz_boun
                 else:
                     bh, bl = B_hi[k0:k0 + TILE, c0:c0 + TILE], B_lo[k0:k0 + TILE, c0:c0 + TILE]
                 acc += ah @ bh + ah @ bl + al @ bh
-            h = acc.astype(np.float16).astype(np.float64)
-            l = (acc - h).astype(np.float16).astype(np.float64)
-            if ftz_boundary:
-                l = np.where(np.abs(l) < F16_TINY, 0.0, l)
-            _check_tile(acc, h, l, counters)
-            counters.actual_output_tiles += 1
-            counters.actual_read_pairs += 1
+            h, l = _finalize_acc(acc, counters, ftz_boundary, scaled)
             out_hi[r0:r0 + TILE, c0:c0 + TILE] = h
             out_lo[r0:r0 + TILE, c0:c0 + TILE] = l
     return out_hi, out_lo
@@ -225,19 +308,44 @@ def inner_count(cols):
     return cols
 
 
-def _finalize_acc(acc, counters, ftz_boundary=False):
+def _conv_array(v):
+    """Elementwise R(t) = RN16(RN16(64*t)/64) for a numpy array."""
     import numpy as np
-    h = acc.astype(np.float16).astype(np.float64)
-    l = (acc - h).astype(np.float16).astype(np.float64)
+    inner = (v * SCALE).astype(np.float16).astype(np.float64)
+    return (inner / SCALE).astype(np.float16).astype(np.float64)
+
+
+def _finalize_acc(acc, counters, ftz_boundary=False, scaled=False):
+    import numpy as np
+    if scaled:
+        h = _conv_array(acc)
+        l = _conv_array(acc - h)
+    else:
+        h = acc.astype(np.float16).astype(np.float64)
+        l = (acc - h).astype(np.float16).astype(np.float64)
     if ftz_boundary:
         l = np.where(np.abs(l) < F16_TINY, 0.0, l)
     _check_tile(acc, h, l, counters)
     counters.actual_output_tiles += 1
     counters.actual_read_pairs += 1
+    # clear_acc (mx 1, sync 1) + read_pair: 2 convert_and_read (cvt 2, store 2,
+    # sync 2, recon_loops 1, recon_vectors 16 each) + plain_add (mma_plain 1,
+    # sync 2)
+    counters.mx += 1
+    counters.sync += 1
+    counters.convert_and_read += 2
+    counters.cvt += 4
+    counters.store += 4
+    counters.recon_loops += 2
+    counters.recon_vectors += 32
+    counters.mma_plain += 1
+    counters.mma += 1
+    counters.plain_sub_mma += 1
+    counters.sync += 6
     return h, l
 
 
-def chain_two_terms(rows, cols, terms, counters, ftz_boundary=False):
+def chain_two_terms(rows, cols, terms, counters, ftz_boundary=False, scaled=False):
     """One chain with two terms in the SAME ACC; split ONCE per output tile.
 
     terms: list of ("b3", A_hi, A_lo, B_hi, B_lo, transpose_a, transpose_b)
@@ -258,6 +366,13 @@ def chain_two_terms(rows, cols, terms, counters, ftz_boundary=False):
                     for k0 in range(0, inner, TILE):
                         counters.actual_slices += 1
                         counters.actual_b3_mma += 3
+                        counters.mma_b3 += 3
+                        counters.mma += 3
+                        counters.prologue_tiles += 5
+                        counters.prologue_vectors += 80
+                        counters.midkernel_tiles += 3
+                        counters.midkernel_vectors += 48
+                        counters.sync += 6
                         ah, al = _slice_tile(A_hi, A_lo, A_hi.shape[0], inner, r0, k0, ta)
                         if tb:
                             bh = B_hi[c0:c0 + TILE, k0:k0 + TILE].T
@@ -271,6 +386,13 @@ def chain_two_terms(rows, cols, terms, counters, ftz_boundary=False):
                     for k0 in range(0, cols, TILE):
                         counters.actual_slices += 1
                         counters.actual_sc_mma += 3
+                        counters.mma_b3 += 3
+                        counters.mma += 3
+                        counters.prologue_tiles += 5
+                        counters.prologue_vectors += 80
+                        counters.midkernel_tiles += 3
+                        counters.midkernel_vectors += 48
+                        counters.sync += 6
                         ah = A_hi[r0:r0 + TILE, k0:k0 + TILE]
                         al = A_lo[r0:r0 + TILE, k0:k0 + TILE]
                         if k0 == c0:
@@ -280,13 +402,14 @@ def chain_two_terms(rows, cols, terms, counters, ftz_boundary=False):
                             np.fill_diagonal(dh, d_hi)
                             np.fill_diagonal(dl, d_lo)
                             acc += ah @ dh + ah @ dl + al @ dh
-            h, l = _finalize_acc(acc, counters, ftz_boundary)
+            h, l = _finalize_acc(acc, counters, ftz_boundary, scaled)
             out_hi[r0:r0 + TILE, c0:c0 + TILE] = h
             out_lo[r0:r0 + TILE, c0:c0 + TILE] = l
     return out_hi, out_lo
 
 
-def b3_ns5(x_hi, x_lo, wide_rows, wide_cols, coeff, flush_low=False, counters=None):
+def b3_ns5(x_hi, x_lo, wide_rows, wide_cols, coeff, flush_low=False, counters=None,
+           scaled=False):
     """B3/R2 NS5 on a canonical wide (64xN) f16 hi/lo pair.
 
     Four chains per iteration (ts-3 mode54 L200-205):
@@ -306,20 +429,21 @@ def b3_ns5(x_hi, x_lo, wide_rows, wide_cols, coeff, flush_low=False, counters=No
     X_lo = np.asarray(x_lo, dtype=np.float64).reshape(wide_rows, wide_cols)
     for _ in range(NS_STEPS):
         counters.modeled_chains += 4
+        counters.modeled_terms += 2  # G and G2 each have one semantic term
         # G = B3(X, X^T)  (X X^T, 64x64)
-        G_hi, G_lo = b3_tile(X_hi, X_lo, X_hi, X_lo, False, True, counters, flush_low)
+        G_hi, G_lo = b3_tile(X_hi, X_lo, X_hi, X_lo, False, True, counters, flush_low, scaled)
         # G2 = B3(G, G)
-        G2_hi, G2_lo = b3_tile(G_hi, G_lo, G_hi, G_lo, False, False, counters, flush_low)
+        G2_hi, G2_lo = b3_tile(G_hi, G_lo, G_hi, G_lo, False, False, counters, flush_low, scaled)
         # poly = sc(G, b) + sc(G2, c)  (same ACC, split once)
         poly_hi, poly_lo = chain_two_terms(wide_rows, wide_rows, [
             ("sc", G_hi, G_lo, b_hi, b_lo),
             ("sc", G2_hi, G2_lo, c_hi, c_lo),
-        ], counters, flush_low)
+        ], counters, flush_low, scaled)
         # next = sc(X, a) + B3(poly, X)  (same ACC, split once)
         nxt_hi, nxt_lo = chain_two_terms(wide_rows, wide_cols, [
             ("sc", X_hi, X_lo, a_hi, a_lo),
             ("b3", poly_hi, poly_lo, X_hi, X_lo, False, False),
-        ], counters, flush_low)
+        ], counters, flush_low, scaled)
         X_hi, X_lo = nxt_hi, nxt_lo
     return X_hi.reshape(-1).tolist(), X_lo.reshape(-1).tolist(), counters
 
@@ -368,7 +492,8 @@ def nominal_fp64_ref(x_hi, x_lo, rows, cols):
     return [v for row in ref for v in row]
 
 
-def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False):
+def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False,
+        scaled=False):
     fixture = json.load(open(os.path.join(fixture_dir, "fixture.json"), encoding="utf-8"))
     if fixture.get("aggregate_sha256") != FROZEN_AGGREGATE:
         raise SystemExit("fixture aggregate mismatch")
@@ -382,7 +507,7 @@ def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False
         sim_hi = x_hi
         sim_lo = [0.0] * len(x_lo) if lost_low else x_lo
         y_hi, y_lo, counters = b3_ns5(sim_hi, sim_lo, rows, cols, coeff,
-                                       flush_low=flush_low, counters=counters)
+                                       flush_low=flush_low, counters=counters, scaled=scaled)
         y = [float(h) + float(l) for h, l in zip(y_hi, y_lo)]
         nrm = frobenius(y)
         # All variants compare the SAME nominal FP64 reference on the original
@@ -397,6 +522,7 @@ def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False
             "fp64_ref_norm": ref_norm,
             "rel_l2_vs_fp64": r,
             "astra_normal_rel_l2": ASTRA_NORMAL_REL_L2[idx],
+            "astra_scaled_rel_l2": ASTRA_SCALED_REL_L2[idx],
             "counters": vars(counters),
             "rows": rows, "cols": cols,
         })
@@ -407,6 +533,7 @@ def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False
         "coeff": list(coeff),
         "flush_low": flush_low,
         "lost_low": lost_low,
+        "scaled": scaled,
         "aggregate_sha256": agg.hexdigest(),
         "results": results,
     }
@@ -423,15 +550,17 @@ def main(argv=None):
     parser.add_argument("--ts3-coeff", action="store_true")
     parser.add_argument("--flush-low", action="store_true")
     parser.add_argument("--lost-low", action="store_true")
+    parser.add_argument("--scaled", action="store_true")
     args = parser.parse_args(argv)
     coeff = TS3_COEFF if args.ts3_coeff else COEFF
     out = run(args.fixture_dir, args.out, coeff=coeff, flush_low=args.flush_low,
-              lost_low=args.lost_low)
+              lost_low=args.lost_low, scaled=args.scaled)
     print("loss1d_ns5_simulator=PASS cases=%d aggregate=%s" % (
         len(out["results"]), out["aggregate_sha256"]))
     for r in out["results"]:
-        print("%s norm=%.16f astra=%.16f rel_l2=%.9e astra_rel=%.9e" % (
-            r["case"], r["norm"], r["astra_ref_norm"], r["rel_l2_vs_fp64"], r["astra_normal_rel_l2"]))
+        print("%s norm=%.16f astra=%.16f rel_l2=%.9e astra_normal=%.9e astra_scaled=%.9e" % (
+            r["case"], r["norm"], r["astra_ref_norm"], r["rel_l2_vs_fp64"],
+            r["astra_normal_rel_l2"], r["astra_scaled_rel_l2"]))
     return 0
 
 
