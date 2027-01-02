@@ -67,6 +67,13 @@ def main():
     m2 = re.search(r"#define HMX_LOSS1D2_META_CASE_STRIDE (\d+)", c)
     m3 = re.search(r"#define HMX_LOSS1D2_METADATA_LEN (\d+)", c)
     check("capacity_metadata", int(m.group(1)) + 12 * int(m2.group(1)) <= int(m3.group(1)))
+    check("meta_case_base_56", int(m.group(1)) == 56)
+    check("meta_nonoverlap_asserts", "_Static_assert(HMX_LOSS1D2_META_CASE_BASE >= 49" in c and "HMX_LOSS1D2_META_CASE_BASE + HMX_LOSS1D2_CASES * HMX_LOSS1D2_META_CASE_STRIDE <= HMX_LOSS1D2_METADATA_LEN" in c)
+    check("meta_spare_guard", 'L1D2_FAIL("meta_spare")' in c)
+    check("case_spare_guard", 'L1D2_FAIL("case_spare")' in c)
+    check("meta_tail_guard", 'L1D2_FAIL("meta_tail")' in c)
+    check("results_ok_active_pristine", "pristine_all" in c and "HMX_LOSS1D2_RESULT_SENTINELS[i & 3]" in c)
+    check("shape_uses_case_shape", "HMX_LOSS1D2_CASE_SHAPE[case_idx]" in c)
     # 3. counter enumeration: EXPECT_CASE vs simulator DSP EXPECT
     try:
         import loss1d_ns5_simulator as S

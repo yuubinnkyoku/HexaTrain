@@ -13,6 +13,17 @@ static inline int hmx_loss1d2_index(int transpose, int cols, int row, int col, i
   return transpose ? (col + j) * cols + (row + i) : (row + i) * cols + (col + j);
 }
 
+/* Production 32x32 tile slice (shared by the DSP handler ts3_slice and the
+   host tests).  transpose=0 reads src[(row+i)*cols + col+j]; transpose=1 reads
+   src[(col+j)*cols + row+i]. */
+static inline void hmx_loss1d2_slice(uint16_t *tile, const uint16_t *src,
+                                     int cols, int row, int col, int transpose) {
+  int i, j;
+  for (i = 0; i < 32; ++i)
+    for (j = 0; j < 32; ++j)
+      tile[i * 32 + j] = src[hmx_loss1d2_index(transpose, cols, row, col, i, j)];
+}
+
 /* Bounds check for a 32x32 slice of a (rows x cols) matrix. */
 static inline int hmx_loss1d2_slice_ok(int transpose, int rows, int cols, int row, int col) {
   int i, j;

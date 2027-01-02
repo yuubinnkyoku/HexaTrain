@@ -1319,8 +1319,6 @@ static int hmx_vtcm_inside_image(const void *p);
 #include "hmx_mode54_ts3.h"
 #include "hmx_mode55_loss1d1.h"
 #include "hmx_mode56_loss1d2.h"
-#include "hmx_mode55_loss1d1.h"
-#include "hmx_mode56_loss1d2.h"
 
 /* The image-window test. It lives here, after the handler include, because its
  * anchor is the handler's own .bss static. See the comment block above

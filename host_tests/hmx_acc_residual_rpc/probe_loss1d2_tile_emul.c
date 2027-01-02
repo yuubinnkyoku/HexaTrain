@@ -32,8 +32,9 @@ static int slice_check(const mat *m, int row, int col, int transpose) {
 }
 
 static uint16_t slice_at(const mat *m, int row, int col, int transpose, int i, int j) {
-  const int idx = hmx_loss1d2_index(transpose, m->cols, row, col, i, j);
-  return m->buf[idx];
+  uint16_t tile[1024];
+  hmx_loss1d2_slice(tile, m->buf, m->cols, row, col, transpose);
+  return tile[i * 32 + j];
 }
 
 /* The loss1d-2 chain term set (rows x cols output):

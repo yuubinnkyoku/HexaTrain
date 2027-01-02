@@ -18,7 +18,9 @@ evidence は保存し置換しない。
   (hi/lo 各 1: square 8、wide 16、合計 128)。`ns[1]` は wide で `transpose_right=1` (旧
   loss1d-1 の `transpose_right=0` は wide X で OOB)。per-plane pristine/padding と coverage
   合計 128 を contract で強制。
-- 全 tile indexing を共有 index ヘッダ `hmx_loss1d2_index.h` と host emulation
+- `META_CASE_BASE` は 56 (header fields 9..48, spare 49..55=0, case blocks 56..1015, tail 1016..1023=0; static_assert で非重複と end<=1024 を保証)。per-plane shape は `CASE_SHAPE[p % 12]` (case 4,5 wide, 6..9 square)。host `results_ok` は active plane の finite/非 pristine と padding 期待値を強制。
+- 共有 pure parser `scripts/loss1d2_parse_report.py` を runner と tests が使用 (contract/label/verdict の一意性、label==verdict、slots 196608 / meta 1024、12 case summaries、malformed で fail)。
+- 全 tile indexing を共有 index ヘッダ `hmx_loss1d2_index.h` (`hmx_loss1d2_slice` は production ts3_slice の実体) と host emulation
   (`probe_loss1d2_tile_emul.c` / `probe_loss1d2_chain_math.c`, bounds check 付き、非対称
   データ) で検証。
 - host の `load_ref` は ignored embedded 参照ヘッダ (`hmx_loss1d2_ref_embed.h`, 生成) を

@@ -37,8 +37,13 @@
    of 80 words each (48 + 12*80 = 1008 <= 1024).  Each case block:
      +0..+12 counters (13), +13 coverage, +14..+15 zero, +16 completed flag,
      +17..+79 zero. */
-#define HMX_LOSS1D2_META_CASE_BASE 48
+#define HMX_LOSS1D2_META_CASE_BASE 56
 #define HMX_LOSS1D2_META_CASE_STRIDE 80
+/* Case blocks start at 56; header fields occupy 9..48, spare 49..55 must be 0.
+   Assert non-overlap and end <= METADATA_LEN at compile time. */
+_Static_assert(HMX_LOSS1D2_META_CASE_BASE >= 49, "case base overlaps header fields");
+_Static_assert(HMX_LOSS1D2_META_CASE_BASE + HMX_LOSS1D2_CASES * HMX_LOSS1D2_META_CASE_STRIDE <= HMX_LOSS1D2_METADATA_LEN, "case blocks exceed metadata len");
+
 #define HMX_LOSS1D2_META_CASE_COMPLETED 16
 #define HMX_LOSS1D2_V_COVERAGE 13
 #define HMX_LOSS1D2_COVERAGE_PER_CASE_SQUARE 8
@@ -99,6 +104,9 @@ enum hmx_loss1d2_meta_index {
   HMX_LOSS1D2_META_PLANE_PRISTINE = 47,
   HMX_LOSS1D2_META_META_PADDING = 48
 };
+
+_Static_assert(HMX_LOSS1D2_META_CASE_BASE > HMX_LOSS1D2_META_META_PADDING, "case base overlaps meta padding");
+_Static_assert(HMX_LOSS1D2_META_CASE_BASE > HMX_LOSS1D2_META_PLANE_PRISTINE, "case base overlaps plane pristine");
 
 enum hmx_loss1d2_count_index {
   HMX_LOSS1D2_V_MMA = 0,
@@ -182,10 +190,28 @@ typedef struct hmx_loss1d2_contract {
 } hmx_loss1d2_contract_t;
 
 static inline int hmx_loss1d2_results_ok(const int *results, int len) {
-  int i;
+  int p, i;
   if (!results || len != HMX_LOSS1D2_RESULT_INTS) return 0;
-  for (i = 0; i < HMX_LOSS1D2_RESULT_INTS; ++i)
-    if (results[i] < 0 || results[i] > 0xFFFF) return 0;
+  for (p = 0; p < HMX_LOSS1D2_PLANES; ++p) {
+    const int *plane = results + p * HMX_LOSS1D2_PLANE_INTS;
+    const int case_idx = p % 12;
+    const int cells = HMX_LOSS1D2_CASE_SHAPE[case_idx] == HMX_LOSS1D2_CASE_WIDE ? 64 * 128 : 64 * 64;
+    uint32_t active_fnv = 2166136261u;
+    int pristine_all = 1;
+    for (i = 0; i < cells; ++i) {
+      const int v = plane[i];
+      if (v < 0 || v > 0xFFFF) return 0;
+      if (v != (int)HMX_LOSS1D2_RESULT_SENTINELS[i & 3]) pristine_all = 0;
+      active_fnv ^= (uint32_t)(v & 0xFF); active_fnv *= 16777619u;
+      active_fnv ^= (uint32_t)((v >> 8) & 0xFF); active_fnv *= 16777619u;
+    }
+    /* The active plane must not still be the pristine sentinel pattern. */
+    if (pristine_all) return 0;
+    /* Padding cells must exactly equal the expected sentinel pattern
+       (an individual 0xA5A5 value is legitimate if it is the expected one). */
+    for (i = cells; i < HMX_LOSS1D2_PLANE_INTS; ++i)
+      if (plane[i] != (int)HMX_LOSS1D2_RESULT_SENTINELS[i & 3]) return 0;
+  }
   return 1;
 }
 
@@ -220,57 +246,66 @@ static inline hmx_loss1d2_contract_t hmx_loss1d2_contract_check(
   c.q_echo = (int)((sel >> 8) & 0xFFu);
   if ((int)(sel & 0xFFu) != HMX_LOSS1D2_MODE || c.q_echo != requested_q ||
       (sel >> 16) != 0) { c.first_bad = "selector"; return c; }
-#define L1D1_FAIL(tag) do { c.first_bad = (tag); return c; } while (0)
+#define L1D2_FAIL(tag) do { c.first_bad = (tag); return c; } while (0)
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_PRISTINE_FNV]) != HMX_LOSS1D2_PRISTINE_FNV)
-    L1D1_FAIL("pristine_fnv");
-  if (meta[HMX_LOSS1D2_META_FAILURE] != 0) L1D1_FAIL("failure_code");
-  if (meta[HMX_LOSS1D2_META_FIRST_BAD] != 0) L1D1_FAIL("first_bad");
-  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_ADDRESS_GATE]) != 0x1Fu) L1D1_FAIL("address_gate");
-  if (meta[HMX_LOSS1D2_META_CLEANUP] != 0) L1D1_FAIL("cleanup");
-  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_VTCM_GUARD]) != 3u) L1D1_FAIL("vtcm_guard");
-  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_L2_GUARD]) != 3u) L1D1_FAIL("l2_guard");
-  if (meta[HMX_LOSS1D2_META_UNTOUCHED] != 1) L1D1_FAIL("untouched");
-  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_GUARD_ECHO_VTCM]) != HMX_LOSS1D2_EXPECT_ECHO) L1D1_FAIL("guard_echo_vtcm");
-  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_GUARD_ECHO_L2]) != HMX_LOSS1D2_EXPECT_ECHO) L1D1_FAIL("guard_echo_l2");
+    L1D2_FAIL("pristine_fnv");
+  if (meta[HMX_LOSS1D2_META_FAILURE] != 0) L1D2_FAIL("failure_code");
+  if (meta[HMX_LOSS1D2_META_FIRST_BAD] != 0) L1D2_FAIL("first_bad");
+  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_ADDRESS_GATE]) != 0x1Fu) L1D2_FAIL("address_gate");
+  if (meta[HMX_LOSS1D2_META_CLEANUP] != 0) L1D2_FAIL("cleanup");
+  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_VTCM_GUARD]) != 3u) L1D2_FAIL("vtcm_guard");
+  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_L2_GUARD]) != 3u) L1D2_FAIL("l2_guard");
+  if (meta[HMX_LOSS1D2_META_UNTOUCHED] != 1) L1D2_FAIL("untouched");
+  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_GUARD_ECHO_VTCM]) != HMX_LOSS1D2_EXPECT_ECHO) L1D2_FAIL("guard_echo_vtcm");
+  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_GUARD_ECHO_L2]) != HMX_LOSS1D2_EXPECT_ECHO) L1D2_FAIL("guard_echo_l2");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_LOG0]) != 0x46543001u ||
       hmx_c2_u32(meta[HMX_LOSS1D2_META_LOG1]) != 0x46543002u ||
       hmx_c2_u32(meta[HMX_LOSS1D2_META_LOG2]) != 0x46543003u ||
-      meta[HMX_LOSS1D2_META_LOG_LEN] != 3) L1D1_FAIL("operand_log");
-  if (meta[HMX_LOSS1D2_META_BIAS_LOADS] != HMX_LOSS1D2_EXPECT_BIAS_LOADS) L1D1_FAIL("bias_loads");
-  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_RS_PAIR]) != HMX_LOSS1D2_EXPECT_RS_PAIR) L1D1_FAIL("rs_pair");
-  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_BIAS_SETS]) != HMX_LOSS1D2_EXPECT_BIAS_SETS) L1D1_FAIL("bias_sets");
+      meta[HMX_LOSS1D2_META_LOG_LEN] != 3) L1D2_FAIL("operand_log");
+  if (meta[HMX_LOSS1D2_META_BIAS_LOADS] != HMX_LOSS1D2_EXPECT_BIAS_LOADS) L1D2_FAIL("bias_loads");
+  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_RS_PAIR]) != HMX_LOSS1D2_EXPECT_RS_PAIR) L1D2_FAIL("rs_pair");
+  if (hmx_c2_u32(meta[HMX_LOSS1D2_META_BIAS_SETS]) != HMX_LOSS1D2_EXPECT_BIAS_SETS) L1D2_FAIL("bias_sets");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_BIAS0_ADDR]) != HMX_RS_BIAS0_OFFSET ||
-      hmx_c2_u32(meta[HMX_LOSS1D2_META_BIAS1_ADDR]) != HMX_RS_BIAS1_OFFSET) L1D1_FAIL("bias_addr");
+      hmx_c2_u32(meta[HMX_LOSS1D2_META_BIAS1_ADDR]) != HMX_RS_BIAS1_OFFSET) L1D2_FAIL("bias_addr");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_RESTORE_PRE]) != hmx_c2_u32(meta[HMX_LOSS1D2_META_RESTORE_POST]) ||
       hmx_c2_u32(meta[HMX_LOSS1D2_META_RESTORE_PRE]) != hmx_c2_u32(meta[HMX_LOSS1D2_META_RESTORE_WGT]) ||
-      meta[HMX_LOSS1D2_META_RESTORE_MATCH] != 1) L1D1_FAIL("restore_checksum");
-  if (meta[HMX_LOSS1D2_META_TOTAL_SYNC] != HMX_LOSS1D2_EXPECT_TOTAL_SYNC) L1D1_FAIL("sync_count");
-  if (meta[HMX_LOSS1D2_META_INIT_SYNC] != HMX_LOSS1D2_EXPECT_INIT_SYNC) L1D1_FAIL("init_sync");
+      meta[HMX_LOSS1D2_META_RESTORE_MATCH] != 1) L1D2_FAIL("restore_checksum");
+  if (meta[HMX_LOSS1D2_META_TOTAL_SYNC] != HMX_LOSS1D2_EXPECT_TOTAL_SYNC) L1D2_FAIL("sync_count");
+  if (meta[HMX_LOSS1D2_META_INIT_SYNC] != HMX_LOSS1D2_EXPECT_INIT_SYNC) L1D2_FAIL("init_sync");
   if (meta[HMX_LOSS1D2_META_ITERS] != HMX_LOSS1D2_NS_STEPS ||
-      meta[HMX_LOSS1D2_META_COMPLETED_ITERS] != HMX_LOSS1D2_NS_STEPS) L1D1_FAIL("iters");
-  if (meta[HMX_LOSS1D2_META_GATE_POINTS] != HMX_LOSS1D2_CASES) L1D1_FAIL("gate_points");
-  if (meta[HMX_LOSS1D2_META_CASES] != HMX_LOSS1D2_CASES) L1D1_FAIL("cases");
-  if (meta[HMX_LOSS1D2_META_CASE_COUNTERS] != 1) L1D1_FAIL("case_counters");
+      meta[HMX_LOSS1D2_META_COMPLETED_ITERS] != HMX_LOSS1D2_NS_STEPS) L1D2_FAIL("iters");
+  if (meta[HMX_LOSS1D2_META_GATE_POINTS] != HMX_LOSS1D2_CASES) L1D2_FAIL("gate_points");
+  if (meta[HMX_LOSS1D2_META_CASES] != HMX_LOSS1D2_CASES) L1D2_FAIL("cases");
+  if (meta[HMX_LOSS1D2_META_CASE_COUNTERS] != 1) L1D2_FAIL("case_counters");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_TOTAL_PRISTINE]) != HMX_LOSS1D2_EXPECT_TOTAL_PRISTINE)
-    L1D1_FAIL("total_pristine");
+    L1D2_FAIL("total_pristine");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_COVERAGE]) != HMX_LOSS1D2_EXPECT_COVERAGE)
-    L1D1_FAIL("coverage_total");
+    L1D2_FAIL("coverage_total");
   if (meta[HMX_LOSS1D2_META_PLANE_PRISTINE] != 1) L1D2_FAIL("plane_pristine");
   if (meta[HMX_LOSS1D2_META_META_PADDING] != 1) L1D2_FAIL("meta_padding");
   if (hmx_c2_u32(meta[HMX_LOSS1D2_META_INPUT_AGGREGATE_LO]) != HMX_LOSS1D2_INPUT_AGGREGATE_LO ||
       hmx_c2_u32(meta[HMX_LOSS1D2_META_INPUT_AGGREGATE_HI]) != HMX_LOSS1D2_INPUT_AGGREGATE_HI)
-    L1D1_FAIL("input_aggregate");
+    L1D2_FAIL("input_aggregate");
+  /* Spare header words 49..(CASE_BASE-1) must be zero. */
+  for (i = 49; i < HMX_LOSS1D2_META_CASE_BASE; ++i)
+    if (meta[i] != 0) L1D2_FAIL("meta_spare");
   for (k = 0; k < HMX_LOSS1D2_CASES; ++k) {
     const int blk = HMX_LOSS1D2_META_CASE_BASE + k * HMX_LOSS1D2_META_CASE_STRIDE;
     for (i = 0; i < 13; ++i) {
       if (meta[blk + i] != HMX_LOSS1D2_EXPECT_CASE[HMX_LOSS1D2_CASE_SHAPE[k]][i])
-        L1D1_FAIL("case_counts");
+        L1D2_FAIL("case_counts");
     }
     if (meta[blk + HMX_LOSS1D2_V_COVERAGE] != HMX_LOSS1D2_CASE_COVERAGE[HMX_LOSS1D2_CASE_SHAPE[k]])
-      L1D1_FAIL("case_coverage");
+      L1D2_FAIL("case_coverage");
     if (meta[blk + HMX_LOSS1D2_META_CASE_COMPLETED] != 1)
-      L1D1_FAIL("case_completed");
+      L1D2_FAIL("case_completed");
+    /* Within-block spare: offsets 17..(STRIDE-1) must be zero. */
+    for (i = HMX_LOSS1D2_META_CASE_COMPLETED + 1; i < HMX_LOSS1D2_META_CASE_STRIDE; ++i)
+      if (meta[blk + i] != 0) L1D2_FAIL("case_spare");
   }
+  /* Trailing metadata after the last case block must be zero. */
+  for (i = HMX_LOSS1D2_META_CASE_BASE + HMX_LOSS1D2_CASES * HMX_LOSS1D2_META_CASE_STRIDE; i < HMX_LOSS1D2_METADATA_LEN; ++i)
+    if (meta[i] != 0) L1D2_FAIL("meta_tail");
   c.all_ok = 1;
   c.first_bad = NULL;
   return c;

@@ -387,3 +387,5 @@ host_tests/hmx_acc_residual_rpc/probe_loss1d2_tile_emul.c text eol=lf
 host_tests/hmx_acc_residual_rpc/hmx_loss1d2_index.h text eol=lf
 host_tests/hmx_acc_residual_rpc/probe_loss1d2_chain_math.c text eol=lf
 host_tests/hmx_acc_residual_rpc/probe_loss1d2_report_parse.c text eol=lf
+scripts/loss1d2_parse_report.py text eol=lf
+scripts/test_loss1d2_parse_report.py text eol=lf

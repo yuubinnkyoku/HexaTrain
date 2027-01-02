@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// PC-only selftest: run the actual loss1d-2 host report against synthetic
-// scaled output (positive), contract failure and out-of-band negatives, then
-// parse its stdout exactly like the runner does (loss1d2_contract=PASS /
-// loss1d2_label=... / loss1d2_slots= / loss1d2_meta=) and check full
-// slots/meta lengths.  No device, no build, no runner execution.
+// PC-only selftest: run the actual loss1d-2 host report with the EMBEDDED
+// pinned FP64 reference (no fallback), scaled simulator output bytes
+// (build/loss1a/scaled_out.json.hi_lo.bin, ignored private) and realistic
+// sentinel padding; parse its stdout exactly like the runner; require the
+// real PASS verdict; then run mutated negatives (case-base overlap 48, wrong
+// shape, dirty padding, pristine active plane, out-of-band, contract fail).
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,102 +73,131 @@ static void fill_meta(unsigned build) {
   }
 }
 
-/* Simulated scaled output: reconstruct the reference scaled by (1+delta) and
-   split to f16 hi/lo; relL2 ~ delta (within band for delta 1e-5). */
-static void fill_results(double delta) {
+/* Fill slots from the scaled simulator hi/lo bytes (12 cases, canonical wide,
+   hi then lo LE per case) with realistic sentinel padding on inactive cells. */
+static int fill_from_sim(const char *path) {
+  FILE *f = fopen(path, "rb");
   int k, i;
-  hmx_loss1d2_init_results(slots);
+  if (!f) return 0;
+  for (k = 0; k < HMX_LOSS1D2_PLANES; ++k) {
+    int *plane = slots + k * HMX_LOSS1D2_PLANE_INTS;
+    for (i = 0; i < HMX_LOSS1D2_PLANE_INTS; ++i) plane[i] = (int)HMX_LOSS1D2_RESULT_SENTINELS[i & 3];
+  }
   for (k = 0; k < HMX_LOSS1D2_CASES; ++k) {
     const int cells = hmx_loss1d2_cases[k].rows * hmx_loss1d2_cases[k].cols;
-    int *hi = slots + HMX_LOSS1D2_HI_BASE + k * HMX_LOSS1D2_PLANE_INTS;
-    int *lo = slots + HMX_LOSS1D2_LO_BASE + k * HMX_LOSS1D2_PLANE_INTS;
-    for (i = 0; i < cells; ++i) {
-      const double v = hmx_loss1d2_ref[k * 8192 + i] * (1.0 + delta);
-      const uint16_t h = double_to_fp16(v);
-      const uint16_t l = double_to_fp16(v - fp16_to_double(h));
-      hi[i] = (int)h;
-      lo[i] = (int)l;
+    uint16_t *hi = (uint16_t *)malloc((size_t)cells * 2), *lo = (uint16_t *)malloc((size_t)cells * 2);
+    int *h = slots + HMX_LOSS1D2_HI_BASE + k * HMX_LOSS1D2_PLANE_INTS;
+    int *l = slots + HMX_LOSS1D2_LO_BASE + k * HMX_LOSS1D2_PLANE_INTS;
+    if (fread(hi, 2, (size_t)cells, f) != (size_t)cells || fread(lo, 2, (size_t)cells, f) != (size_t)cells) {
+      free(hi); free(lo); fclose(f); return 0;
     }
+    for (i = 0; i < cells; ++i) { h[i] = (int)hi[i]; l[i] = (int)lo[i]; }
+    free(hi); free(lo);
   }
+  fclose(f);
+  return 1;
 }
 
-/* Parse the report stdout from a file: returns 1 if contract PASS and the
-   label matches the expected one; checks slots/meta line lengths. */
-static int parse_report(const char *path, const char *want_label, int *has_contract_pass,
-                        int *slots_len, int *meta_len) {
+/* Parse the report stdout: returns the label (or "") and sets contract_pass;
+   verifies the exact unique lines and lengths. */
+static int parse_report(const char *path, char *label_out, size_t label_sz,
+                        int *has_contract_pass, int *has_contract_fail,
+                        int *slots_len, int *meta_len, int *n_cases) {
   FILE *f = fopen(path, "rb");
   char *line = (char *)malloc(4 * 1024 * 1024);
-  int ok = 0;
+  int label_seen = 0;
   if (!f) { free(line); return 0; }
-  *has_contract_pass = 0; *slots_len = 0; *meta_len = 0;
+  *has_contract_pass = 0; *has_contract_fail = 0; *slots_len = 0; *meta_len = 0; *n_cases = 0;
+  label_out[0] = 0;
   while (fgets(line, 4 * 1024 * 1024, f)) {
     size_t n = strlen(line);
     while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
-    if (strncmp(line, "loss1d2_contract=PASS", 21) == 0) *has_contract_pass = 1;
-    if (strncmp(line, "loss1d2_label=", 14) == 0) {
-      ok = strcmp(line + 14, want_label) == 0;
-    }
-    if (strncmp(line, "loss1d2_slots=", 14) == 0) {
+    if (strcmp(line, "loss1d2_contract=PASS") == 0) *has_contract_pass = 1;
+    else if (strcmp(line, "loss1d2_contract=FAIL") == 0) *has_contract_fail = 1;
+    else if (strncmp(line, "loss1d2_label=", 14) == 0) {
+      strncpy(label_out, line + 14, label_sz - 1); label_out[label_sz - 1] = 0; label_seen = 1;
+    } else if (strncmp(line, "loss1d2_slots=", 14) == 0) {
       int c = 0; const char *p = line + 14;
       if (*p) { ++c; for (; *p; ++p) if (*p == ',') ++c; }
       *slots_len = c;
-    }
-    if (strncmp(line, "loss1d2_meta=", 13) == 0) {
+    } else if (strncmp(line, "loss1d2_meta=", 13) == 0) {
       int c = 0; const char *p = line + 13;
       if (*p) { ++c; for (; *p; ++p) if (*p == ',') ++c; }
       *meta_len = c;
+    } else if (strncmp(line, "loss1d2_case=", 13) == 0) {
+      ++*n_cases;
     }
   }
-  fclose(f);
-  free(line);
-  return ok;
+  fclose(f); free(line);
+  return label_seen;
+}
+
+static void run_report(const char *path, char *label, size_t ls, int *cp, int *cf,
+                       int *sl, int *ml, int *nc) {
+  FILE *tmp = freopen(path, "wb", stdout);
+  (void)tmp;
+  hmx_loss1d2_report(0, slots, meta, 1, HMX_LOSS1D2_Q, (int)HMX_LOSS1D2_STAMP, 0);
+  fflush(stdout);
+  parse_report(path, label, ls, cp, cf, sl, ml, nc);
 }
 
 int main(void) {
-  int pass, sl, ml;
-  if (!hmx_loss1d2_load_ref(NULL)) {
-    printf("loss1d2_report_parse=SKIP no_ref\n");
-    return 0;
-  }
-  /* Positive: scaled output within band. */
+  char label[128];
+  int cp, cf, sl, ml, nc;
+#if !defined(HMX_LOSS1D2_REF_EMBEDDED)
+  printf("loss1d2_report_parse=FAIL embedded_reference_missing\n");
+  return 1;
+#else
+  if (!hmx_loss1d2_load_ref(NULL)) { printf("loss1d2_report_parse=FAIL ref_load\n"); return 1; }
+  ck(hmx_loss1d2_ref_fnv_check() == 0, "embedded_ref_checksum_ok");
   fill_meta(HMX_LOSS1D2_STAMP);
-  fill_results(1e-5);
-  {
-    FILE *tmp = freopen("build/loss1a/loss1d2_report_pos.txt", "wb", stdout);
-    (void)tmp;
+  if (!fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin")) {
+    printf("loss1d2_report_parse=FAIL sim_bytes_missing\n");
+    return 1;
   }
-  hmx_loss1d2_report(0, slots, meta, 1, HMX_LOSS1D2_Q, (int)HMX_LOSS1D2_STAMP, 0);
-  fflush(stdout);
-  ck(parse_report("build/loss1a/loss1d2_report_pos.txt", "LOSS1D_NS5_WITHIN_PREREG_BAND",
-                  &pass, &sl, &ml), "positive_label");
-  ck(pass == 1, "positive_contract_pass");
-  ck(sl == HMX_LOSS1D2_RESULT_INTS, "positive_slots_len");
-  ck(ml == HMX_LOSS1D2_METADATA_LEN, "positive_meta_len");
-  /* Out-of-band negative: large delta. */
-  fill_results(1e-2);
-  {
-    FILE *tmp = freopen("build/loss1a/loss1d2_report_oob.txt", "wb", stdout);
-    (void)tmp;
-  }
-  hmx_loss1d2_report(0, slots, meta, 1, HMX_LOSS1D2_Q, (int)HMX_LOSS1D2_STAMP, 0);
-  fflush(stdout);
-  ck(parse_report("build/loss1a/loss1d2_report_oob.txt", "LOSS1D_NS5_OUT_OF_SET",
-                  &pass, &sl, &ml), "oob_label");
-  ck(pass == 1, "oob_contract_pass");
-  ck(sl == HMX_LOSS1D2_RESULT_INTS && ml == HMX_LOSS1D2_METADATA_LEN, "oob_lengths");
-  /* Contract failure negative: mutated pristine FNV. */
+  ck(hmx_loss1d2_results_ok(slots, HMX_LOSS1D2_RESULT_INTS), "sim_slots_ok");
+  /* Positive: real PASS with scaled simulator bytes + sentinel padding. */
+  run_report("build/loss1a/loss1d2_report_pos.txt", label, sizeof(label), &cp, &cf, &sl, &ml, &nc);
+  ck(cp == 1 && cf == 0, "positive_contract_pass");
+  ck(strcmp(label, "LOSS1D_NS5_WITHIN_PREREG_BAND") == 0, "positive_label_within_band");
+  ck(sl == HMX_LOSS1D2_RESULT_INTS && ml == HMX_LOSS1D2_METADATA_LEN, "positive_lengths");
+  ck(nc == 12, "positive_12_summaries");
+  /* Negative: case-base overlap 48 (META_META_PADDING aliased). */
   fill_meta(HMX_LOSS1D2_STAMP);
-  meta[HMX_LOSS1D2_META_PRISTINE_FNV] ^= 1;
-  fill_results(1e-5);
-  {
-    FILE *tmp = freopen("build/loss1a/loss1d2_report_fail.txt", "wb", stdout);
-    (void)tmp;
+  fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
+  meta[48] = HMX_LOSS1D2_EXPECT_CASE[0][0]; /* case 0 MMA written over padding */
+  run_report("build/loss1a/loss1d2_report_neg48.txt", label, sizeof(label), &cp, &cf, &sl, &ml, &nc);
+  ck(cp == 0 && cf == 1 && strcmp(label, "LOSS1D_NS5_CONTRACT_FAILED") == 0, "neg_case_base_overlap_48");
+  /* Negative: wrong shape (case 5 is wide; use square coverage). */
+  fill_meta(HMX_LOSS1D2_STAMP);
+  fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
+  meta[HMX_LOSS1D2_META_CASE_BASE + 5 * HMX_LOSS1D2_META_CASE_STRIDE + HMX_LOSS1D2_V_COVERAGE] = HMX_LOSS1D2_COVERAGE_PER_CASE_SQUARE;
+  run_report("build/loss1a/loss1d2_report_negshape.txt", label, sizeof(label), &cp, &cf, &sl, &ml, &nc);
+  ck(cp == 0 && cf == 1 && strcmp(label, "LOSS1D_NS5_CONTRACT_FAILED") == 0, "neg_wrong_shape");
+  /* Negative: dirty padding in an active plane (inactive cell mutated). */
+  fill_meta(HMX_LOSS1D2_STAMP);
+  fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
+  slots[HMX_LOSS1D2_HI_BASE + 0 * HMX_LOSS1D2_PLANE_INTS + 64 * 64 + 3] = 0x1234;
+  ck(!hmx_loss1d2_results_ok(slots, HMX_LOSS1D2_RESULT_INTS), "neg_dirty_padding");
+  /* Negative: pristine active plane (all sentinel). */
+  fill_meta(HMX_LOSS1D2_STAMP);
+  fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
+  for (int i = 0; i < 64 * 64; ++i) slots[HMX_LOSS1D2_HI_BASE + 0 * HMX_LOSS1D2_PLANE_INTS + i] = (int)HMX_LOSS1D2_RESULT_SENTINELS[i & 3];
+  ck(!hmx_loss1d2_results_ok(slots, HMX_LOSS1D2_RESULT_INTS), "neg_pristine_active_plane");
+  /* Negative: out-of-band output (scale the hi values by 1.02). */
+  fill_meta(HMX_LOSS1D2_STAMP);
+  fill_from_sim("build/loss1a/scaled_out.json.hi_lo.bin");
+  for (int k = 0; k < 12; ++k) {
+    const int cells = hmx_loss1d2_cases[k].rows * hmx_loss1d2_cases[k].cols;
+    int *h = slots + HMX_LOSS1D2_HI_BASE + k * HMX_LOSS1D2_PLANE_INTS;
+    for (int i = 0; i < cells; ++i) {
+      const double v = fp16_to_double((uint16_t)h[i]) * 1.02;
+      h[i] = (int)double_to_fp16(v);
+    }
   }
-  hmx_loss1d2_report(0, slots, meta, 1, HMX_LOSS1D2_Q, (int)HMX_LOSS1D2_STAMP, 0);
-  fflush(stdout);
-  ck(parse_report("build/loss1a/loss1d2_report_fail.txt", "LOSS1D_NS5_CONTRACT_FAILED",
-                  &pass, &sl, &ml), "contract_failed_label");
-  ck(pass == 0, "contract_failed_no_pass");
-  printf("loss1d2_report_parse=%s checks=%d fails=%d\n", fails == 0 ? "PASS" : "FAIL", checks, fails);
+  run_report("build/loss1a/loss1d2_report_negoob.txt", label, sizeof(label), &cp, &cf, &sl, &ml, &nc);
+  ck(cp == 1 && cf == 0 && strcmp(label, "LOSS1D_NS5_OUT_OF_SET") == 0, "neg_out_of_band");
+  fprintf(stderr, "loss1d2_report_parse=%s checks=%d fails=%d\n", fails == 0 ? "PASS" : "FAIL", checks, fails);
   return fails == 0 ? 0 : 1;
+#endif
 }

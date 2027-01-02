@@ -47,6 +47,8 @@ def main():
     check("check_file_own", 'CHECK_FILE="$SCRIPT_DIR/run_loss1d2_body.sh"' in text)
     check("diff_guard_own", 'diff --quiet HEAD -- scripts/run_loss1d2_body.sh "$RECORD"' in text)
     check("no_b3_r2_rect_labels", "B3_R2_RECT_TRAINSTEP" not in text)
+    check("uses_pure_parser", "loss1d2_parse_report.py" in text and "LOSS1D2_PARSED" in text)
+    check("no_grep_label_head", "sed -n \x27s/^loss1d2_label=" not in text and "head -1" not in text.split("loss1d2_parse_report.py")[1] if "loss1d2_parse_report.py" in text else False)
     check("preflight_expected_56", "loss1d2_runner_preflight_expected=./hexatrain_hmx_acc_residual_test 6 56" in text)
     # digest pins: skel/host built this run, stub unchanged
     skel = os.path.join(ROOT, "build", "d8skel", "loss1d2-body-r1.so")

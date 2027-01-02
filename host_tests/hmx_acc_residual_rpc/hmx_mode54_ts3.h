@@ -14,6 +14,7 @@
 #include "hmx_ts3_contract.h"
 #include "hmx_ts3_cases.h"
 #include "hmx_mode51_ns.h"
+#include "hmx_loss1d2_index.h"
 
 /* Store the 13 shared counter fields.  For a per-step block pass the
    counter snapshot before that step as prev; for cumulative pass a zero
@@ -56,10 +57,8 @@ typedef struct {
 static void ts3_slice(uint16_t *tile, const uint16_t *src,
                       int src_rows, int src_cols,
                       int row, int col, int transpose) {
-  for (int i = 0; i < 32; ++i)
-    for (int j = 0; j < 32; ++j)
-      tile[i * 32 + j] = src[transpose ? (col + j) * src_cols + row + i
-                                       : (row + i) * src_cols + col + j];
+  (void)src_rows;
+  hmx_loss1d2_slice(tile, src, src_cols, row, col, transpose);
 }
 
 static __attribute__((noinline)) void ts3_chain(

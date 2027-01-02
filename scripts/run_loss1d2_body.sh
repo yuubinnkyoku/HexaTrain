@@ -703,29 +703,41 @@ if [ "$TR_OK" -ne 1 ]; then
     STOP_STATUS=6
 fi
 if [ "$STOP_STATUS" -ne 0 ]; then :
-elif ! awk -F, 'NF != 196608 {exit 1} END {if (NR != 1) exit 1}' "$EVID/body-slots.csv" ||
-   ! awk -F, 'NF != 1024 {exit 1} END {if (NR != 1) exit 1}' "$EVID/body-meta.csv"; then
-    echo "LOSS1D2_STOP LOSS1D_NS5_CONTRACT_FAILED incomplete capture"
-    STOP_STATUS=5
 elif [ $RC -ne 0 ]; then
     echo "LOSS1D2_STOP body returned rc=$RC; the budget has no retry"
     STOP_STATUS=1
-elif ! grep -q "^loss1d2_contract=PASS" "$F"; then
-    echo "LOSS1D2_STOP LOSS1D_NS5_CONTRACT_FAILED"
-    STOP_STATUS=2
 else
-    LABEL=$(sed -n 's/^loss1d2_label=//p' "$F" | head -1 | tr -d '\r')
-    case "$LABEL" in
-        LOSS1D_NS5_OUT_OF_SET|LOSS1D_NS5_WITHIN_PREREG_BAND) ;;
-        LOSS1D_NS5_CONTRACT_FAILED)
-            echo "LOSS1D2_STOP contract label $LABEL"
+    # One pure exact parser (scripts/loss1d2_parse_report.py) shared by the
+    # runner and the offline tests: unique contract/label/verdict, label ==
+    # verdict, full slots (196608) and meta (1024) lengths, 12 case summaries;
+    # malformed fails closed.
+    PARSED=$(python "$WT/scripts/loss1d2_parse_report.py" "$F" 2>&1)
+    PRC=$?
+    if [ $PRC -ne 0 ]; then
+        echo "LOSS1D2_STOP malformed report: $PARSED"
+        echo "LOSS1D2_STOP LOSS1D_NS5_CONTRACT_FAILED"
+        STOP_STATUS=2
+    else
+        echo "LOSS1D2_PARSED $PARSED"
+        PCONTRACT=$(printf '%s\n' "$PARSED" | sed -n 's/.*contract=\([^ ]*\).*/\1/p')
+        PLABEL=$(printf '%s\n' "$PARSED" | sed -n 's/.*label=\([^ ]*\).*/\1/p')
+        if [ "$PCONTRACT" != "PASS" ]; then
+            echo "LOSS1D2_STOP LOSS1D_NS5_CONTRACT_FAILED"
             STOP_STATUS=2
-            ;;
-        *)
-            echo "LOSS1D2_STOP label '$LABEL' is not a registered terminal class"
-            STOP_STATUS=3
-            ;;
-    esac
+        else
+            case "$PLABEL" in
+                LOSS1D_NS5_OUT_OF_SET|LOSS1D_NS5_WITHIN_PREREG_BAND) ;;
+                LOSS1D_NS5_CONTRACT_FAILED)
+                    echo "LOSS1D2_STOP contract label $PLABEL"
+                    STOP_STATUS=2
+                    ;;
+                *)
+                    echo "LOSS1D2_STOP label '$PLABEL' is not a registered terminal class"
+                    STOP_STATUS=3
+                    ;;
+            esac
+        fi
+    fi
 fi
 
 printf '%s  loss1d2-body-r1.so\n' "$GOT" > "$EVID/skel.sha256"

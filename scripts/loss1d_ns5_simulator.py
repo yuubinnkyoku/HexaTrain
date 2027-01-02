@@ -499,6 +499,7 @@ def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False
         raise SystemExit("fixture aggregate mismatch")
     cases = {c["case"]: c for c in fixture["cases"]}
     results = []
+    out_bytes = []
     agg = hashlib.sha256()
     for idx, name in enumerate(CASE_ORDER):
         case = cases[name]
@@ -528,6 +529,9 @@ def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False
         })
         agg.update(struct.pack("<%de" % len(y_hi), *y_hi))
         agg.update(struct.pack("<%de" % len(y_lo), *y_lo))
+        # keep the per-case output hi/lo bytes for optional private export
+        out_bytes.append((struct.pack("<%de" % len(y_hi), *y_hi),
+                          struct.pack("<%de" % len(y_lo), *y_lo), rows, cols))
     out = {
         "schema": "loss1d.ns5_simulator.v1",
         "coeff": list(coeff),
@@ -540,6 +544,11 @@ def run(fixture_dir, out_path=None, coeff=COEFF, flush_low=False, lost_low=False
     if out_path:
         with open(out_path, "w", encoding="utf-8") as h:
             json.dump(out, h, indent=2)
+        # Also write the raw output hi/lo bytes (12 cases, canonical wide) for
+        # the host report test: <out_path>.hi_lo.bin (hi then lo per case, LE).
+        with open(out_path + ".hi_lo.bin", "wb") as h:
+            for hi_b, lo_b, _r, _c in out_bytes:
+                h.write(hi_b); h.write(lo_b)
     return out
 
 

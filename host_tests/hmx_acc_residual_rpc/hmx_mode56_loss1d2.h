@@ -337,7 +337,7 @@ static __attribute__((noinline)) int run_mode56_loss1d2(
     int plane_bad = 0, pad_bad = 0, p;
     for (p = 0; p < HMX_LOSS1D2_PLANES; ++p) {
       const int *plane = results + p * HMX_LOSS1D2_PLANE_INTS;
-      const int cells = (p % 12) < 6 ? 64 * 64 : 64 * 128;
+      const int cells = HMX_LOSS1D2_CASE_SHAPE[p % 12] == HMX_LOSS1D2_CASE_WIDE ? 64 * 128 : 64 * 64;
       for (i = cells; i < HMX_LOSS1D2_PLANE_INTS; ++i) {
         const int want = HMX_LOSS1D2_RESULT_SENTINELS[i & 3];
         if (plane[i] != want) { plane_bad = 1; break; }
