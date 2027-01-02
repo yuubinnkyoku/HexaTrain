@@ -434,3 +434,6 @@ scripts/audit_loss1d2_rev6_runner.py text eol=lf
 docs/hmx-v81-loss1d-2-device-prereg-rev6.md text eol=lf
 docs/evidence/loss1d2-rev6-body-0x0C2A6018/README.md text eol=lf
 docs/evidence/loss1d2-rev5-body-0x0C2A6018/PHASE_B_BLOCKED.md text eol=lf
+docs/evidence/loss1d2-rev6-readiness.md text eol=lf
+docs/hmx-v81-loss1d-2-phase-e-handoff.md text eol=lf
+scripts/test_loss1d2_evidence_roundtrip.py text eol=lf
